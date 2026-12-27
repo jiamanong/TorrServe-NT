@@ -162,17 +162,30 @@ public sealed class OfflineDownloadCoordinatorSafetyTests
         using var dir = new TempDirectory();
         var request = CreateRequest(dir.Path, 9, "same.mkv");
         var attempts = 0;
-        var client = new HttpClient(new StubHttpMessageHandler((_, _) =>
+        // Hold the first attempt open until both enqueues have returned;
+        // otherwise its immediate 503 can mark the row Failed before the
+        // second enqueue enters the lock, and that enqueue starts a retry.
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var client = new HttpClient(new StubHttpMessageHandler(async (_, _) =>
         {
             Interlocked.Increment(ref attempts);
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            await gate.Task;
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
         }));
         var store = new FakeOfflineStore();
         using var coordinator = CreateCoordinator(store, client);
 
-        var results = await Task.WhenAll(
-            Task.Run(() => coordinator.EnqueueAsync(request)),
-            Task.Run(() => coordinator.EnqueueAsync(request)));
+        OfflineDownloadSnapshot[] results;
+        try
+        {
+            results = await Task.WhenAll(
+                Task.Run(() => coordinator.EnqueueAsync(request)),
+                Task.Run(() => coordinator.EnqueueAsync(request)));
+        }
+        finally
+        {
+            gate.TrySetResult();
+        }
 
         Assert.All(results, snapshot => Assert.Equal(request.DestinationPath, snapshot.Request?.DestinationPath));
         Assert.Single(coordinator.Rows, row => row.Request?.DestinationPath == request.DestinationPath);
