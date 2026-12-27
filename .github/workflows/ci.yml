@@ -41,7 +41,9 @@ jobs:
         run: >
           dotnet test windows/TorrServe.Windows.sln
           --configuration Debug --no-build --verbosity minimal
+          --blame-hang --blame-hang-timeout 3m --blame-hang-dump-type none
           --logger "trx;LogFileName=debug-tests.trx"
+          --logger "console;verbosity=detailed"
           --results-directory "${{ runner.temp }}/test-results/debug"
 
       - name: Build Release
@@ -51,7 +53,9 @@ jobs:
         run: >
           dotnet test windows/TorrServe.Windows.sln
           --configuration Release --no-build --verbosity minimal
+          --blame-hang --blame-hang-timeout 3m --blame-hang-dump-type none
           --logger "trx;LogFileName=release-tests.trx"
+          --logger "console;verbosity=detailed"
           --results-directory "${{ runner.temp }}/test-results/release"
 
       - name: Upload test logs on failure
