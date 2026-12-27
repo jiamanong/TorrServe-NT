@@ -1,0 +1,109 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22000.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
+    <RootNamespace>TorrServe.Windows</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- Windows icon resource baked into the .exe (File Explorer / taskbar /
+         Start-menu pin). Drives the Win32 EXE manifest icon only; the WinUI
+         3 title-bar system icon is set at runtime via AppWindow.SetIcon in
+         MainWindow.xaml.cs. The same .ico is also explicitly copied to the
+         build output below (forward-safety - Microsoft Learn remarks that
+         the .ico must have Build Action = Content; the WinUI SDK implicit
+         content glob already deploys it today, but the explicit entry makes
+         the dependency visible to anyone reading the csproj and survives
+         any future SDK default change). -->
+    <ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
+    <!--
+      W10.3: align the Win32 EXE system product name with the visible
+      window caption that W10.2 review-fix #2 set to "TorrServe NT"
+      (MainWindow.xaml:6 Title="TorrServe NT"). The csproj had neither
+      AssemblyTitle nor Product set, so the .NET SDK GenerateAssemblyInfo
+      pipeline fell back to the project name "TorrServe.Windows" for both
+      fields, leaving the taskbar tooltip / Alt-Tab description / Start-menu
+      pin name / File Explorer Details tab inconsistent with the in-app
+      window caption.
+
+      Per Microsoft Learn "Set assembly attributes in project files",
+      AssemblyTitle maps to AssemblyTitleAttribute (which the Windows
+      resource compiler surfaces as FileDescription in VS_VERSIONINFO),
+      and Product maps to AssemblyProductAttribute (ProductName).
+      Neither affects <AssemblyName> (still unset; the output file
+      remains TorrServe.Windows.exe), <RootNamespace>, the
+      app.manifest assemblyIdentity, the icon, or the %LOCALAPPDATA%
+      data directory paths.
+
+      Verified empirically on this worktree at HEAD be7f9d1:
+      [System.Diagnostics.FileVersionInfo]::GetVersionInfo(exe)
+      FileDescription="TorrServe.Windows", ProductName="TorrServe.Windows".
+      After this edit and rebuild: FileDescription="TorrServe NT",
+      ProductName="TorrServe NT". InternalName / OriginalFilename /
+      FileName / file-system hash on TorrServe.Windows.exe remain on
+      TorrServe.Windows.
+    -->
+    <AssemblyTitle>TorrServe NT</AssemblyTitle>
+    <Product>TorrServe NT</Product>
+    <!-- V-08 UAT: Program.cs supplies the entry point so a UI language
+         override can be applied before Application.Start builds the
+         resource context. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4654" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.16" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TorrServe.Core\TorrServe.Core.csproj" />
+    <InternalsVisibleTo Include="TorrServe.Tests" />
+  </ItemGroup>
+
+<ItemGroup>
+  <Content Include="Assets\app-icon.ico">
+    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+  </Content>
+  <Content Include="Assets\app-icon-48.png">
+    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+  </Content>
+  <Content Include="Assets\tray\tray-stopped.ico">
+    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+  </Content>
+  <Content Include="Assets\tray\tray-running.ico">
+    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+  </Content>
+  <Content Include="Assets\tray\tray-working.ico">
+    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+  </Content>
+  <Content Include="Assets\tray\tray-error.ico">
+    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+  </Content>
+  <Content Include="Assets\tray\tray-external.ico">
+    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+  </Content>
+</ItemGroup>
+
+  <!-- W09.6: embed developer-only built-in metadata keys.
+       Includes Config/MetadataKeys.json (gitignored) directly as an
+       EmbeddedResource. The Condition gates the Include at evaluation
+       time (no target required), so a clean build without the local
+       file simply omits the item and BuiltInMetadataKeys.Load() returns
+       an empty dictionary. Matches the macOS build-app.sh
+       REQUIRE_METADATA_KEYS=0 default: missing keys do not fail. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\Config\MetadataKeys.json"
+                     LogicalName="TorrServe.Windows.BuiltIn.MetadataKeys.json"
+                     Condition="Exists('$(MSBuildThisFileDirectory)..\..\Config\MetadataKeys.json')" />
+  </ItemGroup>
+</Project>

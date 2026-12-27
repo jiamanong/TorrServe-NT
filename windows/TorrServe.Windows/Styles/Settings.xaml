@@ -1,0 +1,747 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:primitives="using:Microsoft.UI.Xaml.Controls.Primitives"
+    xmlns:controls="using:TorrServe.Windows.Controls">
+
+    <!--
+        Settings visual system. Every metric here is lifted from the macOS
+        reference, not from memory:
+
+        Sources/App/Navigation/SettingsIntroCard.swift:4-13
+          contentMaxWidth 740, formContentInset 20, sectionSpacing 20,
+          scrollContentTopPadding 20, bottom padding 24.
+        Sources/App/Navigation/SettingsIntroCard.swift:26-42
+          panel fill = white 0.65 (light) / 0.035 (dark) over the window
+          surface; the "TorrServeSettingsGroup" named colour.
+        Sources/App/Navigation/SettingsIntroCard.swift:44-76
+          page header: 48 tall, title 15 semibold, message 11 secondary,
+          18 leading/trailing, hairline divider at the bottom.
+        Sources/Features/Server/Views/MainWindowView.swift:568-618
+          group: title 13 semibold inset 14, panel radius 12 with a 0.5 px
+          separator stroke at 45% opacity, footer .caption (11) secondary.
+        Sources/Features/Server/Views/MainWindowView.swift:66-92, 103-127, 385-400
+          status row (34 pt status-colour circle at 14%, 17 semibold glyph,
+          13 label, 11 detail, minHeight 54), address row (network glyph,
+          localhost:port value, Web UI button, minHeight 42), version row
+          (18 pt secondary glyph frame, 13 label, trailing value, minHeight 42).
+        Sources/Features/Settings/Views/SettingsView.swift:968-982
+          setting row: 13 pt callout, minHeight 46.
+        Sources/Features/Settings/Views/SettingsWindowView.swift:334-359
+          sidebar row: 24x24 tile radius 6 with a 12 pt white glyph, 8 gap,
+          13 pt callout label, 30 minHeight.
+
+        Accent: the Mac repo contains no accent literal (everything is
+        Color.accentColor / the system accent). W12-system-accent: the port
+        follows the live Windows accent (SystemAccentColor, same source as the
+        title bar and taskbar) instead of a pinned blue.
+
+        Scope note: this dictionary is merged from SettingsPage.xaml rather
+        than App.xaml. App.xaml currently carries an uncommitted rewrite of the
+        shell NavigationView template from an earlier slice, so touching it
+        would mix that work into this one. Everything the Settings page needs
+        (including the accent override for its own controls) resolves from the
+        page scope, so the visuals are identical for this page.
+    -->
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <!-- macOS panelBackground: white 0.65 over the window surface. -->
+            <SolidColorBrush x:Key="SettingsCardFillBrush" Color="#A6FFFFFF" />
+            <!-- separatorColor at 45%: the rendered value on this surface. -->
+            <SolidColorBrush x:Key="SettingsCardStrokeBrush" Color="#E2E1E1" />
+            <SolidColorBrush x:Key="SettingsSecondaryButtonFillBrush" Color="#ECECEC" />
+            <!-- W10.28-rf6: drag-tinted fill for the Menu Bar chip cloud (~16% of the live system accent). -->
+            <SolidColorBrush x:Key="SettingsMenuBarChipDragFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.16" />
+            <SolidColorBrush x:Key="SettingsSliderTrackBrush" Color="#E3E3E5" />
+            <!-- macOS native stepped Slider paints the value track with the accent. -->
+            <SolidColorBrush x:Key="SettingsSliderFillBrush" Color="{ThemeResource SystemAccentColor}" />
+            <SolidColorBrush x:Key="SettingsSliderThumbBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SettingsSliderThumbStrokeBrush" Color="#D6D6D8" />
+
+            <!-- One accent source: the live Windows system accent (SystemAccentColor),
+                 same as the title bar and taskbar. -->
+            <SolidColorBrush x:Key="AppAccentBrush" Color="{ThemeResource SystemAccentColor}" />
+            <StaticResource x:Key="SidebarAccentBrush" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentNavActiveBrush" ResourceKey="AppAccentBrush" />
+            <!-- WinUI control accent (buttons, toggles, checkboxes, slider
+                 keyboard focus). -->
+            <StaticResource x:Key="AccentFillColorDefaultBrush" ResourceKey="AppAccentBrush" />
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.95" />
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.85" />
+            <SolidColorBrush x:Key="AccentFillColorDisabledBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.50" />
+            <!-- AccentButtonStyle resolves its own static resources, so the accent
+                 is spelled out again: a disabled prominent button is the accent
+                 at 50% (macOS .borderedProminent), not the system grey. -->
+            <StaticResource x:Key="AccentButtonBackground" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundDisabled" ResourceKey="AccentFillColorDisabledBrush" />
+            <SolidColorBrush x:Key="AccentButtonForegroundDisabled" Color="#B3FFFFFF" />
+
+            <!-- Sidebar list rows: transparent until hovered; the
+                 selected row is the macOS blue pill with white text. -->
+            <SolidColorBrush x:Key="ListViewItemBackground" Color="Transparent" />
+            <!-- hover = system SubtleFillColorSecondary (0.035 black in light). -->
+            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#09000000" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#14000000" />
+            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="AppAccentBrush" />
+            <SolidColorBrush x:Key="ListViewItemForegroundSelected" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ListViewItemForegroundSelectedPointerOver" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ListViewItemForegroundSelectedPressed" Color="#FFFFFF" />
+            <!-- Stock Button template states (.bordered secondary pill). -->
+            <SolidColorBrush x:Key="ButtonBackground" Color="#ECECEC" />
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E3E3E3" />
+            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D7D7D7" />
+            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonForeground" Color="#1B1B1F" />
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#1B1B1F" />
+            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#1B1B1F" />
+            <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#8A8A8E" />
+
+            <!-- Stock TextBox template states: white field, hairline, accent on focus. -->
+            <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="#D9D9D9" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#C6C6C6" />
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="AppAccentBrush" />
+            <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#E5E5E5" />
+            <SolidColorBrush x:Key="TextControlForeground" Color="#1B1B1F" />
+            <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#1B1B1F" />
+            <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#1B1B1F" />
+            <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#8A8A8E" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#8A8A8E" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#8A8A8E" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#8A8A8E" />
+
+            <!-- Stock ComboBox template states, same field grammar. -->
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#F4F4F4" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#D9D9D9" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#C6C6C6" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#C6C6C6" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#E5E5E5" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <!-- macOS panelBackground dark: white 0.035. -->
+            <SolidColorBrush x:Key="SettingsCardFillBrush" Color="#09FFFFFF" />
+            <SolidColorBrush x:Key="SettingsCardStrokeBrush" Color="#2E2E31" />
+            <SolidColorBrush x:Key="SettingsSecondaryButtonFillBrush" Color="#3A3A3E" />
+            <!-- W10.28-rf6: dark-mode chip drag fill (same accent tint as Light). -->
+            <SolidColorBrush x:Key="SettingsMenuBarChipDragFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.16" />
+            <SolidColorBrush x:Key="SettingsSliderTrackBrush" Color="#3F3F43" />
+            <!-- macOS native stepped Slider paints the value track with the accent. -->
+            <SolidColorBrush x:Key="SettingsSliderFillBrush" Color="{ThemeResource SystemAccentColor}" />
+            <SolidColorBrush x:Key="SettingsSliderThumbBrush" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="SettingsSliderThumbStrokeBrush" Color="#4A4A4E" />
+
+            <SolidColorBrush x:Key="AppAccentBrush" Color="{ThemeResource SystemAccentColor}" />
+            <StaticResource x:Key="SidebarAccentBrush" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentNavActiveBrush" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentFillColorDefaultBrush" ResourceKey="AppAccentBrush" />
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.95" />
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.85" />
+            <SolidColorBrush x:Key="AccentFillColorDisabledBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.50" />
+            <!-- AccentButtonStyle resolves its own static resources, so the accent
+                 is spelled out again: a disabled prominent button is the accent
+                 at 50% (macOS .borderedProminent), not the system grey. -->
+            <StaticResource x:Key="AccentButtonBackground" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundDisabled" ResourceKey="AccentFillColorDisabledBrush" />
+            <SolidColorBrush x:Key="AccentButtonForegroundDisabled" Color="#B3FFFFFF" />
+
+            <SolidColorBrush x:Key="ListViewItemBackground" Color="Transparent" />
+            <!-- hover = system SubtleFillColorSecondary (0.035 white in dark). -->
+            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#09FFFFFF" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#14FFFFFF" />
+            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="AppAccentBrush" />
+            <SolidColorBrush x:Key="ListViewItemForegroundSelected" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ListViewItemForegroundSelectedPointerOver" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ListViewItemForegroundSelectedPressed" Color="#FFFFFF" />
+            <!-- Stock Button / TextBox / ComboBox states, dark palette. -->
+            <SolidColorBrush x:Key="ButtonBackground" Color="#3A3A3E" />
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#454549" />
+            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#4E4E52" />
+            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#2E2E32" />
+            <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonForeground" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#8A8A8E" />
+            <SolidColorBrush x:Key="TextControlBackground" Color="#1F1F22" />
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1F1F22" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#1F1F22" />
+            <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#2A2A2E" />
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="#3A3A3E" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#4A4A4E" />
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="AppAccentBrush" />
+            <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#2E2E32" />
+            <SolidColorBrush x:Key="TextControlForeground" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#8A8A8E" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#8A8A8E" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#8A8A8E" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#8A8A8E" />
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="#1F1F22" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1F1F22" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#2A2A2E" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#26262A" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#3A3A3E" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#4A4A4E" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#4A4A4E" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#2E2E32" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+            <!-- High Contrast keeps solid system colours: no translucency. -->
+            <SolidColorBrush x:Key="SettingsCardFillBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="SettingsCardStrokeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="SettingsSecondaryButtonFillBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <!-- W10.28-rf6: HighContrast keeps the accent system colour for the drag fill so the focus state still reads. -->
+            <StaticResource x:Key="SettingsMenuBarChipDragFillBrush" ResourceKey="AccentFillColorDefaultBrush" />
+            <SolidColorBrush x:Key="SettingsSliderTrackBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="SettingsSliderFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SettingsSliderThumbBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="SettingsSliderThumbStrokeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+
+            <SolidColorBrush x:Key="AppAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <StaticResource x:Key="SidebarAccentBrush" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentNavActiveBrush" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentFillColorDefaultBrush" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentFillColorSecondaryBrush" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentFillColorTertiaryBrush" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentFillColorDisabledBrush" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentButtonBackground" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AppAccentBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundDisabled" ResourceKey="AppAccentBrush" />
+            <SolidColorBrush x:Key="AccentButtonForegroundDisabled" Color="{ThemeResource SystemColorHighlightTextColor}" />
+
+            <SolidColorBrush x:Key="ListViewItemBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ListViewItemForegroundSelected" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="ListViewItemForegroundSelectedPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="ListViewItemForegroundSelectedPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!--
+        Control geometry. WinUI's default templates read the corner radius from
+        these resources at render time, so a Style Setter on Control.CornerRadius
+        is not enough for TextBox, ComboBox and ListViewItem - the stock 4 pt /
+        0 pt value wins. Overriding the resources is the supported lightweight
+        hook; values are the macOS control radius (8) from the reference
+        (`.buttonStyle(.bordered)` + `.controlSize(.small)`).
+    -->
+    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="ListViewItemCornerRadius">8</CornerRadius>
+
+    <!--
+        State resources for the stock Button / TextBox / ComboBox templates.
+        The templates drive Background and BorderBrush from the
+        VisualStateManager, so a plain Setter only survives the Normal state and
+        hover / press / disable snap back to the system colours. These keys are
+        what the templates actually read. HighContrast is intentionally left
+        alone so the accessibility palette still wins there.
+    -->
+
+    <!--
+        Typography. Every card in the macOS settings surface sets .font(.callout)
+        on the whole group (MainWindowView.swift:589-594), and .callout is 13 pt;
+        row labels add .weight(.medium) on top of the same size
+        (:80-81, :105-108, :390-394). WinUI's BodyTextBlockStyle is 14 and
+        BodyStrongTextBlockStyle is 14 semibold, so every row that used the stock
+        styles rendered one point larger than the macOS row next to it - visible
+        as the Server card (explicit 13 pt styles) reading smaller than the
+        General / Metadata / Downloads cards.
+
+        These two keys are redefined at page scope rather than edited at 80 call
+        sites; ThemeResource lookups resolve the page dictionary first, so the
+        whole Settings page picks them up and no other page is affected.
+    -->
+    <Style x:Key="BodyTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="BodyStrongTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Page header (SettingsPageHeader): 15/11, single line each. -->
+    <Style x:Key="SettingsPageTitleTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style x:Key="SettingsPageSubtitleTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <!-- ServerSettingsGroup title: 13 semibold, inset 14, 8 above the card.
+         The 12 top margin supplies the rest of the 20 pt section gap
+         because every category body keeps Spacing=8 between its own
+         children (title -> description -> card). -->
+    <Style x:Key="SettingsSectionTitleTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="14,12,14,0" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style x:Key="SettingsSectionFooterTextStyle" TargetType="TextBlock">
+        <!-- macOS renders group footers at .caption (MainWindowView.swift:596-602),
+             i.e. 10 pt. 11 is the secondary proportion of the 13 pt callout body
+             (0.85 x 13) and stays legible at 100% DPI. -->
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="14,0,14,0" />
+    </Style>
+    <!-- Inline caption (macOS .caption, same 11 pt secondary proportion as the
+         group footer) without a built-in margin: the row or block hosting it
+         supplies the inset. -->
+    <Style x:Key="SettingsCaptionTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Sidebar row label: 13 callout next to the 24x24 tinted tile. -->
+    <Style x:Key="SettingsSidebarLabelStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <!--
+        Sidebar row: 24x24 tile + 13 pt label, min 40 tall, rounded accent pill.
+
+        The ControlTemplate is spelled out here on purpose. This style reaches
+        the control as an explicit ItemContainerStyle, and an explicit style
+        replaces the whole implicit ListViewItem style, including the templated
+        presenter that App.xaml installs - the Fluent default template then drew
+        a square selection chrome even though CornerRadius was set. Measured on
+        the previous capture: the selected row's blue box had a straight left
+        edge on every row of its height.
+
+        40 tall = the macOS navigation row proportion (row 3.0 x the 13 pt
+        navigation font), radius 9 = the 0.7 row proportion.
+    -->
+    <Style x:Key="SettingsSidebarItemStyle" TargetType="ListViewItem">
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="BackgroundSizing" Value="InnerBorderEdge" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListViewItem">
+                    <!--
+                        ListViewItemPresenter does not read the control's
+                        Background for its hover/selected states: it paints
+                        them from SelectedBackground / PointerOverBackground /
+                        PressedBackground. Leaving those unbound renders the row
+                        with no selection fill at all, which is exactly what the
+                        first attempt did. The brushes themselves stay in the
+                        theme dictionaries above.
+                    -->
+                    <primitives:ListViewItemPresenter
+                        Background="{TemplateBinding Background}"
+                        BackgroundSizing="InnerBorderEdge"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        ContentMargin="{TemplateBinding Padding}"
+                        ContentTransitions="{TemplateBinding ContentTransitions}"
+                        HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                        PointerOverBackground="{ThemeResource ListViewItemBackgroundPointerOver}"
+                        PressedBackground="{ThemeResource ListViewItemBackgroundPressed}"
+                        SelectedBackground="{ThemeResource ListViewItemBackgroundSelected}"
+                        SelectedPointerOverBackground="{ThemeResource ListViewItemBackgroundSelectedPointerOver}"
+                        SelectedPressedBackground="{ThemeResource ListViewItemBackgroundSelectedPressed}"
+                        SelectedForeground="{ThemeResource ListViewItemForegroundSelected}"
+                        SelectionCheckMarkVisualEnabled="False" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- serverSettingsPanel(): radius 12, panelBackground fill, 1 px stroke. -->
+    <Style x:Key="SettingsCardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource SettingsCardFillBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource SettingsCardStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <!-- Same surface for cards whose content is not built from explicit
+         14 px rows (single toggle / editor cards). -->
+    <Style x:Key="SettingsCardPaddedStyle" TargetType="Border" BasedOn="{StaticResource SettingsCardStyle}">
+        <Setter Property="Padding" Value="14,10,14,10" />
+    </Style>
+    <!-- Card built from SettingsToggleRow rows. The rows carry their own 2 pt
+         vertical padding (SettingsView.swift:980), so the card only supplies the
+         14 pt horizontal inset the macOS group applies around its panel
+         (MainWindowView.swift:589-594) - no extra 10 pt band above the first row
+         and below the last one. -->
+    <Style x:Key="SettingsCardRowsStyle" TargetType="Border" BasedOn="{StaticResource SettingsCardStyle}">
+        <Setter Property="Padding" Value="14,0,14,0" />
+    </Style>
+    <!-- Row separator that stops 14 px short of the card edge. -->
+    <Style x:Key="SettingsHairlineStyle" TargetType="Rectangle">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Fill" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+        <Setter Property="Margin" Value="14,0,14,0" />
+    </Style>
+
+    <!-- Info row (MainWindowView.swift:385-400): 42 minHeight, 14 side inset. -->
+    <Style x:Key="SettingsRowStyle" TargetType="Grid">
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="Padding" Value="14,0,14,0" />
+        <Setter Property="ColumnSpacing" Value="12" />
+    </Style>
+    <!-- Row label: 13 callout, primary by default. -->
+    <Style x:Key="SettingsRowLabelTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <!-- Trailing value: 13, secondary (monospacedDigit on macOS; WinUI has no
+         setting for tabular figures without a font change, so it is left
+         proportional and this is the one row-level deviation). -->
+    <Style x:Key="SettingsRowValueTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <!-- W09.11 Keyboard reference: keycap chip (13 monospaced secondary on the
+         secondary-button fill, radius 5, 7x3 padding; macOS reference uses
+         7x3 pt padding, radius 5, primary 0.045 fill). -->
+    <Style x:Key="SettingsKeycapBorderStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource SettingsSecondaryButtonFillBrush}" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="7,3,7,3" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <Style x:Key="SettingsKeycapTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, Segoe UI" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    </Style>
+    <!-- Shortcut row label: same 13 pt row label, but wraps instead of
+         trimming so a longer description survives narrow windows. -->
+    <Style x:Key="SettingsShortcutLabelTextStyle" TargetType="TextBlock" BasedOn="{StaticResource SettingsRowLabelTextStyle}">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="TextTrimming" Value="None" />
+    </Style>
+
+    <!-- Row glyph: 18 px frame, 14 pt glyph, secondary. -->
+    <!-- SettingsToggleRow text: title 13 callout regular (settingRow adds no
+         weight, SettingsView.swift:973-975), description 11 secondary, state
+         label 13 secondary next to the switch. -->
+    <Style x:Key="SettingsToggleRowHeaderTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="SettingsToggleRowDescriptionTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="SettingsToggleRowStateTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="SettingsRowIconStyle" TargetType="FontIcon">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <!--
+        Settings row with trailing switch. macOS settingRow: HStack spacing 16,
+        title .callout (13, no weight), minHeight 46, 2 pt vertical padding
+        (SettingsView.swift:968-982). The row owns no horizontal padding: the
+        card supplies the 14 pt inset.
+
+        Gaps are margins, not Spacing, so a collapsed icon or state label leaves
+        no trace behind it.
+    -->
+    <Style TargetType="controls:SettingsToggleRow">
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:SettingsToggleRow">
+                    <Grid MinHeight="{TemplateBinding MinRowHeight}" Padding="0,2,0,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <FontIcon Grid.Column="0"
+                                  Glyph="{TemplateBinding Icon}"
+                                  Visibility="{TemplateBinding IconVisibility}"
+                                  FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                  FontSize="16"
+                                  Width="24"
+                                  Margin="0,0,12,0"
+                                  Foreground="{ThemeResource AppAccentBrush}"
+                                  VerticalAlignment="Center" />
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{TemplateBinding Header}"
+                                       Style="{StaticResource SettingsToggleRowHeaderTextStyle}" />
+                            <TextBlock Text="{TemplateBinding Description}"
+                                       Visibility="{TemplateBinding DescriptionVisibility}"
+                                       Style="{StaticResource SettingsToggleRowDescriptionTextStyle}"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Margin="16,0,0,0">
+                            <TextBlock Text="{TemplateBinding StateLabel}"
+                                       Visibility="{TemplateBinding StateLabelVisibility}"
+                                       Style="{StaticResource SettingsToggleRowStateTextStyle}"
+                                       Margin="0,0,12,0" />
+                            <!-- W10.29-rf11: stock WinUI 3 ToggleSwitch. MinWidth 0
+                                 drops the 154 DIP content-column floor; the empty
+                                 On/Off content keeps the row's own state label
+                                 (OnContent/OffContent) as the only state text, and
+                                 the -12 right margin cancels the stock template's
+                                 12 DIP empty content gap so the 40 DIP track ends
+                                 on the card content edge. -->
+                            <ToggleSwitch MinWidth="0"
+                                          Margin="0,0,-12,0"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsOn="{Binding IsOn, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                          AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" />
+                        </StackPanel>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Canonical secondary pill: 28 tall, radius 8, 13 pt regular, no outline
+         (.bordered + .controlSize(.small) in AppKit). -->
+    <Style x:Key="SettingsPillButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="12,3,12,4" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{ThemeResource SettingsSecondaryButtonFillBrush}" />
+    </Style>
+    <!-- Pre-existing key kept as an alias so the 40-odd call sites and the
+         implicit style below stay untouched. -->
+    <Style x:Key="SettingsSecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource SettingsPillButtonStyle}" />
+
+    <!-- Accent pill (.borderedProminent): accent fill, white 13 semibold,
+         disabled = accent at 50% (AccentFillColorDisabledBrush). -->
+    <Style x:Key="SettingsAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="12,3,12,4" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Long handler labels: the same pills, but the label wraps inside the pill
+         instead of clipping, and the width is bounded so the Windows-only card
+         cannot push the column wider than the window. -->
+    <Style x:Key="SettingsWrappingPillButtonStyle" TargetType="Button" BasedOn="{StaticResource SettingsPillButtonStyle}">
+        <Setter Property="MaxWidth" Value="300" />
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" />
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SettingsWrappingPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource SettingsAccentButtonStyle}">
+        <Setter Property="MaxWidth" Value="300" />
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" />
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SettingsPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource SettingsAccentButtonStyle}" />
+
+    <!--
+        Slider (macOS: the cache settings use SwiftUI Slider(value:in:step:),
+        which draws an accent-filled value track, an 18 pt white thumb with a
+        hairline and a soft halo, and ruler ticks under the track for the step
+        spacing). Part names and the three-column layout are the ones Slider's
+        own code manipulates, so value tracking, TickBar values and keyboard
+        stepping keep working.
+    -->
+    <Style x:Key="SettingsSliderStyle" TargetType="Slider">
+        <!-- G7e (S7.9-F-06): horizontal-only contract; no vertical template is implemented. -->
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="TickPlacement" Value="BottomRight" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid x:Name="HorizontalTemplate" Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Rectangle x:Name="HorizontalTrackRect"
+                                   Grid.Row="0"
+                                   Grid.Column="0"
+                                   Grid.ColumnSpan="3"
+                                   Height="4"
+                                   RadiusX="2"
+                                   RadiusY="2"
+                                   VerticalAlignment="Center"
+                                   Fill="{ThemeResource SettingsSliderTrackBrush}" />
+                        <Rectangle x:Name="HorizontalDecreaseRect"
+                                   Grid.Row="0"
+                                   Grid.Column="0"
+                                   Height="4"
+                                   RadiusX="2"
+                                   RadiusY="2"
+                                   VerticalAlignment="Center"
+                                   Fill="{ThemeResource SettingsSliderFillBrush}" />
+                        <!-- Slider code fills Minimum/Maximum/TickFrequency and
+                             shows this bar for TickPlacement="BottomRight". -->
+                        <TickBar x:Name="BottomTickBar"
+                                 Grid.Row="1"
+                                 Grid.ColumnSpan="3"
+                                 Height="3"
+                                 Margin="0,2,0,0"
+                                 HorizontalAlignment="Stretch"
+                                 Fill="{ThemeResource SliderTickBarFill}" />
+                        <Thumb x:Name="HorizontalThumb"
+                               Grid.Row="0"
+                               Grid.Column="1"
+                               Width="18"
+                               Height="18"
+                               Background="{ThemeResource SettingsSliderThumbBrush}"
+                               BorderBrush="{ThemeResource SettingsSliderThumbStrokeBrush}"
+                               BorderThickness="1">
+                            <Thumb.Template>
+                                <ControlTemplate TargetType="Thumb">
+                                    <Grid>
+                                        <Ellipse Width="18" Height="18" Fill="#12000000" />
+                                        <Ellipse Fill="{TemplateBinding Background}"
+                                                 Stroke="{TemplateBinding BorderBrush}"
+                                                 StrokeThickness="1" />
+                                    </Grid>
+                                </ControlTemplate>
+                            </Thumb.Template>
+                        </Thumb>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- W10.28-rf6: Menu Bar chip (macOS MenuBarSectionChipView, 29 pt pill,
+         radius 14.5, 10 pt side padding; content = 13 icon + 6 + title 12 Medium
+         + 6 + 10 handle = title + 55). Custom template: no hover/press repaint,
+         the cloud paints the drag/dim state on the Button's own properties.
+         Focus ring comes from UseSystemFocusVisuals. -->
+    <Style x:Key="MenuBarChipStyle" TargetType="Button">
+        <Setter Property="Height" Value="29" />
+        <Setter Property="Padding" Value="10,0,10,0" />
+        <Setter Property="CornerRadius" Value="14.5" />
+        <Setter Property="Background" Value="{ThemeResource SettingsCardFillBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource SettingsCardStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="IsTabStop" Value="True" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- W12-metadata-order: metadata provider chip (macOS MetadataProviderChipView,
+         29 pt pill, radius 14.5, 11 pt side padding, 12 pt semibold secondary
+         label). Reuses the Menu Bar chip template; the strip paints drag state
+         on the Button's own properties. -->
+    <Style x:Key="MetadataChipStyle" TargetType="Button" BasedOn="{StaticResource MenuBarChipStyle}">
+        <Setter Property="Padding" Value="11,0,11,0" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Implicit: every button on this page is a secondary pill unless it opts
+         into SettingsAccentButtonStyle or sets its own fill (the in-row
+         transparent link buttons do exactly that). -->
+    <Style TargetType="Button" BasedOn="{StaticResource SettingsPillButtonStyle}" />
+</ResourceDictionary>

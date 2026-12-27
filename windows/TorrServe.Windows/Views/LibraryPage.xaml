@@ -1,0 +1,2554 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="TorrServe.Windows.Views.LibraryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:TorrServe.Windows.Localization"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="using:TorrServe.Core.Models"
+    xmlns:controls="using:TorrServe.Windows.Controls"
+    xmlns:converters="using:TorrServe.Windows.Converters"
+    xmlns:vm="using:TorrServe.Windows.ViewModels"
+    mc:Ignorable="d"
+    NavigationCacheMode="Required">
+
+    <Page.Resources>
+        <ResourceDictionary>
+        <!--
+            W10.29-rf8: Library selection palette, copied value-for-value from
+            the Offline page (Views/OfflinePage.xaml ThemeDictionaries) so the
+            three Library modes and the Offline cards read as one family:
+            idle fill secondary@0.07 (#0B), hover accent@0.10, pressed
+            accent@0.14, selected accent@0.20, stroke = accent. The accent is
+            the live Windows system accent (SystemAccentColor), like macOS
+            Color.accentColor.
+            macOS references: LibraryCards.swift:56-65 (poster: accent@0.18 +
+            accent 1.5 stroke), :215-230 (wide card: accent@0.16 + accent 1.5),
+            :321-324 (compact row: accent@0.22 on radius 12);
+            OfflineMediaCard.swift:41-44 (compact accent@0.2, radius 12).
+            High Contrast keeps the system highlight pair.
+        -->
+        <ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary x:Key="Light">
+                <SolidColorBrush x:Key="LibraryCardFillBrush" Color="#0B000000" />
+                <SolidColorBrush x:Key="LibraryCardHoverFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.10" />
+                <SolidColorBrush x:Key="LibraryCardPressedFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.14" />
+                <SolidColorBrush x:Key="LibraryCardSelectedFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.20" />
+                <SolidColorBrush x:Key="LibraryCardStrokeBrush" Color="{ThemeResource SystemAccentColor}" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="Dark">
+                <SolidColorBrush x:Key="LibraryCardFillBrush" Color="#0BFFFFFF" />
+                <SolidColorBrush x:Key="LibraryCardHoverFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.10" />
+                <SolidColorBrush x:Key="LibraryCardPressedFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.14" />
+                <SolidColorBrush x:Key="LibraryCardSelectedFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.20" />
+                <SolidColorBrush x:Key="LibraryCardStrokeBrush" Color="{ThemeResource SystemAccentColor}" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="HighContrast">
+                <SolidColorBrush x:Key="LibraryCardFillBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                <SolidColorBrush x:Key="LibraryCardHoverFillBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                <SolidColorBrush x:Key="LibraryCardPressedFillBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                <SolidColorBrush x:Key="LibraryCardSelectedFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                <SolidColorBrush x:Key="LibraryCardStrokeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            </ResourceDictionary>
+        </ResourceDictionary.ThemeDictionaries>
+
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+        <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+        <converters:StringToSafeBitmapImageConverter x:Key="StringToSafeBitmapImage" />
+        <!--
+            Type-safe bool->bool converter for IsEnabled bindings that
+            must follow the NEGATIVE sense of a VM flag (e.g. Refresh
+            button must be disabled WHILE IsRefreshing == true; Add
+            .torrent file button must be disabled WHILE the server is
+            unreachable). Do NOT use InverseBoolToVisibilityConverter
+            for IsEnabled: feeding Visibility into a bool DP crashed
+            the process inside Microsoft.UI.Xaml.dll with 0xC000027B
+            (W08 review-fix #1-#7). New converter returns bool so the
+            matching-type invariant holds.
+        -->
+        <converters:InverseBoolConverter x:Key="InverseBool" />
+        <!--
+            LIB-5: row / detail-header converters. StatusKindToText
+            maps the TorrentStatusKind enum to a localized word via the
+            view-independent ResourceLoader; BoolToStatusBrush drives
+            the brand-green status colour; DisplaySize / SpeedText
+            format the row's secondary line + trailing speed chip;
+            MetadataChipBrush switches between background and
+            foreground variants via ConverterParameter.
+        -->
+        <converters:TorrentStatusKindToTextConverter x:Key="StatusKindToText" />
+        <converters:BoolToStatusBrushConverter x:Key="BoolToStatusBrush" />
+        <converters:LongToDisplaySizeConverter x:Key="DisplaySize" />
+        <converters:DoubleToSpeedConverter x:Key="SpeedText" />
+        <converters:HasProviderToChipBrushConverter x:Key="MetadataChipBrush" />
+        <!--
+            LIB-5: shared chip style for the three stats chips in the
+            detail header (seeds / peers / speed). Subtle fill matches
+            the macOS reference (LibraryCards.swift:69-111); CornerRadius
+            10 + 8/5 padding keeps the chip family consistent with the
+            file-row chrome.
+        -->
+        <Style x:Key="StatChipStyle" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!--
+            Visual polish (search selection): the WinUI TextBox paints
+            selected glyphs white and has no selection-foreground API, so
+            the search selection reuses the selected-sidebar accent
+            (SearchSelectionHighlight* in App.xaml: blue fill, white text,
+            no hardcoded colour here). AutoSuggestBox exposes no
+            SelectionHighlight* property, so both search boxes swap in this
+            AutoSuggestBoxTextBoxStyle variant for their inner TextBox. The
+            unfocused brush is set too: with the stock null value the
+            highlight disappears once the field loses focus.
+        -->
+        <Style x:Key="SearchAutoSuggestTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource AutoSuggestBoxTextBoxStyle}">
+            <Setter Property="SelectionHighlightColor" Value="{ThemeResource SearchSelectionHighlightBrush}" />
+            <Setter Property="SelectionHighlightColorWhenNotFocused" Value="{ThemeResource SearchSelectionHighlightInactiveBrush}" />
+        </Style>
+
+        <!--
+            W10.29-rf8: shared card-item visual for all three Library modes,
+            mirroring OfflineCompactItemStyle (OfflinePage.xaml:164-250). One
+            StateBorder paints fill + 1.5 DIP stroke; a separate FocusRing
+            Border draws the keyboard focus stroke (the styles wire
+            GotFocus/LostFocus in LibraryPage.xaml.cs to the FocusStates
+            group); the system focus rectangle and the Fluent selection
+            checkmark are never drawn. State palette: idle from Background,
+            hover accent@0.10, pressed accent@0.14, selected accent@0.20 +
+            accent stroke, selected+hover/press keep the selected fill.
+            Windows hover/pressed/stroke are parity additions: the macOS
+            Library cards only define idle + selected.
+        -->
+        <Style x:Key="LibraryCardItemStyle" TargetType="ListViewItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="UseSystemFocusVisuals" Value="False" />
+            <Setter Property="FocusVisualPrimaryThickness" Value="0" />
+            <Setter Property="FocusVisualSecondaryThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Grid x:Name="RootGrid" Background="Transparent">
+                            <Border x:Name="StateBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="1.5"
+                                    CornerRadius="{TemplateBinding CornerRadius}" />
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
+                                              ContentTransitions="{TemplateBinding ContentTransitions}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              Margin="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch" />
+                            <Border x:Name="FocusRing"
+                                    BorderBrush="{ThemeResource LibraryCardStrokeBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    IsHitTestVisible="False"
+                                    Visibility="Collapsed" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource LibraryCardHoverFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource LibraryCardStrokeBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource LibraryCardPressedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource LibraryCardStrokeBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Selected">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource LibraryCardSelectedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource LibraryCardStrokeBrush}" />
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ListViewItemForegroundSelected}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="PointerOverSelected">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource LibraryCardSelectedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource LibraryCardStrokeBrush}" />
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ListViewItemForegroundSelected}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="PressedSelected">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource LibraryCardSelectedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource LibraryCardStrokeBrush}" />
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ListViewItemForegroundSelected}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled" />
+                                </VisualStateGroup>
+                                <VisualStateGroup x:Name="FocusStates">
+                                    <VisualState x:Name="Unfocused" />
+                                    <VisualState x:Name="PointerFocused" />
+                                    <VisualState x:Name="Focused">
+                                        <VisualState.Setters>
+                                            <Setter Target="FocusRing.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--
+            List mode: compact row, transparent idle fill like Offline compact.
+            W10.29-rf9: the 20 DIP right inset lives on the item margin, not
+            on the ListView margin, so the ListView's overlay scrollbar draws
+            in the gutter at the pane edge instead of over the row stroke
+            (same arrangement as Offline Cards, whose content Margin leaves
+            the scrollbar strip empty).
+        -->
+        <Style x:Key="LibraryListCardItemStyle" TargetType="ListViewItem"
+               BasedOn="{StaticResource LibraryCardItemStyle}">
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="Margin" Value="0,0,20,6" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+
+        <!--
+            Cards mode: wide card, secondary@0.07 idle fill like Offline cards.
+            W10.29-rf9: 20 DIP right margin keeps the card clear of the
+            ListView scrollbar strip (see LibraryListCardItemStyle).
+        -->
+        <Style x:Key="LibraryWideCardItemStyle" TargetType="ListViewItem"
+               BasedOn="{StaticResource LibraryCardItemStyle}">
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Margin" Value="0,0,20,12" />
+            <Setter Property="MinHeight" Value="190" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Background" Value="{ThemeResource LibraryCardFillBrush}" />
+        </Style>
+
+        <!--
+            Posters mode: GridViewItem twin of LibraryCardItemStyle (same
+            states/palette; the Fluent GridViewItem cell chrome, selection
+            check and system focus rectangle are replaced by StateBorder).
+            Margin 7,0,7,8 keeps the 14 DIP macOS grid gap measured by
+            OnPostersGridSizeChanged; idle fill secondary@0.07.
+        -->
+        <Style x:Key="LibraryPosterItemStyle" TargetType="GridViewItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="7,0,7,8" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Background" Value="{ThemeResource LibraryCardFillBrush}" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="UseSystemFocusVisuals" Value="False" />
+            <Setter Property="FocusVisualPrimaryThickness" Value="0" />
+            <Setter Property="FocusVisualSecondaryThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridViewItem">
+                        <Grid x:Name="RootGrid" Background="Transparent">
+                            <Border x:Name="StateBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="1.5"
+                                    CornerRadius="{TemplateBinding CornerRadius}" />
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
+                                              ContentTransitions="{TemplateBinding ContentTransitions}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              Margin="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch" />
+                            <Border x:Name="FocusRing"
+                                    BorderBrush="{ThemeResource LibraryCardStrokeBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    IsHitTestVisible="False"
+                                    Visibility="Collapsed" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource LibraryCardHoverFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource LibraryCardStrokeBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource LibraryCardPressedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource LibraryCardStrokeBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Selected">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource LibraryCardSelectedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource LibraryCardStrokeBrush}" />
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ListViewItemForegroundSelected}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="PointerOverSelected">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource LibraryCardSelectedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource LibraryCardStrokeBrush}" />
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ListViewItemForegroundSelected}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="PressedSelected">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource LibraryCardSelectedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource LibraryCardStrokeBrush}" />
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ListViewItemForegroundSelected}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled" />
+                                </VisualStateGroup>
+                                <VisualStateGroup x:Name="FocusStates">
+                                    <VisualState x:Name="Unfocused" />
+                                    <VisualState x:Name="PointerFocused" />
+                                    <VisualState x:Name="Focused">
+                                        <VisualState.Setters>
+                                            <Setter Target="FocusRing.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--
+            W10.29-rf10: detail file rows (episodes). macOS TorrentFileRow
+            paints Color.secondary.opacity(0.07) with radius 11 on every
+            row and has no hover or selection state
+            (TorrentDetailView.swift:474-479); LazyVStack spacing 6.
+            The fill reuses the rf8 LibraryCardFillBrush (the same fill
+            as the cards; #0B alpha in Light/Dark, slightly lighter than
+            the macOS 7%); the bare template replaces the Fluent
+            ListViewItem chrome so pointer-over does not repaint the row
+            with the opaque SurfaceFieldBrush. Margin 0,3 gives the 6 DIP
+            gap.
+        -->
+        <Style x:Key="LibraryFileRowItemStyle" TargetType="ListViewItem">
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="UseSystemFocusVisuals" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Border Background="{ThemeResource LibraryCardFillBrush}"
+                                CornerRadius="11">
+                            <ContentPresenter Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
+                                              ContentTransitions="{TemplateBinding ContentTransitions}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              Margin="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        </ResourceDictionary>
+    </Page.Resources>
+
+    <!--
+        W10.27: the whole Library page is the drop target, matching the
+        macOS .onDrop on libraryContent (LibraryView.swift:65-69, 572-604).
+    -->
+    <Grid x:Name="LayoutRoot" Padding="0,8,0,0" RowSpacing="0" MinWidth="360"
+          AllowDrop="True"
+          DragOver="OnLibraryDragOver"
+          DragLeave="OnLibraryDragLeave"
+          Drop="OnLibraryDrop">
+        <Grid.RowDefinitions>
+            <!--
+                LIB-6-rf1: the page header (title + subtitle) and the
+                hairline under it are back. macOS draws that pair at the
+                top of the detail pane for every section
+                (ApplicationRootView.swift:31-35 -> SettingsPageHeader with
+                selectedSection.title / .message, 48 pt + bottom Divider),
+                so the Library page keeps the header in all three view
+                modes; the body stays on Row=2.
+            -->
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+    <!--
+        Adaptive states. Three states with MUTUALLY-EXCLUSIVE MinWindowWidth
+        ranges control the master-detail layout:
+          Narrow  (0..899)   -> detail is collapsed; the library list fills the page
+          Medium  (900..1199)-> ListColumn.Width = 320; detail fills remaining space
+          Wide    (1200+)    -> ListColumn.Width = 4*; DetailColumn.Width = 7*
+        VSM is declared on this outer page-level Grid because Microsoft
+        Learn "Responsive layouts with XAML" explicitly requires the
+        VisualStateManager.VisualStateGroups attached property to be set
+        on the FIRST CHILD OF THE ROOT in order for StateTriggers to take
+        effect automatically. The previous placement on BodyGrid (a
+        grandchild of the page) silently failed to register the triggers
+        and the detail pane stayed at the XAML default Width="0"
+        regardless of Window width.
+    -->
+    <VisualStateManager.VisualStateGroups>
+        <VisualStateGroup x:Name="LayoutStates">
+            <VisualState x:Name="NarrowState">
+                <VisualState.StateTriggers>
+                    <AdaptiveTrigger MinWindowWidth="0" />
+                </VisualState.StateTriggers>
+                <VisualState.Setters>
+                    <Setter Target="ListColumn.Width" Value="*" />
+                    <Setter Target="MasterDetailDividerColumn.Width" Value="0" />
+                    <Setter Target="MasterDetailDivider.Width" Value="0" />
+                    <Setter Target="MasterFooter.Visibility" Value="Collapsed" />
+                </VisualState.Setters>
+            </VisualState>
+            <VisualState x:Name="MediumState">
+                <VisualState.StateTriggers>
+                    <AdaptiveTrigger MinWindowWidth="900" />
+                </VisualState.StateTriggers>
+                <VisualState.Setters>
+                    <!--
+                        W10.13: Medium bumps ListColumn.Width to 320 and
+                        enforces a 360-DIP MinWidth on the page so the
+                        master column never collapses below a readable
+                        label width. DetailColumn stays * (fills the
+                        remaining space). Mirrors macOS reference
+                        (~36.7 : 63.3 ratio when wide enough).
+                    -->
+                    <Setter Target="ListColumn.Width" Value="320" />
+                    <Setter Target="MasterDetailDividerColumn.Width" Value="Auto" />
+                    <Setter Target="MasterDetailDivider.Width" Value="1" />
+                    <Setter Target="DetailColumn.Width" Value="*" />
+                    <Setter Target="MasterFooter.Visibility" Value="Visible" />
+                </VisualState.Setters>
+            </VisualState>
+            <VisualState x:Name="WideState">
+                <VisualState.StateTriggers>
+                    <AdaptiveTrigger MinWindowWidth="1200" />
+                </VisualState.StateTriggers>
+                <VisualState.Setters>
+                    <!--
+                        W10.13: Wide drops the fixed ListColumn width in
+                        favour of a star/proportional split (4*/7*) so
+                        the master column scales with the window. Same
+                        360-DIP MinWidth enforced via the page-level
+                        MinWidth below.
+                    -->
+                    <Setter Target="ListColumn.Width" Value="4*" />
+                    <Setter Target="MasterDetailDividerColumn.Width" Value="Auto" />
+                    <Setter Target="MasterDetailDivider.Width" Value="1" />
+                    <Setter Target="DetailColumn.Width" Value="7*" />
+                    <Setter Target="MasterFooter.Visibility" Value="Visible" />
+                </VisualState.Setters>
+            </VisualState>
+        </VisualStateGroup>
+    </VisualStateManager.VisualStateGroups>
+
+        <!--
+            LIB-6-rf3: one page header for all three view modes, measured
+            against macOS SettingsPageHeader (SettingsIntroCard.swift:44-75):
+            fixed 48 pt block, 15 pt semibold title, 11 pt secondary message
+            on a single tail-truncated line, 18 pt leading/trailing inset, and
+            the hairline on the block's own bottom edge (not 10 DIP below the
+            text). The block sits outside BodyGrid, so List, Posters and Cards
+            all render the same bar; what legitimately reflows by mode is the
+            toolbar row inside the body - macOS has the same split between
+            compactLibraryHeader (List: search on its own line) and
+            visualLibrary (Posters/Cards: search inline, max 260 pt).
+        -->
+        <Border Grid.Row="0" Grid.RowSpan="2"
+                Height="48"
+                Padding="18,0,18,0"
+                BorderThickness="0,0,0,1"
+                BorderBrush="{ThemeResource DividerBrush}">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock
+                    loc:Loc.Uid="LibraryPage.Header.Title"
+                    Text="Library"
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    MaxLines="1"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    loc:Loc.Uid="LibraryPage.Header.Subtitle"
+                    Text="Manage torrents already added to TorrServer."
+                    FontSize="11"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextTrimming="CharacterEllipsis"
+                    MaxLines="1" />
+            </StackPanel>
+        </Border>
+
+        <!--
+            Body: master-detail with adaptive layout. At wider sizes the
+            library list stays in a compact master column while the detail
+            pane takes the remaining space. Below 641 px the detail pane
+            collapses and the list fills the row.
+
+            AdaptiveTrigger-driven column-width changes are applied
+            via VisualState.Setters below. The existing list / empty
+            / server-unavailable / loading / error surfaces all live
+            inside the LEFT column; the right column holds the new
+            detail pane that opens when a torrent is selected.
+        -->
+        <!--
+            Body fills the full section between the header rule and the
+            window bottom so the master/detail rule spans the whole
+            section. The 8-DIP top/bottom breathing room lives in the
+            two column Grids below instead of on BodyGrid.
+        -->
+        <!--
+            W10.18 review-fix #3: BodyGrid margin 14,0,14,0 -> 0.
+            The previous 14 DIP outer margin on the body was
+            inherited from the W10.18-rf1 default. The macOS
+            reference does not have an outer page-body inset; the
+            inset lives on the master/detail columns themselves
+            (20 DIP left/right). Removing the BodyGrid margin lets
+            the column insets drive the visual rhythm without
+            stacking an outer page margin + a column margin (which
+            previously pushed the rightmost list card 14 + 12 = 26
+            DIP from the master/detail rule).
+        -->
+        <Grid Grid.Row="2" x:Name="BodyGrid" ColumnSpacing="0" Margin="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="ListColumn" Width="*" />
+                <!--
+                    W10.13 fix: hairline divider column between master
+                    and detail. Width="0" on NarrowState so the line
+                    collapses with the detail pane; on Medium / Wide
+                    the VSM sets it back to Auto so the 1-DIP Border
+                    paints a thin rule that matches the macOS
+                    reference (Snapzy 16-51-04_897).
+                -->
+                <ColumnDefinition x:Name="MasterDetailDividerColumn" Width="0" />
+                <ColumnDefinition x:Name="DetailColumn" Width="0" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Master column: compact title/actions/search above the list.
+                 W10.18 review-fix #2: right padding 12 -> 0 so the
+                 master column hugs its 1-DIP divider. The macOS
+                 reference (Snapzy_2026-11-25_16-51-04_897) measures
+                 ~8-12 DIP between the rightmost card and the master/
+                 detail rule; our ListViewItem container already
+                 provides 10 DIP of inner Padding (LibraryPage.xaml
+                 ItemContainerStyle Padding="10,8") plus a 1-DIP
+                 Background on SurfaceFieldBrush that fills the cell
+                 edge to edge. Adding another 12 DIP on top of that
+                 pushed the visible gap to ~24 DIP on the user
+                 screenshot (yellow arrow, codex-clipboard-e8af9f18).
+                 Dropping the outer right padding keeps the inner
+                 ~10 DIP breathing room without doubling it. -->
+            <!--
+                W10.18 review-fix #4: master column Padding 20,8,0,8
+                -> 0,8,0,8. The previous rf3 inset made the master
+                column header / search / footer text sit at x = sidebar
+                + 20 DIP, but the ListView card background painted
+                flush from x = sidebar to the master/detail divider
+                (the framework ListViewItemPresenter draws the
+                background over the full ListViewItem layout slot, not
+                the parent Grid's padding region). The result was a
+                visible misalignment: the selected card's left edge
+                was flush against the sidebar while the section header
+                text was inset by 20 DIP. The macOS reference has the
+                cards flush with the master column edge as well; only
+                the page header, search field, and footer sit at the
+                macOS 20 pt inset. The new wrap Grid below applies
+                Margin="20,0,20,0" to the page-level header /
+                search field / footer stack while the ListView itself
+                stays flush with the column edges.
+            -->
+            <Grid Grid.Column="0" x:Name="MasterHost" Padding="0,8,0,8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <!--
+                        W10.13 review-fix #3: footer row at the BOTTOM of
+                        the master column (not the page). The footer
+                        carries the item count on the left and the
+                        "Drop .torrent files here" hint on the right.
+                        Because the row sits inside the master column
+                        Grid, its width is bounded by ListColumn.Width
+                        and tracks the column's adaptive width on resize
+                        - it cannot drift into the detail pane or hit
+                        the master/detail divider.
+                    -->
+                    <RowDefinition x:Name="MasterFooterRow" Height="Auto" />
+                </Grid.RowDefinitions>
+                <!--
+                    W10.18 review-fix #4: master header row margin
+                    0,0,0,8 -> 20,0,20,8 so the section title
+                    (Library + film.stack), the ViewMode switcher,
+                    Refresh and Add buttons sit at the macOS 20 pt
+                    left/right inset while the ListView cards stay
+                    flush with the column edges (see master column
+                    Padding above).
+                -->
+                <Grid Grid.Row="0" ColumnSpacing="8" Margin="20,0,20,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <!--
+                            LIB-6: the search field lives here, in the same
+                            row as the modes and actions, when Posters or
+                            Cards is active - the macOS visualLibrary header
+                            (LibraryView.swift:324-336) puts a 260-wide
+                            search between the title and the picker. The
+                            star column lets it take up to 260 DIP and shrink
+                            (MinWidth 120) on a narrow window; in List mode
+                            this cell is empty and the full-width search
+                            below the row is used instead (macOS
+                            compactLibraryHeader).
+                        -->
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!--
+                        The master column leads with the BodyStrong
+                        section title; the toolbar buttons (Refresh +
+                        Add) sit on the right. Markup-set IsChecked on the
+                        mode toggles stays absent to preserve the W10.10
+                        0xC000027B parse-crash defence; the active paint is
+                        applied from OnLoaded via ApplyViewModeButtonStyles().
+                    -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6"
+                                VerticalAlignment="Center">
+                        <!--
+                            W10.18 review-fix #3: macOS
+                            compactLibraryHeader leading "film.stack" glyph
+                            (LibraryView.swift:232/324 `Label(texts.library,
+                            systemImage: "film.stack")`). E8F1 is the Segoe
+                            Fluent equivalent and already the sidebar
+                            Library icon at MainWindow.xaml:141.
+                        -->
+                        <FontIcon Glyph="&#xE8F1;" FontSize="14"
+                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                  AutomationProperties.AccessibilityView="Raw" />
+                        <TextBlock loc:Loc.Uid="LibraryPage.Master.Title" Text="Library"
+                                   Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <!--
+                        LIB-6: inline search for the visual modes. Same
+                        SearchText TwoWay binding as the full-width box
+                        below; the VM setter ignores an unchanged value, so
+                        the two boxes cannot echo each other.
+                    -->
+                    <AutoSuggestBox Grid.Column="1"
+                                    x:Name="LibrarySearchInlineBox"
+                                    loc:Loc.Uid="LibraryPage.Master.SearchBox"
+                                    PlaceholderText="Search library"
+                                    Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    QueryIcon="Find"
+                                    TextBoxStyle="{StaticResource SearchAutoSuggestTextBoxStyle}"
+                                    MaxWidth="260"
+                                    MinWidth="120"
+                                    Margin="4,0,0,0"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Center"
+                                    Visibility="{x:Bind ViewModel.ShowsList, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}" />
+                    <!--
+                        V-08 (D1): the 3-mode stripper now lives in the shared
+                        DisplayModePicker control (Controls/DisplayModePicker.xaml).
+                        Same handlers (Checked/Unchecked wrap the original
+                        OnViewModeChecked / OnViewModeUnchecked names), same
+                        x:Uid tooltips, glyphs E8FD / F0E2 / E8A1 and chrome.
+                    -->
+                    <controls:DisplayModePicker Grid.Column="2"
+                                                x:Name="ViewModePicker"
+                                                Checked="OnViewModeChecked"
+                                                Unchecked="OnViewModeUnchecked"
+                                                VerticalAlignment="Center" />
+                    <Button Grid.Column="3" loc:Loc.Uid="LibraryPage.Master.RefreshButton"
+                            Click="OnRefreshClick"
+                            IsEnabled="{x:Bind ViewModel.IsRefreshing, Mode=OneWay, Converter={StaticResource InverseBool}}"
+                            Background="Transparent" Padding="8,6">
+                        <SymbolIcon Symbol="Refresh" />
+                    </Button>
+                    <DropDownButton Grid.Column="4" x:Name="AddTorrentButton" loc:Loc.Uid="LibraryPage.Master.AddButton"
+                                    Background="Transparent" Padding="8,6">
+                        <DropDownButton.Content>
+                            <SymbolIcon Symbol="Add" />
+                        </DropDownButton.Content>
+                        <DropDownButton.Flyout>
+                            <Flyout Placement="Bottom">
+                                <StackPanel Width="320" Spacing="8" Padding="12">
+                                    <TextBlock loc:Loc.Uid="LibraryPage.AddFlyout.Title" Text="Add to library"
+                                               Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBox loc:Loc.Uid="LibraryPage.Toolbar.MagnetInput"
+                                             x:Name="MagnetInputBox"
+                                             PlaceholderText="magnet:?xt=urn:btih:…"
+                                             Text="{x:Bind ViewModel.MagnetInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             KeyDown="OnMagnetKeyDown" />
+                                    <Button loc:Loc.Uid="LibraryPage.Toolbar.AddMagnetButton"
+                                            Content="Add magnet" Click="OnAddMagnetClick"
+                                            HorizontalAlignment="Stretch"
+                                            IsEnabled="{x:Bind ViewModel.CanSubmitMagnet, Mode=OneWay}" />
+                                    <Button loc:Loc.Uid="LibraryPage.Toolbar.AddTorrentFileButton"
+                                            Content="Add .torrent file" Click="OnAddTorrentFileClick"
+                                            HorizontalAlignment="Stretch"
+                                            IsEnabled="{x:Bind ViewModel.IsServerUnreachable, Mode=OneWay, Converter={StaticResource InverseBool}}" />
+                                </StackPanel>
+                            </Flyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                </Grid>
+                <!--
+                    W10.18 review-fix #4: search field margin
+                    0,0,0,8 -> 20,0,20,8 so the AutoSuggestBox sits at
+                    the same 20 DIP left/right inset as the master
+                    header. The ListViewItem inner Padding 10 in the
+                    rows below already gives the search field and the
+                    row cards a consistent vertical rhythm.
+                -->
+                <AutoSuggestBox Grid.Row="1" loc:Loc.Uid="LibraryPage.Master.SearchBox"
+                                x:Name="LibrarySearchBox"
+                                PlaceholderText="Search library"
+                                Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                QueryIcon="Find"
+                                TextBoxStyle="{StaticResource SearchAutoSuggestTextBoxStyle}"
+                                Margin="20,0,20,8"
+                                Visibility="{x:Bind ViewModel.ShowsList, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                <!--
+                    W10.18 review-fix #5: ListView Margin 0 -> 20,0,20,0.
+                    After rf4 the master column Grid has Padding=0 and the
+                    section header / search field / footer carry their own
+                    20 DIP left/right margins, but the ListView itself had
+                    no horizontal margin, so the row cards painted flush
+                    against the sidebar and the master/detail divider
+                    while the search field sat 20 DIP inside. The user's
+                    rf4 screenshot marks exactly that mismatch. The same
+                    20 DIP inset is applied to the Posters GridView below
+                    so List and Posters share one horizontal grid; the
+                    card right edge stays 20 DIP clear of the divider.
+                    W10.29-rf9: the ListView right margin moved into the
+                    item container (ListView Margin 20,0,0,0,
+                    LibraryListCardItemStyle.Margin 0,0,20,6) so the
+                    overlay scrollbar lives in the gutter at the pane edge;
+                    the visible inset is unchanged.
+                -->
+                <!--
+                    W10.24: SelectionMode Extended (was Single) so the
+                    macOS selection set (LibraryViewModel.selectedTorrentIDs,
+                    Cmd-click / Cmd+A) has a Windows equivalent: Ctrl-click
+                    toggles one row, Shift-click extends a range and Ctrl+A
+                    selects every visible row - all three come from
+                    ListViewBase. SelectedItem still drives the detail pane
+                    through ViewModel.SelectedTorrent, so the pane keeps
+                    showing one anchor row while several are selected.
+                -->
+                <ListView
+                    Grid.Row="2"
+                    x:Name="TorrentsList"
+                    loc:Loc.Uid="LibraryPage.List"
+                    ItemsSource="{x:Bind ViewModel.FilteredTorrents, Mode=OneWay}"
+                    SelectionMode="Extended"
+                    SelectionChanged="OnTorrentsSelectionChanged"
+                    SelectedItem="{x:Bind ViewModel.SelectedTorrent, Mode=TwoWay}"
+                    ContextRequested="OnTorrentsContextRequested"
+                    Margin="20,0,0,0"
+                    ItemContainerStyle="{StaticResource LibraryListCardItemStyle}"
+                    Visibility="{x:Bind ViewModel.ShowsList, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <!--
+                        W10.29-rf8: the row fill + selection stroke are painted
+                        by LibraryListCardItemStyle (accent@0.20 selected fill,
+                        accent 1.5 DIP stroke, hover accent@0.10 + stroke,
+                        transparent idle like Offline compact). The inner
+                        Border stays structural (radius 12 + inner Grid).
+                    -->
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="models:NativeTorrent">
+                            <!--
+                                W07.6 / W10.13: master row reads as a
+                                card on the window canvas, matching the
+                                macOS AppSidebarView library rows
+                                (Sources/App/Navigation/AppSidebarView.swift:79-94).
+                                The Border stays without its own
+                                Background so the Fluent ListViewItem
+                                container paints the fill in one pass
+                                (see ItemContainerStyle above). Inner
+                                Grid + columns + per-row Delete
+                                removal are unchanged from W10.9.
+                            -->
+                            <!--
+                                W10.18 review-fix #3: master row
+                                inner Border CornerRadius 10 -> 11
+                                to match the family radius with the
+                                new ListViewItem CornerRadius and
+                                the macOS reference. Border has no
+                                Background; the Fluent
+                                ListViewItem paints the card fill.
+                            -->
+                            <!--
+                                LIB-5: row card with active badge + new
+                                3-column inner layout. CornerRadius 12
+                                matches the ListViewItem container so the
+                                card fill paints as a single rounded
+                                shape.
+                            -->
+                            <Border CornerRadius="12" Padding="0">
+                              <Grid ColumnSpacing="10" MaxWidth="780" HorizontalAlignment="Stretch">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="40" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <!--
+                                    W10.16: 40-DIP poster thumbnail left of
+                                    the title, matching the macOS row
+                                    (LibraryCards.swift:269-289: 40x40,
+                                    cornerRadius 9, film placeholder).
+                                    LIB-5 wraps the SymbolIcon+Image in
+                                    a Grid and overlays a play-glyph
+                                    badge when the torrent is active.
+                                    Border clips the image to the rounded
+                                    corner; an empty Poster leaves the
+                                    placeholder visible because the
+                                    StringToSafeBitmapImage converter
+                                    returns null for blank input.
+                                -->
+                                <Border Grid.Column="0"
+                                        Width="40" Height="40"
+                                        CornerRadius="9"
+                                        VerticalAlignment="Center"
+                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <SymbolIcon Symbol="Video"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <Image Source="{x:Bind DisplayPoster, Converter={StaticResource StringToSafeBitmapImage}}"
+                                               Stretch="UniformToFill" />
+                                        <!--
+                                            LIB-5: active badge overlaid on
+                                            the thumbnail bottom-left when
+                                            the torrent is active.
+                                            Mirrors LibraryCards.swift:309
+                                            (HasDownloadSpeed drives the
+                                            trailing speed chip; the play
+                                            badge is a Windows-specific
+                                            visual cue for "running").
+                                        -->
+                                        <Border Width="20" Height="20"
+                                                CornerRadius="10"
+                                                Background="#D628CD41"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Bottom"
+                                                Margin="4,0,0,4"
+                                                Visibility="{x:Bind IsActive, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                            <FontIcon Glyph="&#xE768;"
+                                                      FontSize="12"
+                                                      Foreground="White" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock
+                                        Text="{x:Bind DisplayTitle}"
+                                        Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                        MaxLines="2"
+                                        TextWrapping="Wrap"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <!--
+                                        LIB-5: secondary line = status
+                                        word · middot · size. The
+                                        macOS-equivalent subtitle
+                                        (LibraryPresentationSupport.swift
+                                        :97-123) renders the localized
+                                        status word then the size; the
+                                        middot keeps them visually
+                                        separate on the row.
+                                    -->
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <TextBlock
+                                            Text="{x:Bind StatusKind, Mode=OneWay, Converter={StaticResource StatusKindToText}}"
+                                            Style="{ThemeResource CaptionTextBlockStyle}"
+                                            Foreground="{x:Bind IsActive, Mode=OneWay, Converter={StaticResource BoolToStatusBrush}}" />
+                                        <TextBlock Text="&#xB7;"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                        <TextBlock
+                                            Text="{x:Bind TorrentSize, Converter={StaticResource DisplaySize}}"
+                                            Style="{ThemeResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource LibrarySecondaryTextBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <!--
+                                    LIB-5: trailing speed chip. Visible
+                                    only when the torrent reports a
+                                    non-zero download speed so the row
+                                    stays clean for idle torrents.
+                                -->
+                                <!--
+                                    LIB-6: trailing cluster carries the
+                                    macOS List row order - speed chip
+                                    first, downloaded indicator second
+                                    (LibraryCards.swift:308-317). Both
+                                    read VM-projected values so the row
+                                    never touches the file system.
+                                -->
+                                <StackPanel Grid.Column="2"
+                                            Orientation="Horizontal"
+                                            Spacing="8"
+                                            VerticalAlignment="Center">
+                                    <TextBlock
+                                               Text="{x:Bind DownloadSpeed, Mode=OneWay, Converter={StaticResource SpeedText}}"
+                                               Style="{ThemeResource CaptionTextBlockStyle}"
+                                               FontWeight="SemiBold"
+                                               Foreground="#FF28CD41"
+                                               VerticalAlignment="Center"
+                                               Visibility="{x:Bind HasDownloadSpeed, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                    <FontIcon Glyph="&#xE896;"
+                                              FontSize="14"
+                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                              loc:Loc.Uid="LibraryPage.Cards.DownloadedLocally"
+                                              AutomationProperties.AccessibilityView="Content"
+                                              Visibility="{x:Bind IsDownloaded, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                              </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <!--
+                    W10.13: Posters view. GridView with the same
+                    ItemsSource / SelectedItem as the List view so
+                    selection, search, sort, and Download/Queued/Cancel
+                    all carry over between modes. The 172-DIP card
+                    paired with the 258-DIP poster row gives the 2:3
+                    poster ratio the macOS card uses. The card itself
+                    lives inside a Border with CornerRadius 11 to match
+                    the file rows / master row family radius. W10.29-rf8:
+                    the tile fill + stroke are painted by
+                    LibraryPosterItemStyle (accent@0.20 selected fill, accent
+                    1.5 DIP stroke, hover accent@0.10 + stroke, secondary@0.07
+                    idle fill); the in-tile SelectionStates VSM is gone.
+                -->
+                <GridView
+                    Grid.Row="2"
+                    x:Name="TorrentsGrid"
+                    ItemsSource="{x:Bind ViewModel.FilteredTorrents, Mode=OneWay}"
+                    SelectionMode="Extended"
+                    SelectionChanged="OnTorrentsSelectionChanged"
+                    SelectedItem="{x:Bind ViewModel.SelectedTorrent, Mode=TwoWay}"
+                    ItemContainerStyle="{StaticResource LibraryPosterItemStyle}"
+                    Margin="20,0,20,0"
+                    Visibility="{x:Bind ViewModel.ShowsPosters, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                    SizeChanged="OnPostersGridSizeChanged"
+                    ContextRequested="OnTorrentsContextRequested"
+                    Padding="0,0,4,0">
+                    <GridView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <!--
+                                LIB-6: no MaximumRowsOrColumns cap and no
+                                fixed card width. The page measures this
+                                GridView and projects the macOS adaptive
+                                width (Swift GridItem(.adaptive(minimum:
+                                150), spacing: 14)) onto each item, so the
+                                grid reflows and stretches on resize.
+                            -->
+                            <ItemsWrapGrid Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </GridView.ItemsPanel>
+                    <GridView.ItemTemplate>
+                        <DataTemplate x:DataType="models:NativeTorrent">
+                            <!--
+                                W10.18 review-fix #3: Posters card
+                                CornerRadius 10 -> 11 to match the
+                                macOS file-row family radius
+                                (cornerRadius: 11). The Border keeps
+                                its DividerBrush 1-DIP outline and
+                                the inner VSM swaps it for the
+                                AccentNavActiveBrush on Selected.
+                            -->
+                            <Border x:Name="PosterCard"
+                                    Width="{x:Bind PosterCardWidth, Mode=OneWay}"
+                                    Padding="0"
+                                    CornerRadius="11">
+                                <Grid RowSpacing="6">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <!--
+                                        W10.16: real poster art with the
+                                        film glyph as the placeholder,
+                                        plus the green Watch chip
+                                        overlaid on the poster bottom
+                                        (LibraryCards.swift:69-111:
+                                        ZStack bottom, padding 10,
+                                        full-width chip, disabled when
+                                        the torrent has no playable file).
+                                    -->
+                                    <!--
+                                        W10.18 review-fix #3: poster
+                                        image Grid top corner radius
+                                        10,10,0,0 -> 11,11,0,0 to
+                                        match the new outer Border
+                                        CornerRadius=11.
+                                    -->
+                                    <Grid Grid.Row="0" CornerRadius="11,11,0,0"
+                                          Height="{x:Bind PosterCardHeight, Mode=OneWay}"
+                                          Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                        <SymbolIcon Symbol="Video"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <Image Source="{x:Bind DisplayPoster, Converter={StaticResource StringToSafeBitmapImage}}"
+                                               Stretch="UniformToFill" />
+                                        <!--
+                                            LIB-6: downloaded indicator, top
+                                            trailing over the poster, as in
+                                            LibraryCards.swift:26-31. macOS
+                                            tints it `.secondary` regardless of
+                                            the artwork, so the same theme
+                                            brush as the List row is used here
+                                            (white vanished on the light
+                                            placeholder poster).
+                                        -->
+                                        <FontIcon Glyph="&#xE896;"
+                                                  FontSize="14"
+                                                  Margin="0,8,8,0"
+                                                  HorizontalAlignment="Right"
+                                                  VerticalAlignment="Top"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  loc:Loc.Uid="LibraryPage.Cards.DownloadedLocally"
+                                                  AutomationProperties.AccessibilityView="Content"
+                                                  Visibility="{x:Bind IsDownloaded, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                        <!--
+                                            W10.17: bottom scrim + status row
+                                            above the Watch chip, matching
+                                            LibraryCards.swift:69-111
+                                            (ZStack bottom, gradient
+                                            clear -> black 0.78, status left
+                                            / resolution right, Watch below).
+                                            Status uses the server-supplied
+                                            StatString; ResolutionLabel is
+                                            null for many torrents and an
+                                            empty TextBlock then renders
+                                            zero-width.
+                                        -->
+                                        <Border VerticalAlignment="Bottom"
+                                                Height="96">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="Transparent" Offset="0" />
+                                                    <GradientStop Color="#C8000000" Offset="1" />
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Bottom"
+                                                    Margin="10"
+                                                    Spacing="7">
+                                            <Grid>
+                                                <TextBlock Text="{x:Bind StatString, Mode=OneWay}"
+                                                           Foreground="White"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           MaxLines="1"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Margin="0,0,48,0" />
+                                                <TextBlock Text="{x:Bind ResolutionLabel}"
+                                                           Foreground="White"
+                                                           FontSize="12"
+                                                           FontWeight="Bold"
+                                                           HorizontalAlignment="Right"
+                                                           MaxLines="1" />
+                                            </Grid>
+                                            <Button
+                                            Style="{StaticResource WatchButtonStyle}"
+                                            loc:Loc.Uid="LibraryPage.Grid.WatchButton"
+                                            Click="OnPlayPosterClick"
+                                            Tag="{x:Bind}"
+                                            IsEnabled="{x:Bind HasPlayableFile, Mode=OneTime}"
+                                            HorizontalAlignment="Stretch"
+                                            Height="24"
+                                            Padding="0">
+                                            <StackPanel Orientation="Horizontal"
+                                                        Spacing="4"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center">
+                                                <FontIcon Glyph="&#xE768;" FontSize="11" />
+                                                <TextBlock loc:Loc.Uid="LibraryPage.Grid.WatchButton.Label"
+                                                           Text="Watch"
+                                                           FontSize="11"
+                                                           FontWeight="Medium" />
+                                            </StackPanel>
+                                        </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Grid.Row="1"
+                                               Text="{x:Bind DisplayTitle}"
+                                               Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                               MaxLines="2"
+                                               TextTrimming="CharacterEllipsis"
+                                               TextWrapping="Wrap"
+                                               Padding="10,0,10,0" />
+                                    <TextBlock Grid.Row="2"
+                                               Text="{x:Bind SecondaryLine}"
+                                               Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               MaxLines="1"
+                                               TextTrimming="CharacterEllipsis"
+                                               Padding="10,0,10,8" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </GridView.ItemTemplate>
+                </GridView>
+
+                <!--
+                    W10.19 review-fix #1: Cards view. Third master-column
+                    mode porting the macOS TorrentLargeCard content
+                    (Sources/Features/Library/Views/LibraryCards.swift:115-234)
+                    into the Windows master/detail column. Container is a
+                    ListView (single adaptive column, full-width rows) so
+                    the rf4 ListViewItemPresenter template override paints
+                    the rounded card fill and the existing SelectedItem
+                    wiring carries over unchanged.
+
+                    Geometry per the W10.19 Designer spec: card padding 14,
+                    poster 112x164 r8, poster->text gap 16, text-stack
+                    spacing 9, inter-card spacing 12 via the item container
+                    Margin, MaxWidth 780 inner (mirrors the List row at
+                    LibraryPage.xaml:485), MinHeight 190, 20 DIP container
+                    inset shared with List/Posters (rf5). Card radius stays
+                    at the Windows family 11 (macOS uses 18 at
+                    LibraryCards.swift:216 - adapted down, recorded in the
+                    W10.19 report).
+
+                    Every metadata-dependent field binds to a plain
+                    property on the typed CardViewModel projection
+                    (windows/TorrServe.Windows/ViewModels/CardViewModel.cs)
+                    - no function bindings, no per-row code-behind
+                    helpers. The projection pre-computes every label on
+                    snapshot refresh so the XAML reads via straightforward
+                    {x:Bind Field} bindings; the MarkupCompilePass2
+                    LocalAssembly handshake that the previous
+                    {x:Bind GetCardXxx(...)} cascade broke on SDK 2.6.5
+                    (W10.19-final.md) now completes cleanly. An absent
+                    metadata value flips its *Visible companion to
+                    Collapsed so no empty labels or separators render,
+                    and nothing here triggers a metadata fetch.
+                -->
+                <ListView Grid.Row="2" x:Name="TorrentsCardsList"
+                          ItemsSource="{x:Bind ViewModel.Cards, Mode=OneWay}"
+                          SelectionMode="Extended"
+                          SelectionChanged="OnTorrentsSelectionChanged"
+                          SelectedItem="{x:Bind ViewModel.SelectedCard, Mode=TwoWay}"
+                          ContextRequested="OnTorrentsContextRequested"
+                          ItemContainerStyle="{StaticResource LibraryWideCardItemStyle}"
+                          Margin="20,0,0,0"
+                          Visibility="{x:Bind ViewModel.ShowsCards, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CardViewModel">
+                            <Border CornerRadius="11" Padding="0">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="112" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <!--
+                                    Poster. 112x164 mirrors the macOS
+                                    TorrentLargeCard.LibraryPoster frame
+                                    (LibraryCards.swift:130). Border clips
+                                    to the rounded corner so a failed /
+                                    missing poster falls back to the
+                                    placeholder fill without bleeding
+                                    into the card surface. StringToSafeBitmapImage
+                                    already returns null for blank input,
+                                    so the SymbolIcon stays visible.
+                                -->
+                                <Border Grid.Column="0"
+                                        Width="112" Height="164"
+                                        CornerRadius="8"
+                                        VerticalAlignment="Top"
+                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <SymbolIcon Symbol="Video"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <Image Source="{x:Bind PosterUrl, Converter={StaticResource StringToSafeBitmapImage}}"
+                                               Stretch="UniformToFill" />
+                                    </Grid>
+                                </Border>
+
+                                <!--
+                                    Right column. Mirrors macOS
+                                    TorrentLargeCard right VStack
+                                    (LibraryCards.swift:133-211):
+                                    Header / Overview / Metadata / Stats
+                                    / Buffering / Spacer / Actions.
+                                    Each metadata-dependent block is
+                                    gated by a *Visible companion
+                                    binding so an absent value collapses
+                                    the row without leaving an empty
+                                    label or a dangling separator.
+                                -->
+                                <Grid Grid.Column="1" RowSpacing="9">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Header: title + downloaded indicator + resolution chip -->
+                                    <Grid Grid.Row="0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{x:Bind Title}"
+                                                   Style="{ThemeResource SubtitleTextBlockStyle}"
+                                                   MaxLines="2"
+                                                   TextWrapping="Wrap"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <FontIcon Grid.Column="1"
+                                                  Glyph="&#xE896;"
+                                                  FontSize="14"
+                                                  Margin="8,0,8,0"
+                                                  VerticalAlignment="Top"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  loc:Loc.Uid="LibraryPage.Cards.DownloadedLocally"
+                                                  AutomationProperties.AccessibilityView="Content"
+                                                  Visibility="{x:Bind DownloadedVisible, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                        <Border Grid.Column="2"
+                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                                CornerRadius="10"
+                                                Padding="8,3"
+                                                VerticalAlignment="Top"
+                                                Visibility="{x:Bind ResolutionVisible, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="{x:Bind ResolutionLabel}"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"
+                                                       MaxLines="1" />
+                                        </Border>
+                                    </Grid>
+
+                                    <!-- Overview: persisted summary, replaced by the
+                                         translated overview when the policy allows it (W12). -->
+                                    <StackPanel Grid.Row="1" Spacing="3">
+                                        <TextBlock Text="{x:Bind Summary}"
+                                                   Style="{ThemeResource BodyTextBlockStyle}"
+                                                   TextWrapping="Wrap"
+                                                   MaxLines="3"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   Visibility="{x:Bind ShowSourceSummary, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                        <TextBlock Text="{x:Bind TranslatedSummary, Mode=OneWay}"
+                                                   Style="{ThemeResource BodyTextBlockStyle}"
+                                                   TextWrapping="Wrap"
+                                                   MaxLines="3"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   Visibility="{x:Bind HasTranslatedSummary, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="4"
+                                                    Visibility="{x:Bind HasTranslatedSummary, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                            <FontIcon Glyph="&#xE82D;"
+                                                      FontSize="10"
+                                                      Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                            <TextBlock Text="{x:Bind TranslationLabel, Mode=OneWay}"
+                                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- Metadata: date · runtime · rating. macOS renders the three as inline labels
+                                         with 7 DIP spacing (LibraryCards.swift:163). -->
+                                    <StackPanel Grid.Row="2"
+                                                Orientation="Horizontal"
+                                                Spacing="10"
+                                                VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind ReleaseDate}"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   Visibility="{x:Bind HasReleaseDate, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                        <TextBlock Text="&#xB7;"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                   Visibility="{x:Bind HasRuntime, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                        <TextBlock Text="{x:Bind RuntimeText}"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   Visibility="{x:Bind HasRuntime, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                        <TextBlock Text="&#xB7;"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                   Visibility="{x:Bind HasRating, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="4"
+                                                    VerticalAlignment="Center"
+                                                    Visibility="{x:Bind HasRating, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                            <FontIcon Glyph="&#xE735;"
+                                                      FontSize="12"
+                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{x:Bind RatingText}"
+                                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- Stats: seeds · peers · speed. macOS renders the three labels with 8 DIP spacing
+                                         (LibraryCards.swift:178-184). -->
+                                    <StackPanel Grid.Row="3"
+                                                Orientation="Horizontal"
+                                                Spacing="12"
+                                                VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="5"
+                                                    VerticalAlignment="Center">
+                                            <FontIcon Glyph="&#xE74A;"
+                                                      FontSize="12"
+                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{x:Bind SeedsText}"
+                                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="5"
+                                                    VerticalAlignment="Center">
+                                            <FontIcon Glyph="&#xE716;"
+                                                      FontSize="12"
+                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{x:Bind PeersText}"
+                                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="5"
+                                                    VerticalAlignment="Center">
+                                            <FontIcon Glyph="&#xE896;"
+                                                      FontSize="12"
+                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{x:Bind SpeedText}"
+                                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- Buffering: visible only while stat == 2 with a preload window. Mirrors
+                                         LibraryCards.swift:186-193. -->
+                                    <StackPanel Grid.Row="4"
+                                                Spacing="3"
+                                                Visibility="{x:Bind BufferingVisible, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock loc:Loc.Uid="LibraryPage.Cards.BufferingLabel"
+                                                   Text="Buffering"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                                        <ProgressBar Value="{x:Bind BufferingValue, Mode=OneWay}"
+                                                     Maximum="100"
+                                                     Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                                    </StackPanel>
+
+                                    <!-- Spacer row - pushes the action row to the bottom of the 190 DIP min-height card. -->
+
+                                    <!-- Actions: size on the left, Watch button flush right. Mirrors
+                                         LibraryCards.swift:197-209: macOS uses .tint(.green) + borderedProminent
+                                         on the Watch; W10.2 review-fix #1 already pins that brand colour
+                                         and the white-on-green Foreground pair on the per-file Watch. -->
+                                    <Grid Grid.Row="6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{x:Bind SizeText}"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Button Grid.Column="1"
+                                                Style="{StaticResource WatchButtonStyle}"
+                                                loc:Loc.Uid="LibraryPage.Cards.WatchButton"
+                                                Click="OnPlayCardClick"
+                                                Tag="{x:Bind}"
+                                                IsEnabled="{x:Bind WatchEnabled, Mode=OneWay}"
+                                                MinWidth="88" Padding="10,6">
+                                            <StackPanel Orientation="Horizontal"
+                                                        Spacing="6"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center">
+                                                <FontIcon Glyph="&#xE768;" FontSize="12" />
+                                                <TextBlock loc:Loc.Uid="LibraryPage.Cards.WatchButton.Label"
+                                                           Text="Watch"
+                                                           FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </Grid>
+                            </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <!--
+                    W10.27: macOS strokes a dashed accent rectangle around
+                    the compact list while a file drag is over it
+                    (LibraryView.swift:192-200: lineWidth 2, dash [6,4]).
+                    WinUI dash lengths are multiples of StrokeThickness, so
+                    3 2 at thickness 2 renders 6/4 DIP. List mode only -
+                    Posters/Cards keep the Swift visualLibrary behaviour
+                    (no overlay).
+                -->
+                <Rectangle
+                    Grid.Row="2"
+                    Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                    StrokeThickness="2"
+                    StrokeDashArray="3 2"
+                    IsHitTestVisible="False"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Visibility="{x:Bind ViewModel.ShowsDropHighlight, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+
+                <!-- Server unreachable state.
+                     VIS-LIB-EMPTY-02: spans all MasterHost rows so the block
+                     centers on the same page-body region as the detail pane's
+                     NoSelection stack (both center on the full column, not on
+                     the list row between toolbar and footer). Visibility is
+                     gated on an empty Torrents snapshot so cached rows stay
+                     unobscured when a Refresh fails after an earlier success. -->
+                <StackPanel
+                    Grid.Row="0"
+                    Grid.RowSpan="4"
+                    loc:Loc.Uid="LibraryPage.ServerUnavailable"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="8"
+                    Visibility="{x:Bind ViewModel.ShowsServerUnavailableOverlay, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <SymbolIcon Symbol="Important" />
+                    <TextBlock loc:Loc.Uid="LibraryPage.ServerUnavailable.Title" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
+                    <TextBlock
+                        loc:Loc.Uid="LibraryPage.ServerUnavailable.Body"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        HorizontalAlignment="Center"
+                        TextWrapping="Wrap"
+                        TextAlignment="Center"
+                        Margin="24,0" />
+                </StackPanel>
+
+                <!-- Loading overlay. -->
+                <ProgressRing
+                    Grid.Row="2"
+                    loc:Loc.Uid="LibraryPage.Loading"
+                    IsActive="{x:Bind ViewModel.IsRefreshing, Mode=OneWay}"
+                    Width="40" Height="40"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center" />
+
+                <!-- Error surface. OneWay binding: the InfoBar close button
+                     clears only the visual IsOpen; ErrorMessage is cleared
+                     by the VM on the next successful operation
+                     (ApplyServerSnapshotAsync sets ErrorMessage = null).
+                     This avoids requiring a public setter on HasError
+                     (which TwoWay binding would need) and matches the Swift
+                     alert: dismissible, auto-clears on next snapshot.
+                     The InfoBar Title is resource-bound via x:Uid; the
+                     Message comes from the VM and is intentionally NOT
+                     localized here because the VM formats it from
+                     exception text, which is a separate W09 concern. -->
+                <InfoBar
+                    Grid.Row="2"
+                    loc:Loc.Uid="LibraryPage.ErrorBar"
+                    Severity="Error"
+                    IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                    IsClosable="True"
+                    Closed="OnErrorBarClosed"
+                    VerticalAlignment="Bottom"
+                    HorizontalAlignment="Stretch"
+                    Margin="0,0,0,8" />
+
+                <!--
+                    W10.13 review-fix #3: master-column footer. Replaces
+                    the previous page-level LibraryFooter (Grid.Row="3"
+                    of the outer page Grid) so the item count + drop
+                    hint now sit at the BOTTOM of the master column
+                    instead of spanning the full page width and
+                    reaching into the detail pane.
+
+                    Placement notes:
+                      - Sits inside the master column Grid at the new
+                        Row=3 (MasterFooterRow, Height=Auto) so it
+                        tracks ListColumn.Width on resize and cannot
+                        overlap the master/detail divider.
+                      - Margin 0,6,0,4 gives the footer the same
+                        breathing room above and below as the macOS
+                        reference (Snapzy 16-51-04_897 footer).
+                      - Two-column Grid: count on the left, drop hint
+                        on the right - mirrors macOS AppSidebarView
+                        bottom row.
+                      - Visibility is bound via the same VSM pattern
+                        used elsewhere (collapsed on NarrowState, see
+                        MasterFooterRowVisibility setter below).
+                -->
+                <!--
+                    W10.18 review-fix #4: footer Margin 16,6,16,4
+                    -> 20,6,20,4 to match the 20 DIP left/right
+                    inset of the master header / search field. macOS
+                    measures ~15-20 pt of inset on both sides; the
+                    20 DIP value matches the new section rhythm. The
+                    footer carries the item count on the left and the
+                    drop hint on the right; both StackPanels use
+                    VerticalAlignment="Center" + the same
+                    CaptionTextBlockStyle + TextFillColorSecondaryBrush
+                    for a symmetrical baseline. VerticalAlignment
+                    was added to both the item count TextBlock and
+                    the drop hint StackPanel so the two halves of
+                    the footer line up vertically (previously the
+                    hint StackPanel rendered at default
+                    VerticalAlignment=Stretch while the count was
+                    Center, causing a subtle 1-2 px baseline shift
+                    on proportional fonts).
+                -->
+                <Grid
+                    Grid.Row="3"
+                    x:Name="MasterFooter"
+                    Margin="20,6,20,4"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Stretch">
+                    <Grid x:Name="FooterIdle">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Grid.Column="0"
+                            x:Name="FooterStatus"
+                            loc:Loc.Uid="LibraryPage.Footer.ItemCount"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource LibrarySecondaryTextBrush}"
+                            VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="6"
+                                    VerticalAlignment="Center">
+                            <FontIcon x:Name="FooterDropHintIcon" Glyph="&#xE1A7;" FontSize="12"
+                                      Foreground="{ThemeResource LibrarySecondaryTextBrush}" />
+                            <TextBlock
+                                x:Name="FooterDropHintText"
+                                loc:Loc.Uid="LibraryPage.Footer.DropHint"
+                                Text="Drop .torrent files here"
+                                Style="{ThemeResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource LibrarySecondaryTextBrush}"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                    <!--
+                        W10.24: removal confirmation. macOS asks before it
+                        removes anything (LibraryView.swift:32-44 alert,
+                        "Remove selected items?" / "Remove this item?")
+                        because the trash in the detail pane and the row
+                        context menu both only queue the request. Windows
+                        had no confirmation at all and removed on the
+                        first click. This strip is that confirmation,
+                        rendered inline in the footer instead of a
+                        ContentDialog: a two-button ContentDialog crashes
+                        on unpackaged WinAppSDK (W10.22 review-fix #2) and
+                        the per-file Remove / Offline rows already use
+                        this two-step shape. Question + hint text are set
+                        from code-behind so the count matches the pending
+                        selection; W11 moves the literals into resw.
+                    -->
+                    <Grid x:Name="FooterRemoveConfirm"
+                          Visibility="Collapsed"
+                          AutomationProperties.AutomationId="LibraryRemoveConfirm">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="RemoveConfirmQuestion"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="RemoveConfirmHint"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="6"
+                                    VerticalAlignment="Center">
+                            <Button loc:Loc.Uid="LibraryPage.RemoveConfirm.CancelButton" x:Name="RemoveConfirmCancelButton"
+                                    Content="Cancel"
+                                    Click="OnCancelRemoveSelectionClick"
+                                    AutomationProperties.Name="Cancel removal"
+                                    MinHeight="28" Padding="10,2" />
+                            <Button loc:Loc.Uid="LibraryPage.RemoveConfirm.RemoveButton" x:Name="RemoveConfirmButton"
+                                    Content="Remove"
+                                    Click="OnConfirmRemoveSelectionClick"
+                                    AutomationProperties.Name="Remove selected items"
+                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                    MinHeight="28" Padding="10,2" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!--
+                Right column: detail pane. Visibility is gated on
+                HasSelection AND on the detail column's own Width
+                (set by the VisualStateManager below). We bind both to
+                avoid the pane flashing visible during the layout
+                collapse-to-zero animation.
+
+                W10.13 r5: master/detail divider rewritten. The previous
+                markup used a Border with Width=1 + Background=
+                DividerStrokeColorDefaultBrush inside a Auto-width
+                column; on a real running window
+                (artifacts/screenshots/w10.13-r5-before.png) the
+                divider rendered as effectively invisible because
+                DividerStrokeColorDefaultBrush is a near-transparent
+                hairline in light theme (#33000000 / 20% black) and
+                the column's Auto sizing interacted oddly with a
+                Border's childless Width.
+
+                New shape: a Rectangle in the same column 1. Rectangle
+                honors Width=1 / Height=* / Fill regardless of column
+                sizing, so the 1-DIP rule paints reliably across the
+                full column height. Fill switches to DividerBrush
+                (#CECECF light / #3A3A3D dark - the same hairline
+                used in the sidebar Settings/TorrServer divider) so
+                the divider reads as the same neutral grey as the
+                sidebar rules. Width is named so the VSM NarrowState
+                setter can collapse it to 0 (the column already
+                collapses to 0; setting the Rectangle width is
+                belt-and-braces against any future Auto-sizing
+                regression).
+            -->
+            <!--
+                W10.18 review-fix #2: IsHitTestVisible=False so the
+                1-DIP divider does not swallow a pointer event on the
+                column boundary. Rectangle defaults to hit-testable
+                and would otherwise intercept the tap meant for the
+                Fluent selection container on the adjacent cells.
+            -->
+            <Rectangle Grid.Column="1"
+                       x:Name="MasterDetailDivider"
+                       Width="1"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Stretch"
+                       Fill="{ThemeResource DividerBrush}"
+                       IsHitTestVisible="False" />
+            <!--
+                W10.18 review-fix #3: detail column padding 16,8,0,8
+                -> 16,8,20,8. macOS measures ~16 pt on the left of
+                the detail column and ~16 pt on the right; the Win
+                layout had 16 left + 0 right, so a Watch button on
+                the right sat against the divider/edge of the
+                window. Adding 20 on the right mirrors the master
+                column's left inset and matches the macOS file row
+                right edge breathing room.
+            -->
+            <Grid Grid.Column="2" x:Name="DetailHost" Padding="16,8,20,8">
+                <Grid
+                    loc:Loc.Uid="LibraryPage.DetailPane"
+                    Padding="0,4,0,0"
+                    RowSpacing="12"
+                    Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <!--
+                            S-F.1 rf6 Stream A: new row hosting the
+                            material-level ProgressBar + percent
+                            caption + Cancel button. Sits between the
+                            stats row (Row 1) and the divider (was Row 2,
+                            now Row 3) so it visually groups with the
+                            metadata stack above and the Files section
+                            below. Visibility is gated on
+                            ViewModel.HasActiveOfflineDownload so the row
+                            collapses entirely when no download is in
+                            flight.
+                        -->
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                <!--
+                    Header: poster + title + category/stats + Remove.
+                    The TextBlock bindings read from the new
+                    ViewModel.SelectedTorrentDetail computed projection
+                    (a single property) instead of nested-property paths
+                    through ViewModel.SelectedTorrent.* — the nested
+                    form raises WMC1506 and can crash x:Bind on record
+                    types at runtime.
+                -->
+                <Grid Grid.Row="0" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="96" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!--
+                        Poster slot. Grid hosts both the placeholder Border
+                        (visible when no poster URL resolves) and the real
+                        Image (visible when SelectedPosterUrl is non-null).
+                        Source is routed through StringToSafeBitmapImage
+                        converter which returns null on null/empty/whitespace
+                        input to suppress the WinUI 3 BitmapImage(null)
+                        first-pass crash documented in the H15 review-fix #15
+                        history at LibraryViewModel.cs:248-261.
+                    -->
+                    <Grid Grid.Column="0" Width="72" Height="96">
+                        <!--
+                            W10.2: poster placeholder corner radius 8 -> 10
+                            so it visually matches the file rows and stats
+                            chips. The SymbolIcon stays "Video" (kept from
+                            W08 H15) so users see a recognisable placeholder.
+                        -->
+                        <!--
+                            W10.18 review-fix #3: detail-pane poster
+                            placeholder Border CornerRadius 10 -> 12
+                            to match the macOS poster
+                            RoundedRectangle(cornerRadius: 12,
+                            style: .continuous) at
+                            Sources/Features/Library/Views/TorrentDetailView.swift:280.
+                            Same Background brush and Visibility
+                            binding.
+                        -->
+                        <Border
+                            x:Name="PosterPlaceholder"
+                            CornerRadius="12"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                            VerticalAlignment="Stretch"
+                            Visibility="{x:Bind ViewModel.HasPoster, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}">
+                            <FontIcon Glyph="&#xE714;" FontSize="24" />
+                        </Border>
+                        <Image
+                            x:Name="PosterImage"
+                            Source="{x:Bind ViewModel.SelectedPosterUrl, Mode=OneWay, Converter={StaticResource StringToSafeBitmapImage}}"
+                            Stretch="UniformToFill"
+                            ImageFailed="OnPosterImageFailed"
+                            Visibility="{x:Bind ViewModel.HasPoster, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                    </Grid>
+
+                    <!--
+                        LIB-5: title stack mirrors the macOS detail header
+                        (LibraryPresentationSupport.swift:97-123). The
+                        original "Torrent in db" subtitle is dropped; the
+                        new facts / genres / summary tiers replace it.
+                        Spacing 6 keeps the three deliberate tiers from
+                        the W10.2 fix while accommodating the new lines.
+                    -->
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock
+                            Text="{x:Bind ViewModel.SelectedTitleText, Mode=OneWay, FallbackValue=''}"
+                            Style="{ThemeResource SubtitleTextBlockStyle}"
+                            MaxLines="3"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Text="{x:Bind ViewModel.SelectedOriginalTitleText, Mode=OneWay, FallbackValue=''}"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Visibility="{x:Bind ViewModel.HasOriginalTitle, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock
+                            Text="{x:Bind ViewModel.SelectedFactsText, Mode=OneWay, FallbackValue=''}"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Visibility="{x:Bind ViewModel.HasFacts, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock
+                            Text="{x:Bind ViewModel.SelectedGenresText, Mode=OneWay, FallbackValue=''}"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            MaxLines="1"
+                            TextTrimming="CharacterEllipsis"
+                            Visibility="{x:Bind ViewModel.HasGenres, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock
+                            Text="{x:Bind ViewModel.SelectedSummary, Mode=OneWay, FallbackValue=''}"
+                            Style="{ThemeResource BodyTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            TextWrapping="Wrap"
+                            MaxLines="3"
+                            Visibility="{x:Bind ViewModel.ShowSourceSummary, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        <StackPanel Spacing="3"
+                                    Visibility="{x:Bind ViewModel.HasTranslatedSummary, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock
+                                Text="{x:Bind ViewModel.SelectedTranslatedSummary, Mode=OneWay, FallbackValue=''}"
+                                Style="{ThemeResource BodyTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap"
+                                MaxLines="3" />
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <FontIcon Glyph="&#xE82D;"
+                                          FontSize="11"
+                                          Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                <TextBlock Text="{x:Bind ViewModel.SelectedSummaryTranslationLabel, Mode=OneWay, FallbackValue=''}"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!--
+                        W09.x: Library player picker. Sits between the title
+                        stack (col 1) and the Remove button (col 3) so the
+                        row reads as: poster | title | picker | trash.
+                        The DropDownButton's flyout is populated from
+                        code-behind (PopulatePlayerPickerFlyout) because
+                        the menu items come from runtime disk probes
+                        (KnownPlayers.DetectInstalled). The button label
+                        binds to ActivePlayerDisplayName so it tracks the
+                        first-run fallback without a separate setter.
+                    -->
+                    <DropDownButton Grid.Column="2"
+                                    x:Name="PlayerPickerButton"
+                                    loc:Loc.Uid="LibraryPage.DetailPane.PlayerPicker"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Background="Transparent"
+                                    VerticalAlignment="Top">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <SymbolIcon Symbol="Play" />
+                            <TextBlock Text="{x:Bind ViewModel.ActivePlayerDisplayName, Mode=OneWay}"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxLines="1"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <DropDownButton.Flyout>
+                            <MenuFlyout x:Name="PlayerPickerFlyout" />
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+
+                    <Button
+                        Grid.Column="3"
+                        loc:Loc.Uid="LibraryPage.DetailPane.RemoveButton"
+                        Click="OnRemoveClick"
+                        AutomationProperties.AutomationId="LibraryDetailRemove"
+                        Tag="{x:Bind ViewModel.SelectedTorrent, Mode=OneWay}"
+                        Background="Transparent"
+                        VerticalAlignment="Top">
+                        <!--
+                            W10.13: paint the Delete glyph in the system
+                            critical red so it reads as a destructive
+                            action at a glance, matching the macOS
+                            reference (Sources/Features/Library/Views/TorrentDetailView.swift
+                            trash tint:.red). SystemFillColorCriticalBrush
+                            is theme-aware: it stays vivid red in
+                            Light/Dark and falls back to
+                            SystemColorHotlightColor under HighContrast.
+                        -->
+                        <SymbolIcon Symbol="Delete"
+                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                    </Button>
+                </Grid>
+
+                <!--
+                    LIB-5: stats strip rebuilt as 2-column Grid (* / Auto)
+                    with three chips (seeds / peers / speed) + a metadata
+                    chip on the left and the localized status word on the
+                    right. Mirrors LibraryCards.swift:69-111 and
+                    LibraryPresentationSupport.swift:97-123.
+                -->
+                <Grid Grid.Row="1" ColumnSpacing="8" Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border Style="{StaticResource StatChipStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE74A;" FontSize="12"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{x:Bind ViewModel.SelectedSeedersText, Mode=OneWay, FallbackValue=''}"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource StatChipStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE716;" FontSize="12"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{x:Bind ViewModel.SelectedPeersText, Mode=OneWay, FallbackValue=''}"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource StatChipStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE896;" FontSize="12"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{x:Bind ViewModel.SelectedDownloadSpeedText, Mode=OneWay, FallbackValue=''}"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <Border CornerRadius="10" Padding="8,5"
+                                Background="{x:Bind ViewModel.HasMetadataProvider, Mode=OneWay, Converter={StaticResource MetadataChipBrush}}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="{x:Bind ViewModel.SelectedMetadataChipGlyph, Mode=OneWay}"
+                                          FontSize="12"
+                                          Foreground="{x:Bind ViewModel.HasMetadataProvider, Mode=OneWay, Converter={StaticResource MetadataChipBrush}, ConverterParameter=Foreground}" />
+                                <TextBlock Text="{x:Bind ViewModel.SelectedMetadataProviderText, Mode=OneWay, FallbackValue=''}"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{x:Bind ViewModel.HasMetadataProvider, Mode=OneWay, Converter={StaticResource MetadataChipBrush}, ConverterParameter=Foreground}"
+                                           MaxLines="1" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1"
+                               Text="{x:Bind ViewModel.SelectedStatusKind, Mode=OneWay, Converter={StaticResource StatusKindToText}}"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               FontWeight="SemiBold"
+                               Foreground="{x:Bind ViewModel.SelectedIsActive, Mode=OneWay, Converter={StaticResource BoolToStatusBrush}}"
+                               VerticalAlignment="Center" />
+                </Grid>
+
+                <!--
+                    S-F.1 rf6 Stream A: material-level progress bar +
+                    percent caption + Cancel button. Visible only when
+                    ViewModel.HasActiveOfflineDownload is true; otherwise
+                    the row collapses and the inner StackPanel collapses
+                    with it. Sits in the new Row 2 (added above). Mirrors
+                    macOS TorrentDetailView.swift:124-140 (HStack label /
+                    ProgressView / cancel). The Cancel button carries the
+                    selected torrent (not a single file) because the
+                    Windows coordinator runs ONE active slot at a time
+                    (OfflineDownloadCoordinator.cs:64); the click handler
+                    resolves the active file from the cache.
+                -->
+                <!--
+                    LIB-4: material-level progress block now mirrors the macOS
+                    composition (TorrentDetailView.swift:124-140): caption and
+                    percent pinned to opposite edges of a caption row, with the
+                    track stretched across the full detail width underneath.
+                    The previous single-row StackPanel pinned the bar to a fixed
+                    Width="240", so it only filled part of the pane. The Cancel
+                    button is a Windows addition (macOS cancels per file) and
+                    stays at the right end of the caption row.
+                -->
+                <Grid Grid.Row="2" Margin="0,4,0,0" RowSpacing="4"
+                      Visibility="{x:Bind ViewModel.HasActiveOfflineDownload, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock loc:Loc.Uid="LibraryPage.DetailPane.DownloadForOffline"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1"
+                                   x:Name="MaterialProgressText"
+                                   Text="{x:Bind ViewModel.SelectedTorrentAggregateProgressText, Mode=OneWay}"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Button loc:Loc.Uid="LibraryPage.DetailPane.CancelDownloadButton" Grid.Column="2" x:Name="MaterialCancelButton"
+                                AutomationProperties.Name="Cancel download"
+                                ToolTipService.ToolTip="Cancel download"
+                                Click="OnCancelMaterialDownloadClick"
+                                Tag="{x:Bind ViewModel.SelectedTorrent, Mode=OneWay}"
+                                MinWidth="32" Padding="6,2">
+                            <FontIcon Glyph="&#xE711;" FontSize="14"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </Button>
+                    </Grid>
+                    <ProgressBar Grid.Row="1" Height="4"
+                                 x:Name="MaterialProgressBar"
+                                 Minimum="0"
+                                 Maximum="1"
+                                 HorizontalAlignment="Stretch"
+                                 Value="{x:Bind ViewModel.SelectedTorrentAggregateProgressFraction, Mode=OneWay}"
+                                 Foreground="{ThemeResource AccentFillColorDefaultBrush}" />
+                </Grid>
+
+                <!--
+                    W10.1: divider between stats and files sections.
+                    macOS reference uses a hairline rule between the
+                    facts row and the floating "Files" header
+                    (Sources/Features/Library/Views/TorrentDetailView.swift:146-151).
+                    W10.18: paints the shared DividerBrush (#CECECF)
+                    like the other main-screen rules; previously the
+                    Mica-aware DividerStrokeColorDefaultBrush rendered
+                    a lighter #DADADC. The rule sits in a dedicated
+                    row (Row=3 after S-F.1 rf6 Stream A row insert)
+                    so it cannot collide with the inner RowSpacing of
+                    either neighbour.
+                -->
+                <Border Grid.Row="3"
+                        Height="1"
+                        Margin="0,4,0,4"
+                        Background="{ThemeResource DividerBrush}" />
+
+                <!--
+                    Files list. ItemsSource is the new
+                    ViewModel.SelectedFiles collection (IReadOnlyList
+                    derived from NativeTorrent.AllFiles). The VM raises
+                    PropertyChanged for SelectedFiles whenever selection
+                    changes, so OneWay refreshes the row set for each
+                    selected torrent.
+                -->
+                <Grid Grid.Row="4" RowSpacing="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <!--
+                        W10.2: header gets a leading SymbolIcon ("Library",
+                        matching the master-column empty-state icon at
+                        LibraryPage.xaml:244) so the section reads as a
+                        labelled row instead of a bare caption.
+
+                        W10.2 review-fix #1: add Text="Files" fallback.
+                        The PRI dump of TorrServe.Windows.pri shows
+                        LibraryPage.DetailPane.FilesHeader.Text = "Files"
+                        (Language-EN-US, isDefault) at ms-resource://
+                        TorrServe.Windows/Resources/LibraryPage/DetailPane/
+                        FilesHeader/Text — so MRT resolution does carry the
+                        localised text. The user-reported "icon-only"
+                        rendering on this build is not reproducible from
+                        static analysis (oracle's "PRIResource Include
+                        missing" theory was refuted by the dump: every
+                        LibraryPage UID is present in the PRI). However,
+                        sibling header TextBlocks at LibraryPage.xaml:103
+                        (page-header Title) and :153 (master-column
+                        Title) keep the same Text= fallback pattern, and
+                        the macOS reference uses an unconditional
+                        Label("Files", ...). Adding the literal fallback
+                        here is the smallest change that guarantees the
+                        caption is always rendered regardless of any
+                        future MRT regression, while still allowing the
+                        en-US PRI value to win at runtime when present.
+                    -->
+                    <!--
+                        W10.13: Files header row. The macOS reference
+                        (Snapzy 16-51-04_897) places the "Files" label
+                        flush with the file rows' first column and uses
+                        just a plain label (no leading icon). The file
+                        rows live inside a 10-px padded Border, so the
+                        label starts at the same 10-px inset (Padding=
+                        "10,0,0,0" on the header cell). The Grid
+                        declares two columns (* / Auto) so the right
+                        caption stays pinned to the detail-pane right
+                        edge.
+
+                        W10.13 fix: the previous SymbolIcon ("Library")
+                        on this row rendered as a black rectangle in
+                        some builds (SymbolIcon without an explicit
+                        Foreground inherited TextFillColorPrimaryBrush
+                        and the glyph stack painted as solid black at
+                        the inherited control size). macOS does not
+                        draw an icon here, so removing it is the
+                        smallest change that matches the reference
+                        AND eliminates the artefact.
+                    -->
+                    <Grid Grid.Row="0" Margin="0,0,0,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6"
+                                    Padding="10,0,0,0" VerticalAlignment="Center">
+                            <!--
+                                W10.18 review-fix #3: restore the macOS
+                                filesHeader leading glyph (Sources/Features/Library/Views/TorrentDetailView.swift:255
+                                `Label(texts.files, systemImage: "list.bullet.rectangle")`).
+                                W10.13 removed the previous SymbolIcon("Library")
+                                because it rendered as a black rectangle;
+                                the Segoe Fluent glyph that visually
+                                matches list.bullet.rectangle is
+                                F106 (PageList) — a page outline with a
+                                bulleted list inside, which is the
+                                closest 1:1 visual analogue available
+                                in the Segoe Fluent set. UIA reads
+                                "Files" through the TextBlock so
+                                AccessibilityView="Raw" on the icon
+                                prevents double-announcement.
+                            -->
+                            <FontIcon Glyph="&#xF106;" FontSize="14"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                      AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock loc:Loc.Uid="LibraryPage.DetailPane.FilesHeader"
+                                       Text="Files"
+                                       Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1"
+                                   loc:Loc.Uid="LibraryPage.DetailPane.FilesSubtitle"
+                                   Text="Play or download for offline viewing"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <ListView
+                        Grid.Row="1"
+                        x:Name="FileRowsList"
+                        loc:Loc.Uid="LibraryPage.DetailPane.FilesList"
+                        ItemsSource="{x:Bind ViewModel.SelectedFiles, Mode=OneWay}"
+                        SelectionMode="None"
+                        IsItemClickEnabled="False"
+                        ItemContainerStyle="{StaticResource LibraryFileRowItemStyle}">
+                        <!--
+                            W10.19-r1: file-row right-alignment. The
+                            macOS TorrentFileRow (Sources/Features/Library/Views/TorrentDetailView.swift:438-453)
+                            places a Spacer() between the text column
+                            and the action block, so Download / Queued /
+                            Watch sit flush right. The current Windows
+                            Grid already has the right shape
+                            (column 0 = *, columns 1 & 2 = Auto) but
+                            the default ListViewItem content alignment
+                            is Left and the framework chrome injects
+                            padding, so the action block hugs the left
+                            of the slot instead of pushing right.
+                            Mirroring the master rows' ItemContainerStyle
+                            (Padding 10,8 / Margin 0,2 / HorizontalContentAlignment=Stretch
+                            / CornerRadius=11 / BorderThickness=0) lets
+                            the *-column consume all remaining width
+                            and pins the Auto columns flush right.
+                            Inner Border kept for the SurfaceFieldBrush
+                            fill (the rf5 list rows already use the
+                            same family radius and brush). W10.29-rf10 moved
+                            this style to the page-scoped
+                            LibraryFileRowItemStyle (secondary@0.07 fill,
+                            no hover chrome) and passed it via
+                            ItemContainerStyle on the ListView above.
+                        -->
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="models:TorrentFile">
+                                <!--
+                                    W10.9: file rows read as LIGHT cards on the
+                                    grey detail pane (macOS reference: white rows
+                                    on the light-grey content canvas), so the fill
+                                    moves from SurfaceCardBrush (darker than the
+                                    window surface) to SurfaceFieldBrush (lighter).
+                                    CornerRadius 8 -> 10 restores the W10.2 family
+                                    radius (stats chips / poster placeholder /
+                                    master rows) that matches the macOS
+                                    RoundedRectangle(cornerRadius: 11) at
+                                    Sources/Features/Library/Views/TorrentDetailView.swift:478.
+                                -->
+                                <!--
+                                    W10.18 review-fix #3: file row
+                                    Border CornerRadius 10 -> 11 to
+                                    match the macOS
+                                    RoundedRectangle(cornerRadius:
+                                    11) at
+                                    Sources/Features/Library/Views/TorrentDetailView.swift:478.
+                                    Same SurfaceFieldBrush fill,
+                                    Padding 10,8 and Margin 0,2.
+
+                                    W10.19-r1: the surface fill moved
+                                    to ItemContainerStyle so the Fluent
+                                    ListViewItem state list drives the
+                                    selected / pressed / disabled
+                                    chrome. The inner Border now exists
+                                    only to host the Grid; Padding is
+                                    set on the container and the
+                                    Border keeps its 11-DIP radius
+                                    solely to match the visible
+                                    SurfaceFieldBrush rounding (which
+                                    the container also paints).
+                                -->
+                                <Border CornerRadius="11">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <!--
+                                                S-F.1 rf6 Stream A: new
+                                                column for the per-file
+                                                ProgressBar + Cancel
+                                                button. The columns were
+                                                */Auto/Auto before; Watch
+                                                now sits in the new col 3
+                                                (bumped from 2 below).
+                                            -->
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Grid.Column="0" ColumnSpacing="10" VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" MinWidth="0" />
+                                            </Grid.ColumnDefinitions>
+                                            <SymbolIcon Grid.Column="0" Symbol="Video"
+                                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center"
+                                                        HorizontalAlignment="Stretch">
+                                                <!--
+                                                    W10.3 review-fix #1: replace the previous
+                                                    horizontal StackPanel (line 591) with a
+                                                    2-column Grid so the file-name TextBlock
+                                                    is actually bounded by the leading column
+                                                    width.
+
+                                                    Why the W10.3 HorizontalAlignment="Stretch"
+                                                    alone did not render the ellipsis:
+                                                    Microsoft Learn "Layout panels for Windows
+                                                    apps", StackPanel row: a horizontal
+                                                    StackPanel measures its children with
+                                                    availableWidth = +Infinity along the
+                                                    orientation axis; HorizontalAlignment=
+                                                    "Stretch" is honored only on the cross
+                                                    axis (vertical here). The TextBlock
+                                                    therefore measured at its natural width,
+                                                    never overflowed its content area, and
+                                                    TextTrimming="CharacterEllipsis" never
+                                                    fired. Replacing the StackPanel with a
+                                                    2-column Grid (Auto / *) makes the Grid
+                                                    the constraint source: the child of the
+                                                    * column is measured at the column's
+                                                    finite width, the vertical StackPanel
+                                                    (Grid.Column="1") honors Stretch along
+                                                    the horizontal cross axis, and the
+                                                    TextBlock now has a bounded content area
+                                                    for the trimmer to act on. MinWidth="0"
+                                                    on the * column is defensive against
+                                                    future theme-style overrides (the
+                                                    framework default is already 0).
+
+                                                    The TextBlock attributes set in W10.3 are
+                                                    preserved unchanged: MaxLines="1",
+                                                    TextTrimming="CharacterEllipsis",
+                                                    HorizontalAlignment="Stretch", and
+                                                    AutomationProperties.Name="{x:Bind
+                                                    DisplayName}" so Narrator still reads
+                                                    the full filename regardless of visible
+                                                    truncation. The Watch button block is
+                                                    byte-for-byte identical.
+                                                -->
+                                                <TextBlock Text="{x:Bind DisplayName}"
+                                                           AutomationProperties.Name="{x:Bind DisplayName}"
+                                                           Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                                           HorizontalAlignment="Stretch"
+                                                           MaxLines="1"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{x:Bind LengthString, Mode=OneTime}"
+                                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <!--
+                                            W06.2 review-fix #1: Download button at
+                                            Grid.Column="1". Always visible (no
+                                            IsPlayable gate — any file can be
+                                            downloaded). The sibling "Queued" badge
+                                            sits in Grid.Column="1" of an inner Grid
+                                            so it appears next to the button without
+                                            growing the row's column count. Uses
+                                            Fluent default chrome (AccentBgFill /
+                                            TextOnAccent brushes from the system theme)
+                                            so it reads as a secondary action to the
+                                            green Watch button.
+                                        -->
+                                        <!--
+                                            S-F.1 rf12: per-file Download action.
+                                            macOS parity — original TorrentFileRow
+                                            renders the per-file state via a morphing
+                                            control; Windows implementation collapses to
+                                            a single Download icon button at idle
+                                            (LibraryPage.xaml.cs:rf12 stage 1 keeps the
+                                            Download arrow; per-file progress+cancel
+                                            remain in col 2 from rf6 Stream A; completed
+                                            surface comes from rf12 stage 2). Material-level
+                                            LibraryDownloadedIndicator pattern lives in
+                                            Cards mode at LibraryPage.xaml:918-925.
+                                        -->
+                                        <Button Grid.Column="1"
+                                                x:Name="FileDownloadButton"
+                                                loc:Loc.Uid="LibraryPage.DetailPane.Files.DownloadButton"
+                                                Click="OnDownloadFileClick"
+                                                Tag="{x:Bind}"
+                                                MinWidth="40" MinHeight="32" Padding="8,6"
+                                                AutomationProperties.Name="Download file">
+                                            <!--
+                                                W10.13: icon-only per macOS
+                                                Snapzy 16-51-04_897. The
+                                                .AutomationName keeps
+                                                Narrator reading "Download
+                                                file" so accessibility does
+                                                not regress with the label
+                                                gone. The
+                                                DownloadButton.Label.Text
+                                                resource stays in
+                                                Resources.resw in case a
+                                                future revision wants to
+                                                restore the caption.
+                                            -->
+                                            <SymbolIcon Symbol="Download" />
+                                        </Button>
+                                        <!--
+                                            S-F.1 rf6 Stream A: per-file ProgressBar + Cancel button (active states only).
+                                            Tag="{x:Bind}" on the Cancel button carries the file so the
+                                            click handler can forward it to
+                                            _viewModel.CancelOfflineDownloadAsync.
+
+                                            LIB-2 Item A: idle/confirm-strip pair for the per-file
+                                            Trash affordance. The two StackPanels share this Grid
+                                            cell and are toggled mutually-exclusively from
+                                            SetFileRowVisual + OnRemoveFileDownloadClick, mirroring
+                                            the OfflinePage row confirm-strip pattern at
+                                            OfflinePage.xaml:177-192 (S-F.1 rf12.3 precedent).
+                                        -->
+                                        <Grid Grid.Column="2" VerticalAlignment="Center">
+                                            <!-- Idle strip: progress + cancel + (on Completed) trash. -->
+                                            <StackPanel x:Name="FileIdleStrip" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <ProgressBar x:Name="FileProgressBar" Width="72" Height="3"
+                                                             Maximum="1" Visibility="Collapsed"
+                                                             Foreground="{ThemeResource AccentFillColorDefaultBrush}" />
+                                                <!--
+                                                    LIB-2-rf2: per-file integer percent TextBlock, sibling
+                                                    to FileProgressBar. Value + Visibility are written
+                                                    imperatively from SetFileRowVisual using the same
+                                                    showProgress flag that gates the bar (visibility and
+                                                    value cannot diverge by construction). Mirrors macOS
+                                                    downloadProgress VStack percent caption
+                                                    (TorrentDetailView.swift:598-607).
+                                                -->
+                                                <TextBlock x:Name="FilePercentText"
+                                                           Text=""
+                                                           FontSize="11"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                           MinWidth="32"
+                                                           TextAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Visibility="Collapsed" />
+                                                <Button x:Name="FileCancelButton"
+                                                        loc:Loc.Uid="LibraryPage.FileRow.CancelDownloadButton"
+                                                        AutomationProperties.Name="Cancel download"
+                                                        ToolTipService.ToolTip="Cancel download"
+                                                        Click="OnCancelFileDownloadClick"
+                                                        Tag="{x:Bind}"
+                                                        MinWidth="32" Padding="6,2"
+                                                        Visibility="Collapsed">
+                                                    <FontIcon Glyph="&#xE711;" FontSize="14"
+                                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                </Button>
+                                                <!--
+                                                    LIB-2-rf1: Pause + Resume affordances. Pause shown during
+                                                    .Downloading; Resume shown during .Paused. Glyph codes E769
+                                                    (Pause) and E768 (Play) match OfflineDownloadRow.StatusGlyph:113-114
+                                                    so the file row, the master-level Offline page row, and the
+                                                    compact Watch glyph (E768 Play) all share the same visual
+                                                    vocabulary.
+                                                -->
+                                                <Button loc:Loc.Uid="LibraryPage.FileRow.PauseDownloadButton" x:Name="FilePauseButton"
+                                                        AutomationProperties.Name="Pause download"
+                                                        ToolTipService.ToolTip="Pause download"
+                                                        Click="OnPauseFileDownloadClick"
+                                                        Tag="{x:Bind}"
+                                                        MinWidth="32" Padding="6,2"
+                                                        Visibility="Collapsed">
+                                                    <FontIcon Glyph="&#xE769;" FontSize="14"
+                                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                </Button>
+                                                <Button loc:Loc.Uid="LibraryPage.FileRow.ResumeDownloadButton" x:Name="FileResumeButton"
+                                                        AutomationProperties.Name="Resume download"
+                                                        ToolTipService.ToolTip="Resume download"
+                                                        Click="OnResumeFileDownloadClick"
+                                                        Tag="{x:Bind}"
+                                                        MinWidth="32" Padding="6,2"
+                                                        Visibility="Collapsed">
+                                                    <FontIcon Glyph="&#xE768;" FontSize="14"
+                                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                </Button>
+                                                <!--
+                                                    LIB-6-rf4: the per-file completed control, matched to
+                                                    macOS TorrentFileRow .completed (TorrentDetailView.swift
+                                                    :534-543): a neutral bordered button carrying the trash
+                                                    glyph plus the short "Удалить" caption (deleteDownloadedFile
+                                                    in LibraryPresentationSupport.swift:113), NOT a bare red
+                                                    icon. It replaces the Download arrow for the episode whose
+                                                    file is valid on disk, which is how the original marks a
+                                                    locally downloaded file row.
+                                                -->
+                                                <Button loc:Loc.Uid="LibraryPage.FileRow.RemoveFileButton" x:Name="FileTrashButton"
+                                                        AutomationProperties.Name="Remove downloaded file"
+                                                        ToolTipService.ToolTip="Удалить скачанный файл"
+                                                        Click="OnRemoveFileDownloadClick"
+                                                        Tag="{x:Bind}"
+                                                        Visibility="Collapsed"
+                                                        Padding="8,4" MinHeight="32">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                                                        <TextBlock loc:Loc.Uid="LibraryPage.FileRow.RemoveFileButton.Label" Text="Удалить" FontSize="12" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                            <!-- Confirm strip: Confirm Remove + Cancel. Replaces the
+                                                 trash button in its own trailing slot: the idle strip is
+                                                 collapsed by SetFileRowVisual while this one is shown, and
+                                                 the strip is right-aligned so its trailing edge stays where
+                                                 the trash button's edge was instead of spreading from the
+                                                 left of the shared progress/trash cell. -->
+                                            <StackPanel x:Name="FileConfirmRemoveStrip" Orientation="Horizontal" Spacing="6"
+                                                        HorizontalAlignment="Right"
+                                                        Visibility="Collapsed" VerticalAlignment="Center">
+                                                <Button loc:Loc.Uid="LibraryPage.FileRow.ConfirmRemoveButton" x:Name="FileConfirmRemoveButton"
+                                                        Content="Удалить"
+                                                        AutomationProperties.Name="Confirm remove downloaded file"
+                                                        Click="OnConfirmRemoveFileDownloadClick"
+                                                        Tag="{x:Bind}"
+                                                        Background="{ThemeResource SystemFillColorCriticalBrush}"
+                                                        Foreground="White"
+                                                        MinWidth="96" Padding="10,6" />
+                                                <Button loc:Loc.Uid="LibraryPage.FileRow.CancelRemoveButton" x:Name="FileCancelRemoveButton"
+                                                        Content="Отмена"
+                                                        AutomationProperties.Name="Cancel remove"
+                                                        Click="OnCancelRemoveFileDownloadClick"
+                                                        Tag="{x:Bind}"
+                                                        MinWidth="96" Padding="10,6" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <!--
+                                            W10.2 review-fix #1: Watch button
+                                            background re-tinted from
+                                            SystemFillColorSuccessBrush
+                                            (Fluent system green ~#0F7B0F)
+                                            to the exact SwiftUI Color.green
+                                            sRGB value #FF28CD41 used at
+                                            Sources/Features/Library/Views/TorrentDetailView.swift:469
+                                            (.tint(.green)). macOS does not
+                                            declare a custom palette for
+                                            this button - it relies on the
+                                            SwiftUI system Color.green,
+                                            which Apple documents as
+                                            #28CD41 in sRGB. WinUI 3 has no
+                                            direct equivalent in its
+                                            theme resource set; a hard-coded
+                                            hex literal is the closest match
+                                            and is the smallest complete
+                                            change.
+
+                                            Foreground switched from
+                                            TextOnAccentFillColorPrimaryBrush
+                                            (which resolves to black on
+                                            light / white on dark and
+                                            produces a 2.12:1 contrast on
+                                            #FF28CD41 - below WCAG AA)
+                                            to Foreground="Black" to match
+                                            the macOS .foregroundStyle(.black)
+                                            pair used at LibraryCards.swift:103,
+                                            which yields a 9.90:1 contrast
+                                            ratio that comfortably clears
+                                            WCAG AA. The change is scoped
+                                            to this button only - the
+                                            sibling MetadataApiKeyValidation
+                                            indicators at
+                                            SettingsViewModel.cs:339,377,447
+                                            keep SystemFillColorSuccessBrush
+                                            unchanged.
+
+                                            W06.2: column bumped 1 -> 2 so the
+                                            Download button (col 1) sits before
+                                            the Watch button (col 2).
+                                            S-F.1 rf6 Stream A: bumped 2 -> 3
+                                            after the new per-file progress
+                                            + Cancel column was inserted at
+                                            col 2.
+                                        -->
+                                        <Button
+                                            Grid.Column="3"
+                                            Style="{StaticResource WatchButtonStyle}"
+                                            x:Name="FileWatchButton"
+                                            loc:Loc.Uid="LibraryPage.DetailPane.Files.PlayButton"
+                                            Click="OnPlayFileClick"
+                                            Tag="{x:Bind}"
+                                            MinWidth="100" Padding="10,6"
+                                            Visibility="{x:Bind IsPlayable, Mode=OneTime, Converter={StaticResource BoolToVisibility}}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <SymbolIcon Symbol="Play" />
+                                                <TextBlock x:Name="FileWatchLabel" loc:Loc.Uid="LibraryPage.DetailPane.Files.PlayButton.Label" Text="Watch" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <!--
+                        W10.2: empty-files placeholder expanded from a
+                        single caption to a centered icon + caption so it
+                        reads as an intentional state, matching the
+                        master-column empty-state surfaces at
+                        LibraryPage.xaml:236-266.
+                    -->
+                    <StackPanel
+                        Grid.Row="1"
+                        Spacing="6"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Visibility="{x:Bind ViewModel.HasFiles, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}">
+                        <SymbolIcon Symbol="Document"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock
+                            loc:Loc.Uid="LibraryPage.DetailPane.FilesEmpty.Text"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+                </Grid>
+                <!-- W08 H12: NoSelection overlay (sibling of detail pane). -->
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="8"
+                    Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}">
+                    <SymbolIcon Symbol="List" />
+                    <TextBlock loc:Loc.Uid="LibraryPage.DetailPane.NoSelection.Title" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
+                    <TextBlock
+                        loc:Loc.Uid="LibraryPage.DetailPane.NoSelection.Description"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        HorizontalAlignment="Center"
+                        TextWrapping="Wrap"
+                        TextAlignment="Center"
+                        MaxWidth="300" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>

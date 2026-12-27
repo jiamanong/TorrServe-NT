@@ -1,0 +1,1114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="TorrServe.Windows.Views.OfflinePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:TorrServe.Windows.Localization"
+    xmlns:controls="using:TorrServe.Windows.Controls"
+    xmlns:vm="using:TorrServe.Windows.ViewModels"
+    xmlns:converters="using:TorrServe.Windows.Converters"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="mc">
+
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- V-08 iter3: shared pill/settings visual system, used for
+                     the toolbar Open Library button (SettingsPillButtonStyle). -->
+                <ResourceDictionary Source="ms-appx:///Styles/Settings.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+        <!--
+            V-08 iter4: Offline-scoped card/list state palette (Light/Dark +
+            HighContrast system colours). Mac uses Color.accentColor (system
+            accent); the port now uses the live Windows accent
+            (SystemAccentColor) at the same 0.10 / 0.14 / 0.20 alphas.
+            Static fills mirror OfflineMediaCard.swift:41-44 (selected =
+            accent 0.2; posters/cards = secondary@0.07, where Color.secondary
+            is ~60% label, so #0B = 4.3% black/white). Hover/focus outline is
+            a Windows affordance (no hover/focus stroke exists in the Mac
+            Offline component).
+        -->
+        <ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary x:Key="Light">
+                <SolidColorBrush x:Key="OfflineCardFillBrush" Color="#0B000000" />
+                <SolidColorBrush x:Key="OfflineCardHoverFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.10" />
+                <SolidColorBrush x:Key="OfflineCardPressedFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.14" />
+                <SolidColorBrush x:Key="OfflineCardSelectedFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.20" />
+                <SolidColorBrush x:Key="OfflineStateStrokeBrush" Color="{ThemeResource SystemAccentColor}" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="Dark">
+                <SolidColorBrush x:Key="OfflineCardFillBrush" Color="#0BFFFFFF" />
+                <SolidColorBrush x:Key="OfflineCardHoverFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.10" />
+                <SolidColorBrush x:Key="OfflineCardPressedFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.14" />
+                <SolidColorBrush x:Key="OfflineCardSelectedFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.20" />
+                <SolidColorBrush x:Key="OfflineStateStrokeBrush" Color="{ThemeResource SystemAccentColor}" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="HighContrast">
+                <SolidColorBrush x:Key="OfflineCardFillBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                <SolidColorBrush x:Key="OfflineCardHoverFillBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                <SolidColorBrush x:Key="OfflineCardPressedFillBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                <SolidColorBrush x:Key="OfflineCardSelectedFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                <SolidColorBrush x:Key="OfflineStateStrokeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            </ResourceDictionary>
+        </ResourceDictionary.ThemeDictionaries>
+
+        <converters:CountToVisibilityConverter x:Key="CountToVisibility" />
+        <converters:InverseCountToVisibilityConverter x:Key="InverseCountToVisibility" />
+        <converters:PathToFileNameConverter x:Key="PathToFileName" />
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+        <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+        <converters:LongToByteSizeConverter x:Key="LongToByteSize" />
+        <converters:StringToSafeBitmapImageConverter x:Key="StringToSafeBitmapImage" />
+
+        <!--
+            V-08 iter4: shared interactive-surface style for Posters tiles and
+            Cards rows. Same state resources as the compact list item below:
+            one Border carries the fill + 1.5 DIP stroke at the tile radius;
+            a separate focus ring Border (same radius) draws the keyboard
+            focus stroke so PointerOver/Focused never fight over one brush.
+            WinUI Button templates only drive CommonStates, so the FocusStates
+            group is switched by OfflinePage.xaml.cs (GotFocus/LostFocus) and
+            the system focus rectangle is disabled. Hover/focus stroke is a
+            Windows affordance (parity add); the Mac OfflineMediaCard only has
+            the static fill (OfflineMediaCard.swift:41-44).
+        -->
+        <Style x:Key="OfflineCardButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{ThemeResource OfflineCardFillBrush}" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="UseSystemFocusVisuals" Value="False" />
+            <Setter Property="FocusVisualPrimaryThickness" Value="0" />
+            <Setter Property="FocusVisualSecondaryThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="RootGrid" Background="Transparent">
+                            <Border x:Name="StateBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="{TemplateBinding CornerRadius}" />
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
+                                              ContentTransitions="{TemplateBinding ContentTransitions}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch" />
+                            <Border x:Name="FocusRing"
+                                    BorderBrush="{ThemeResource OfflineStateStrokeBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    IsHitTestVisible="False"
+                                    Visibility="Collapsed" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource OfflineCardHoverFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource OfflineStateStrokeBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource OfflineCardPressedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource OfflineStateStrokeBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootGrid.Opacity" Value="0.5" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                                <VisualStateGroup x:Name="FocusStates">
+                                    <VisualState x:Name="Unfocused" />
+                                    <VisualState x:Name="PointerFocused" />
+                                    <VisualState x:Name="Focused">
+                                        <VisualState.Setters>
+                                            <Setter Target="FocusRing.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--
+            V-08 iter4: compact master row container (explicit, Offline-only —
+            never an implicit style). Radius 12; selected fill accent 0.2;
+            hover = accent 0.10 fill + accent 1.5 stroke; keyboard focus =
+            accent 1.5 ring; zero inner padding; 6 DIP row gap from the Mac
+            LazyVStack(spacing: 6). Selected foreground uses the app's
+            ListViewItemForegroundSelected pair (primary in Light/Dark,
+            highlight text in High Contrast). No system focus rectangle or
+            selection checkmark.
+        -->
+        <Style x:Key="OfflineCompactItemStyle" TargetType="ListViewItem">
+            <!--
+                W10.29-rf9 pattern: 20 DIP right inset on the item, ListView
+                right margin 0, so the overlay scrollbar sits in the gutter
+                beside the pane divider and never crosses the selected card.
+            -->
+            <Setter Property="Margin" Value="0,0,20,6" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="UseSystemFocusVisuals" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Grid x:Name="RootGrid" Background="Transparent">
+                            <Border x:Name="StateBorder"
+                                    Background="Transparent"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="1.5"
+                                    CornerRadius="12" />
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
+                                              ContentTransitions="{TemplateBinding ContentTransitions}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch" />
+                            <Border x:Name="FocusRing"
+                                    BorderBrush="{ThemeResource OfflineStateStrokeBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="12"
+                                    IsHitTestVisible="False"
+                                    Visibility="Collapsed" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource OfflineCardHoverFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource OfflineStateStrokeBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource OfflineCardPressedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource OfflineStateStrokeBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Selected">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource OfflineCardSelectedFillBrush}" />
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ListViewItemForegroundSelected}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="PointerOverSelected">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource OfflineCardSelectedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource OfflineStateStrokeBrush}" />
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ListViewItemForegroundSelected}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="PressedSelected">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource OfflineCardSelectedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource OfflineStateStrokeBrush}" />
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ListViewItemForegroundSelected}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled" />
+                                </VisualStateGroup>
+                                <VisualStateGroup x:Name="FocusStates">
+                                    <VisualState x:Name="Unfocused" />
+                                    <VisualState x:Name="PointerFocused" />
+                                    <VisualState x:Name="Focused">
+                                        <VisualState.Setters>
+                                            <Setter Target="FocusRing.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--
+            S-F: row template extracted into a Page resource so the
+            active list and the Saved downloads list share a single
+            declaration. The col-3 action strip is now a Grid with two
+            StackPanels (idle = Watch + Cancel + Retry + Remove; confirm
+            = Confirm Remove + Cancel) toggled by IsConfirmingRemove.
+            Visibility on Cancel/Retry/Remove remains unchanged — those
+            buttons are only meaningful for non-Completed states. On
+            Completed rows the idle strip collapses to just Watch (the
+            gating already handled by CanCancel/CanRetry/CanRemove).
+        -->
+        <DataTemplate x:Key="OfflineRowTemplate" x:DataType="vm:OfflineDownloadRow">
+            <!--
+                V-08 (Block B): flat macOS fileRow parity
+                (OfflineDownloadsView.swift:199-254): divider between rows,
+                24 pt film glyph in a 36 DIP frame, 13 pt medium title with
+                the extension and downloader "{file.Id}_" prefix stripped,
+                caption subtitle, Watch in WatchButtonStyle + borderless
+                folder/trash actions, 16 DIP vertical padding, full path
+                tooltip. Active-row Cancel/Retry and the inline Confirm
+                strip stay as Windows-only extras.
+            -->
+            <Border BorderThickness="0,0,0,1"
+                    BorderBrush="{ThemeResource DividerBrush}">
+                <Grid ColumnSpacing="14" Padding="0,16"
+                      ToolTipService.ToolTip="{x:Bind FullPath, Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="36" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Status glyph (col 0) — visible for active states -->
+                    <FontIcon Grid.Column="0"
+                              Glyph="{x:Bind StatusGlyph, Mode=OneWay}"
+                              FontSize="20"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              Foreground="{x:Bind StatusBrush, Mode=OneWay}"
+                              Visibility="{x:Bind ShowActiveControls, Converter={StaticResource BoolToVisibility}, Mode=OneWay}" />
+                    <!-- Film glyph (col 0) — visible for Completed rows (macOS parity: OfflineDownloadsView.swift:203-206) -->
+                    <FontIcon Grid.Column="0"
+                              Glyph="&#xE8F1;"
+                              FontSize="24"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                              Visibility="{x:Bind ShowActiveControls, Converter={StaticResource InverseBoolToVisibility}, Mode=OneWay}" />
+
+                    <!-- Filename + status (col 1). Title mirrors macOS
+                         fileRow (OfflineDownloadsView.swift:209-211): 13pt
+                         medium, lineLimit 2. -->
+                    <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                        <TextBlock Text="{x:Bind DisplayName, Mode=OneWay}"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   MaxLines="2" TextTrimming="CharacterEllipsis"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind StatusText, Mode=OneWay}"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <!-- Progress (col 2) -->
+                    <ProgressBar Grid.Column="2"
+                                 Width="120"
+                                 Value="{x:Bind ProgressFraction, Mode=OneWay}"
+                                 Maximum="1"
+                                 VerticalAlignment="Center"
+                                 Visibility="{x:Bind ShowProgress, Converter={StaticResource BoolToVisibility}, Mode=OneWay}" />
+
+                    <!--
+                        Actions (col 3). Each button sets Content +
+                        AutomationProperties.Name as literal English
+                        fallbacks; the x:Uid resolution still wins when
+                        MRT is intact (W11 will move the literals out
+                        when ru / zh-CN translations land). The literal
+                        fallback matches the W10.7 AddButton.Content
+                        precedent (Resources.resw:870): keeps the label
+                        visible even if a PRI regression strips the
+                        OfflinePage.Row.* keys. MinWidth = 96 DIPs so a
+                        single-button row (e.g. Cancel-only on Queued)
+                        still reads as an affordance and not an empty
+                        rectangle.
+
+                        S-F: the strip is now a Grid with two
+                        StackPanels toggled by IsConfirmingRemove. Idle
+                        = Watch + Cancel + Retry + Remove. Confirm =
+                        Confirm Remove + Cancel. NOT a ContentDialog —
+                        known to crash on unpackaged WinAppSDK per
+                        W10.22 review-fix #2 + the SearchPage.xaml.cs:175-187
+                        precedent.
+                    -->
+                    <Grid Grid.Column="3" VerticalAlignment="Center">
+                        <!-- Idle strip: Watch + Cancel + Retry + Remove -->
+                        <StackPanel Orientation="Horizontal" Spacing="6"
+                                    VerticalAlignment="Center"
+                                    Visibility="{x:Bind IsConfirmingRemove, Converter={StaticResource InverseBoolToVisibility}, Mode=OneWay}">
+                            <Button loc:Loc.Uid="OfflinePage.Row.WatchButton"
+                                    Style="{StaticResource WatchButtonStyle}"
+                                    AutomationProperties.Name="Watch download"
+                                    ToolTipService.ToolTip="Watch"
+                                    MinWidth="40" Padding="10,6"
+                                    Click="OnWatchDownloadClick"
+                                    Tag="{x:Bind}"
+                                    IsEnabled="{x:Bind CanWatch, Mode=OneWay}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE768;" FontSize="14" />
+                                    <TextBlock loc:Loc.Uid="OfflinePage.Row.WatchButton.Label"
+                                               Text="Watch"
+                                               FontSize="12"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button loc:Loc.Uid="OfflinePage.Row.CancelButton"
+                                    AutomationProperties.Name="Cancel download"
+                                    ToolTipService.ToolTip="Cancel download"
+                                    Background="Transparent" BorderThickness="0"
+                                    Width="32" Height="32" MinWidth="0" Padding="0"
+                                    Click="OnCancelDownloadClick"
+                                    Tag="{x:Bind}"
+                                    Visibility="{x:Bind ShowActiveControls, Converter={StaticResource BoolToVisibility}, Mode=OneWay}">
+                                <FontIcon Glyph="&#xE711;" FontSize="14"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </Button>
+                            <Button loc:Loc.Uid="OfflinePage.Row.RetryButton"
+                                    AutomationProperties.Name="Retry download"
+                                    ToolTipService.ToolTip="Retry download"
+                                    Background="Transparent" BorderThickness="0"
+                                    Width="32" Height="32" MinWidth="0" Padding="0"
+                                    Click="OnRetryDownloadClick"
+                                    Tag="{x:Bind}"
+                                    Visibility="{x:Bind ShowActiveControls, Converter={StaticResource BoolToVisibility}, Mode=OneWay}">
+                                <FontIcon Glyph="&#xE72C;" FontSize="14"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </Button>
+                            <Button loc:Loc.Uid="OfflinePage.Row.RevealButton"
+                                    AutomationProperties.Name="Reveal downloaded file in Explorer"
+                                    ToolTipService.ToolTip="Show in Explorer"
+                                    Background="Transparent" BorderThickness="0"
+                                    Width="32" Height="32" MinWidth="0" Padding="0"
+                                    Click="OnRevealDownloadClick"
+                                    Tag="{x:Bind}"
+                                    IsEnabled="{x:Bind CanWatch, Mode=OneWay}">
+                                <FontIcon Glyph="&#xE8B7;" FontSize="14"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </Button>
+                            <Button loc:Loc.Uid="OfflinePage.Row.RemoveButton"
+                                    AutomationProperties.Name="Remove download"
+                                    ToolTipService.ToolTip="Delete downloaded file"
+                                    Background="Transparent" BorderThickness="0"
+                                    Width="32" Height="32" MinWidth="0" Padding="0"
+                                    Click="OnRemoveDownloadClick"
+                                    Tag="{x:Bind}"
+                                    Visibility="{x:Bind CanRemove, Converter={StaticResource BoolToVisibility}, Mode=OneWay}">
+                                <FontIcon Glyph="&#xE74D;" FontSize="14"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </Button>
+                        </StackPanel>
+                        <!-- Confirm strip: Confirm Remove + Cancel -->
+                        <StackPanel Orientation="Horizontal" Spacing="6"
+                                    Visibility="{x:Bind ShowConfirmStrip, Converter={StaticResource BoolToVisibility}, Mode=OneWay}">
+                            <Button loc:Loc.Uid="OfflinePage.Row.ConfirmRemoveButton"
+                                    Content="Confirm Remove"
+                                    AutomationProperties.Name="Confirm remove downloaded file"
+                                    MinWidth="96" Padding="10,6"
+                                    Click="OnConfirmRemoveClick"
+                                    Tag="{x:Bind}" />
+                            <Button loc:Loc.Uid="OfflinePage.Row.CancelRemoveButton"
+                                    Content="Cancel"
+                                    AutomationProperties.Name="Cancel remove"
+                                    MinWidth="96" Padding="10,6"
+                                    Click="OnCancelRemoveClick"
+                                    Tag="{x:Bind}" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!--
+            rf3: master-row template. Compact poster + title + FilesCount
+            used by the Saved-downloads ListView. Mirrors macOS
+            OfflineMediaCard compact (OfflineMediaCard.swift:42-62) — width
+            driven by the master ListView container, height implicit at ~80 DIP.
+            S-F.5: Posters and Cards modes do NOT reuse this template — they
+            use OfflineMediaGroupTemplate_Posters / _Cards respectively and
+            bind to the same MediaGroups collection.
+        -->
+        <DataTemplate x:Key="OfflineMediaRowTemplate" x:DataType="vm:OfflineMediaGroup">
+            <Grid ColumnSpacing="12" Padding="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="42"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0"
+                        Width="42" Height="60"
+                        CornerRadius="7"
+                        Background="{ThemeResource ControlAltFillColorTertiaryBrush}">
+                    <Grid>
+                        <FontIcon Glyph="{x:Bind PlaceholderGlyph, Mode=OneTime}" FontSize="16"
+                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"/>
+                        <!-- V-08 (C1): poster from Library metadata; blank URL leaves the placeholder glyph. -->
+                        <Image Source="{x:Bind PosterUrl, Mode=OneTime, Converter={StaticResource StringToSafeBitmapImage}}"
+                               Stretch="UniformToFill"/>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="5">
+                    <TextBlock Text="{x:Bind Title, Mode=OneTime}"
+                               Style="{ThemeResource BodyStrongTextBlockStyle}"
+                               FontWeight="SemiBold"
+                               FontSize="12.5"
+                               MaxLines="2"
+                               TextWrapping="Wrap"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{x:Bind DescriptionText, Mode=OneTime}"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!--
+            rf3: detail-pane content template. Replaces the rf2 group card;
+            now rendered inside a ContentControl bound to the selected group.
+            Mirrors macOS mediaDetail at OfflineDownloadsView.swift:166-197:
+            80x120 poster placeholder + title + kind + total bytes header,
+            divider, Files section header, nested OfflineRowTemplate.
+            rf12.3: Windows extension — detail-pane toolbar with "Remove group"
+            button + inline Confirm/Cancel strip. macOS has no group-level remove
+            (per sf1rf123-explorer-macos.md §6), so this is a parity break
+            documented in the WINDOWS_PORTING_PLAN.md rf12.3 row. Visibility
+            is gated by IsConfirmingGroupRemove on the record; the VM raises
+            PropertyChanged(nameof(SelectedGroup)) when the flag toggles so
+            x:Bind OneWay refreshes.
+            V-08 iter3: the single detail template shared by Compact, Posters
+            and Cards (mirrors macOS mediaDetail at OfflineDownloadsView.swift:166-197).
+            Existing rf12.3 contract preserved.
+        -->
+        <DataTemplate x:Key="OfflineMediaGroupTemplate" x:DataType="vm:OfflineMediaGroup">
+            <StackPanel Spacing="18">
+                <Grid ColumnSpacing="18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0"
+                            Width="80" Height="120"
+                            CornerRadius="10"
+                            Background="{ThemeResource ControlAltFillColorTertiaryBrush}">
+                        <Grid>
+                            <FontIcon Glyph="{x:Bind PlaceholderGlyph, Mode=OneTime}" FontSize="32"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                            <!-- V-08 (C1): poster from Library metadata; blank URL leaves the placeholder glyph. -->
+                            <Image Source="{x:Bind PosterUrl, Mode=OneTime, Converter={StaticResource StringToSafeBitmapImage}}"
+                                   Stretch="UniformToFill"/>
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Top" Spacing="8">
+                        <TextBlock Text="{x:Bind Title, Mode=OneTime}"
+                                   Style="{ThemeResource SubtitleTextBlockStyle}"
+                                   FontWeight="SemiBold"
+                                   FontSize="17"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock Text="{x:Bind KindText, Mode=OneTime}"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Text="{x:Bind TotalBytes, Mode=OneTime, Converter={StaticResource LongToByteSize}}"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                    <!-- rf12.3: per-group Remove toolbar. Idle button toggles
+                         the Confirm flag on the record; VM raises INPC for
+                         SelectedGroup so the Confirm strip becomes visible.
+                         Visibility bindings use the record's pre-computed
+                         RemoveButtonVisibility / ConfirmStripVisibility
+                         properties because the OfflineMediaGroup record has
+                         no INPC (raw bool -> Visibility emits WMC1506). The
+                         ContentControl re-templates whenever SelectedGroup
+                         changes, which re-evaluates these properties. -->
+                    <Grid Grid.Column="2" VerticalAlignment="Top">
+                        <Button loc:Loc.Uid="OfflinePage.Group.RemoveButton"
+                                AutomationProperties.Name="Remove group"
+                                ToolTipService.ToolTip="Remove group"
+                                Background="Transparent" BorderThickness="0"
+                                Width="32" Height="32" MinWidth="0" Padding="0"
+                                Click="OnRemoveGroupClick"
+                                Tag="{x:Bind Id, Mode=OneTime}"
+                                Visibility="{x:Bind RemoveButtonVisibility, Mode=OneWay}">
+                            <FontIcon Glyph="&#xE74D;" FontSize="14"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </Button>
+                        <StackPanel Orientation="Horizontal" Spacing="6"
+                                    Visibility="{x:Bind ConfirmStripVisibility, Mode=OneWay}">
+                            <Button loc:Loc.Uid="OfflinePage.Group.ConfirmRemoveButton"
+                                    Content="Remove all"
+                                    AutomationProperties.Name="Confirm remove group"
+                                    Background="{ThemeResource SystemFillColorCriticalBrush}"
+                                    Foreground="White"
+                                    MinWidth="96" Padding="10,6"
+                                    Click="OnConfirmRemoveGroupClick"
+                                    Tag="{x:Bind Id, Mode=OneTime}" />
+                            <Button loc:Loc.Uid="OfflinePage.Group.CancelRemoveButton"
+                                    Content="Cancel"
+                                    AutomationProperties.Name="Cancel remove group"
+                                    MinWidth="96" Padding="10,6"
+                                    Click="OnCancelRemoveGroupClick"
+                                    Tag="{x:Bind Id, Mode=OneTime}" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+                <Rectangle Height="1" Fill="{ThemeResource DividerBrush}"/>
+                <!-- V-08 (Block C): season-split sections mirror macOS
+                     OfflineMediaGroup.fileSections / mediaDetail
+                     (OfflineDownloadsView.swift:183-192). -->
+                <ItemsControl ItemsSource="{x:Bind FileSections, Mode=OneTime}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="18"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OfflineMediaFileSection">
+                            <StackPanel Spacing="18">
+                                <TextBlock Text="{x:Bind HeaderText, Mode=OneTime}"
+                                           Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                           FontSize="13"
+                                           VerticalAlignment="Center"/>
+                                <ItemsControl ItemsSource="{x:Bind FileRows, Mode=OneTime}"
+                                              ItemTemplate="{StaticResource OfflineRowTemplate}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
+        <!--
+            S-F.5: poster-mode gallery card. 2:3 aspect poster placeholder
+            + 2-line title + kind/file count + total bytes. Mirrors macOS
+            OfflineMediaCard.swift:64-83 posterCard geometry. The tile is a
+            Button (OfflineCardButtonStyle) whose Click sets SelectedGroup
+            (V-08 iter4); no remote image fetch (placeholder glyph only).
+        -->
+        <DataTemplate x:Key="OfflineMediaGroupTemplate_Posters" x:DataType="vm:OfflineMediaGroup">
+            <Button Style="{StaticResource OfflineCardButtonStyle}"
+                    Click="OnGalleryCardClick"
+                    Tag="{x:Bind}"
+                    AutomationProperties.Name="{x:Bind AccessibilityLabel, Mode=OneTime}"
+                    ToolTipService.ToolTip="{x:Bind OpenFilesLabel, Mode=OneTime}">
+                <Grid Padding="9">
+                    <StackPanel Spacing="8">
+                        <!-- V-08 iter4: adaptive 2:3 artwork; height follows the column width (macOS posterCard). -->
+                        <Border CornerRadius="12"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <controls:AspectRatioPanel HeightRatio="1.5">
+                                <Grid>
+                                    <FontIcon Glyph="{x:Bind PlaceholderGlyph, Mode=OneTime}" FontSize="48"
+                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                                    <!-- V-08 (C1): poster from Library metadata; blank URL leaves the placeholder glyph. -->
+                                    <Image Source="{x:Bind PosterUrl, Mode=OneTime, Converter={StaticResource StringToSafeBitmapImage}}"
+                                           Stretch="UniformToFill"/>
+                                </Grid>
+                            </controls:AspectRatioPanel>
+                        </Border>
+                        <TextBlock Text="{x:Bind Title, Mode=OneTime}"
+                                   Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                   FontWeight="SemiBold"
+                                   FontSize="12.5"
+                                   LineHeight="15"
+                                   MaxLines="2"
+                                   TextWrapping="Wrap"
+                                   TextTrimming="CharacterEllipsis"
+                                   Height="32"/>
+                        <TextBlock Text="{x:Bind DescriptionText, Mode=OneTime}"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   MaxLines="1"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{x:Bind TotalBytes, Mode=OneTime, Converter={StaticResource LongToByteSize}}"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                </Grid>
+            </Button>
+        </DataTemplate>
+
+        <!--
+            S-F.5: cards-mode wide row. 96x144 poster on the left +
+            title (large semibold) + kind + total bytes + "Open files"
+            affordance with chevron. Mirrors macOS OfflineMediaCard.swift:85-103
+            wideCard geometry; V-08 iter4 turns the card into a focusable
+            Button (Enter/Space open the detail, same click handler as the
+            posters tile) with the shared Offline card state style.
+        -->
+        <DataTemplate x:Key="OfflineMediaGroupTemplate_Cards" x:DataType="vm:OfflineMediaGroup">
+            <Button Style="{StaticResource OfflineCardButtonStyle}"
+                    Click="OnGalleryCardClick"
+                    Tag="{x:Bind}"
+                    AutomationProperties.Name="{x:Bind AccessibilityLabel, Mode=OneTime}"
+                    ToolTipService.ToolTip="{x:Bind OpenFilesLabel, Mode=OneTime}">
+                <Grid Padding="14" ColumnSpacing="18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0"
+                            Width="96" Height="144"
+                            CornerRadius="12"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                        <Grid>
+                            <FontIcon Glyph="{x:Bind PlaceholderGlyph, Mode=OneTime}" FontSize="36"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                            <!-- V-08 (C1): poster from Library metadata; blank URL leaves the placeholder glyph. -->
+                            <Image Source="{x:Bind PosterUrl, Mode=OneTime, Converter={StaticResource StringToSafeBitmapImage}}"
+                                   Stretch="UniformToFill"/>
+                        </Grid>
+                    </Border>
+                    <!-- V-08 iter3: mirrors macOS wideCard (OfflineMediaCard.swift:85-103):
+                         title3 semibold, callout secondary description, caption bytes,
+                         "Open files" accent link with chevron. -->
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
+                        <TextBlock Text="{x:Bind Title, Mode=OneTime}"
+                                   Style="{ThemeResource SubtitleTextBlockStyle}"
+                                   FontWeight="SemiBold"
+                                   MaxLines="2"
+                                   TextWrapping="Wrap"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{x:Bind DescriptionText, Mode=OneTime}"
+                                   FontSize="13"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Text="{x:Bind TotalBytes, Mode=OneTime, Converter={StaticResource LongToByteSize}}"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{x:Bind OpenFilesLabel, Mode=OneTime}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <FontIcon Glyph="&#xE76C;"
+                                      FontSize="12"
+                                      Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Button>
+        </DataTemplate>
+
+        <!--
+            S-F.5: template selector for the per-group detail ContentControl.
+            The detail pane is identical across all three picker modes
+            (the rf12.3 master/detail content at OfflineMediaGroupTemplate),
+            so the selector only needs the single template and returns
+            null for null content so the DetailVisibility placeholder
+            StackPanel stays visible. Kept as a DataTemplateSelector
+            (rather than a plain ContentTemplate binding) so future
+            per-mode gallery templates can swap in without XAML churn.
+        -->
+        <converters:OfflineGroupTemplateSelector x:Key="OfflineGroupSelector"
+                                                 CompactTemplate="{StaticResource OfflineMediaGroupTemplate}"/>
+        </ResourceDictionary>
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" /> <!-- 0: Page header (Title) -->
+            <RowDefinition Height="Auto" /> <!-- 1: Subtitle -->
+            <RowDefinition Height="Auto" /> <!-- 2: S-F.5 picker (flush-right) -->
+            <RowDefinition Height="Auto" /> <!-- 3: InfoBar -->
+            <RowDefinition Height="*" />    <!-- 4: Sections block -->
+            <RowDefinition Height="Auto" /> <!-- 5: Global empty -->
+            <RowDefinition Height="Auto" /> <!-- 6: Bulk-action stack (purge stale) -->
+            <RowDefinition Height="Auto" /> <!-- 7: Footer summary -->
+        </Grid.RowDefinitions>
+
+        <!--
+            LIB-6-rf2 restored this header; LIB-6-rf4 brings it to the same
+            SettingsPageHeader block as Library and Search
+            (SettingsIntroCard.swift:44-75): 48 DIP, 15 pt semibold title,
+            11 pt secondary message on one tail-truncated line, 18 DIP
+            leading/trailing, hairline on the block's own bottom edge. The
+            negative horizontal margin cancels this grid's 20 DIP page inset
+            so the message sits at the shared 18 DIP and the rule spans the
+            pane. RowSpan=2 keeps the row numbering below untouched.
+        -->
+        <Border Grid.Row="0" Grid.RowSpan="2"
+                Height="48"
+                Padding="18,0,18,0"
+                BorderThickness="0,0,0,1"
+                BorderBrush="{ThemeResource DividerBrush}">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock
+                    loc:Loc.Uid="OfflinePage.Header.Title"
+                    Text="Offline"
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    MaxLines="1"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    loc:Loc.Uid="OfflinePage.Header.Subtitle"
+                    Text="Saved files from your downloads - choose a material on the left to see its files and actions."
+                    FontSize="11"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextTrimming="CharacterEllipsis"
+                    MaxLines="1" />
+            </StackPanel>
+        </Border>
+
+        <!--
+            V-08 (Block A): macOS OfflineDownloadsView toolbar
+            (OfflineDownloadsView.swift:83-101): left label "Saved
+            Downloads" (or the "All downloads" back button when a
+            Posters/Cards group is open), spacer, shared
+            DisplayModePicker, Open Library; HStack spacing 12, 14 pt
+            vertical padding, divider below. The LO-1 48 DIP header card
+            above stays (D3).
+        -->
+        <Border Grid.Row="2"
+                BorderThickness="0,0,0,1"
+                BorderBrush="{ThemeResource DividerBrush}"
+                Padding="20,14,20,14"
+                Visibility="{x:Bind ViewModel.MediaGroups.Count, Mode=OneWay, Converter={StaticResource CountToVisibility}}">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Default title with arrow.down.circle (E896). -->
+                <StackPanel Grid.Column="0"
+                            Orientation="Horizontal" Spacing="6"
+                            VerticalAlignment="Center"
+                            Visibility="{x:Bind ViewModel.ShowToolbarSavedDownloads, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <FontIcon Glyph="&#xE896;" FontSize="14"
+                              Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock loc:Loc.Uid="OfflinePage.Toolbar.SavedDownloads"
+                               Text="Saved Downloads"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Posters/Cards detail open: back to the gallery. -->
+                <Button Grid.Column="0"
+                        Click="OnAllDownloadsClick"
+                        Visibility="{x:Bind ViewModel.ShowToolbarAllDownloads, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="0"
+                        MinWidth="0"
+                        VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE76B;" FontSize="12" />
+                        <TextBlock loc:Loc.Uid="OfflinePage.Toolbar.AllDownloads"
+                                   Text="All downloads"
+                                   FontSize="13" />
+                    </StackPanel>
+                </Button>
+
+                <controls:DisplayModePicker Grid.Column="2"
+                                            x:Name="ViewModePicker"
+                                            Checked="OnPickerModeChecked"
+                                            Unchecked="OnPickerModeUnchecked"
+                                            VerticalAlignment="Center" />
+                <Button Grid.Column="3"
+                        loc:Loc.Uid="OfflinePage.Toolbar.OpenLibrary"
+                        Content="Open Library"
+                        Style="{StaticResource SettingsPillButtonStyle}"
+                        Click="OnOpenLibraryClick"
+                        VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <!--
+            S-F: section split. The existing all-rows list becomes the
+            active list (Queued / Preparing / Downloading / Paused /
+            Cancelled / Failed). A new "Saved downloads" section sits
+            below it for Completed rows. The global empty-state (no rows
+            of any kind) replaces the entire sections block via
+            Visibility binding.
+        -->
+
+        <!-- Sections block: active list + completed section header +
+             completed list / empty stub. All collapsed together when
+             Rows.Count == 0 (the global-empty StackPanel below shows
+             instead). -->
+        <InfoBar loc:Loc.Uid="OfflinePage.ErrorBar"
+                 Grid.Row="3"
+                 Severity="Error"
+                 IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                 Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                 IsClosable="True"
+                 Closed="OnErrorBarClosed"
+                 Margin="20,8,20,0" />
+
+        <Grid Grid.Row="4"
+              Visibility="{x:Bind ViewModel.MediaGroups.Count, Mode=OneWay, Converter={StaticResource CountToVisibility}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <!-- Active list -->
+            <ItemsControl Grid.Row="0"
+                          ItemsSource="{x:Bind ViewModel.ActiveRows, Mode=OneWay}"
+                          ItemTemplate="{StaticResource OfflineRowTemplate}"
+                          Visibility="Collapsed" />
+            <!--
+                rf3: master/detail layout. Replaces the rf2 completed-section
+                block. Mirrors macOS OfflineDownloadsView.swift:124-144
+                (compact HStack: 300pt master | divider | detail) and
+                LibraryView.swift:95-112.
+                Row 1 = master ListView (300 DIP) + 1 DIP divider + detail ContentControl.
+                S-F.5: Compact block (visibility gated by IsCompactVisible).
+                The detail ContentControl lives INSIDE this grid for Compact
+                mode only. Posters + Cards modes use their own gallery
+                blocks (siblings below) and an inline detail pane below the
+                gallery that opens when SelectedGroup != null.
+            -->
+            <Grid Grid.Row="1" ColumnSpacing="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="300"/>
+                    <ColumnDefinition Width="1"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ListView loc:Loc.Uid="OfflinePage.SavedDownloads.List" Grid.Column="0"
+                          Margin="12,12,0,12"
+                          ItemsSource="{x:Bind ViewModel.MediaGroups, Mode=OneWay}"
+                          SelectedItem="{x:Bind ViewModel.SelectedGroup, Mode=TwoWay}"
+                          SelectionMode="Single"
+                          ItemTemplate="{StaticResource OfflineMediaRowTemplate}"
+                          ItemContainerStyle="{StaticResource OfflineCompactItemStyle}"
+                          AutomationProperties.Name="Saved downloads"
+                          Visibility="{x:Bind ViewModel.IsCompactVisible, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                <Grid Grid.Column="2" Padding="20"
+                      Visibility="{x:Bind ViewModel.IsCompactVisible, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <ScrollViewer HorizontalScrollMode="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <ContentControl Content="{x:Bind ViewModel.SelectedGroup, Mode=OneWay}"
+                                        ContentTemplateSelector="{StaticResource OfflineGroupSelector}"
+                                        HorizontalContentAlignment="Stretch"
+                                        Visibility="{x:Bind ViewModel.DetailVisibility, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"/>
+                    </ScrollViewer>
+                    <StackPanel Spacing="12"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Visibility="{x:Bind ViewModel.DetailVisibility, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}">
+                        <FontIcon Glyph="&#xE8F1;" FontSize="48"
+                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock loc:Loc.Uid="OfflinePage.Detail.Placeholder.Title"
+                                   Text="Select a saved material"
+                                   Style="{ThemeResource SubtitleTextBlockStyle}"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"/>
+                        <TextBlock loc:Loc.Uid="OfflinePage.Detail.Placeholder.Body"
+                                   Text="Choose a movie or series from the list on the left to see its files and actions."
+                                   Style="{ThemeResource BodyTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!--
+                V-08 iter4: Posters gallery / detail swap mirrors macOS
+                OfflineDownloadsView.swift:103-109 — when a group is
+                selected the detail replaces the gallery in the same
+                content slot ("All downloads" in the toolbar returns).
+                ItemsRepeater + UniformGridLayout replaces the fixed
+                182x348 GridView with the macOS LazyVGrid adaptive rule
+                (minimum 150, maximum 210, spacing 14, padding 14): the
+                column count follows the pane width, tile height is
+                content-driven (2:3 artwork + reserved 2-line title).
+                No GridViewItem chrome (hover plate, selection check,
+                focus rectangle) exists to strip; each tile is a Button
+                styled by OfflineCardButtonStyle.
+            -->
+            <Grid Grid.Row="1"
+                  Visibility="{x:Bind ViewModel.IsPostersVisible, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                <ScrollViewer HorizontalScrollMode="Disabled"
+                              VerticalScrollBarVisibility="Auto"
+                              Visibility="{x:Bind ViewModel.DetailVisibility, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}">
+                    <ItemsRepeater loc:Loc.Uid="OfflinePage.SavedDownloads.PostersList" Margin="14"
+                                   ItemsSource="{x:Bind ViewModel.MediaGroups, Mode=OneWay}"
+                                   ItemTemplate="{StaticResource OfflineMediaGroupTemplate_Posters}"
+                                   AutomationProperties.Name="Saved downloads — posters view">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout Orientation="Horizontal"
+                                               MinItemWidth="150"
+                                               MinColumnSpacing="14"
+                                               MinRowSpacing="14"
+                                               ItemsStretch="Fill"/>
+                        </ItemsRepeater.Layout>
+                    </ItemsRepeater>
+                </ScrollViewer>
+                <ScrollViewer HorizontalScrollMode="Disabled"
+                              VerticalScrollBarVisibility="Auto"
+                              Visibility="{x:Bind ViewModel.DetailVisibility, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <ContentControl Content="{x:Bind ViewModel.SelectedGroup, Mode=OneWay}"
+                                    Margin="20"
+                                    HorizontalContentAlignment="Stretch"
+                                    ContentTemplateSelector="{StaticResource OfflineGroupSelector}"/>
+                </ScrollViewer>
+            </Grid>
+
+            <!--
+                V-08 iter3: Cards gallery / detail swap mirrors macOS
+                LazyVStack at OfflineDownloadsView.swift:156-161 with
+                padding 14 and spacing 12.
+            -->
+            <Grid Grid.Row="1"
+                  Visibility="{x:Bind ViewModel.IsCardsVisible, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                <ScrollViewer HorizontalScrollMode="Disabled"
+                              VerticalScrollBarVisibility="Auto"
+                              Visibility="{x:Bind ViewModel.DetailVisibility, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}">
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.MediaGroups, Mode=OneWay}"
+                                  ItemTemplate="{StaticResource OfflineMediaGroupTemplate_Cards}"
+                                  Margin="14">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="12"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </ScrollViewer>
+                <ScrollViewer HorizontalScrollMode="Disabled"
+                              VerticalScrollBarVisibility="Auto"
+                              Visibility="{x:Bind ViewModel.DetailVisibility, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <ContentControl Content="{x:Bind ViewModel.SelectedGroup, Mode=OneWay}"
+                                    Margin="20"
+                                    HorizontalContentAlignment="Stretch"
+                                    ContentTemplateSelector="{StaticResource OfflineGroupSelector}"/>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <!-- Global empty state (replaces the sections block when Rows.Count == 0).
+             Owns the row 4 star slot so it stretches when active.
+             S-F.1 rf7: TorrServer card removed (macOS parity — status lives in
+             sidebar). Open Library CTA added below the body text per
+             macOS OfflineDownloadsView.swift:33-37. -->
+        <StackPanel Grid.Row="4" Spacing="12" MaxWidth="420" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Visibility="{x:Bind ViewModel.MediaGroups.Count, Mode=OneWay, Converter={StaticResource InverseCountToVisibility}}">
+            <FontIcon Glyph="&#xE896;" FontSize="48"
+                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <TextBlock loc:Loc.Uid="OfflinePage.Empty.Title"
+                       Text="No offline downloads yet"
+                       Style="{ThemeResource SubtitleTextBlockStyle}"
+                       FontWeight="SemiBold"
+                       HorizontalAlignment="Center" />
+            <TextBlock loc:Loc.Uid="OfflinePage.Empty.Body"
+                       Text="Download a movie or episode from your library to watch without an internet connection."
+                       Style="{ThemeResource BodyTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       TextWrapping="Wrap"
+                       HorizontalAlignment="Center" />
+            <!-- V-08 iter3: prominent CTA inside the empty stack mirrors
+                 macOS ContentUnavailableView actions (OfflineDownloadsView.swift:33-37). -->
+            <Button loc:Loc.Uid="OfflinePage.Toolbar.OpenLibrary"
+                    Content="Open Library"
+                    Style="{ThemeResource AccentButtonStyle}"
+                    Click="OnOpenLibraryClick"
+                    HorizontalAlignment="Center"
+                    MinWidth="140"
+                    Padding="16,8"
+                    Margin="0,8,0,0" />
+        </StackPanel>
+
+        <!--
+            S-F.1 rf7: bulk-action stack shown only when stale rows exist
+            (HasStaleRows computed by the VM). macOS has no equivalent; this
+            is the rf7 honest enhancement for the user-reported "File
+            unavailable" cleanup gap. Sits above the footer summary so it
+            is visible regardless of master/detail selection.
+        -->
+        <StackPanel Grid.Row="6" Orientation="Horizontal" Spacing="8"
+                    HorizontalAlignment="Left"
+                    Visibility="{x:Bind ViewModel.HasStaleRows, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+            <Button Click="OnPurgeStaleClick"
+                    MinWidth="40" Padding="10,6">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE74D;" FontSize="14"
+                              Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                    <TextBlock loc:Loc.Uid="OfflinePage.Empty.PurgeStale.Content" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <!--
+            S-F.1 rf6 Stream B: footer summary, extracted from
+            inside the TorrServer card. Mirrors macOS
+            OfflineDownloadsView.swift:111-120 — divider + left/right
+            summary text on the page surface (NOT a card). Left =
+            "Материалов: N · Файлов: N"; right = total bytes via the
+            LongToByteSizeConverter. CaptionTextBlockStyle +
+            TextFillColorSecondaryBrush matches the macOS
+            .font(.caption) + .foregroundStyle(.secondary) rhythm.
+        -->
+        <Grid Grid.Row="7"
+              Visibility="{x:Bind ViewModel.MediaGroups.Count, Mode=OneWay, Converter={StaticResource CountToVisibility}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <!-- V-08 iter4: full-bleed divider flush to the bottom edge of the
+                 content slot; summary padded 20/12 like
+                 OfflineDownloadsView.swift:111-120. -->
+            <Rectangle Grid.Row="0" Height="1" Fill="{ThemeResource DividerBrush}"/>
+            <Grid Grid.Row="1" Padding="20,12,20,12" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="{x:Bind ViewModel.FooterSummary, Mode=OneWay}"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1"
+                           Text="{x:Bind ViewModel.TotalCompletedBytes, Mode=OneWay, Converter={StaticResource LongToByteSize}}"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           VerticalAlignment="Center"/>
+            </Grid>
+        </Grid>
+
+        <!--
+            W10.29-rf6: master/detail divider as a page-root overlay. Rows 3-6
+            start right under the toolbar and end right above the footer, so
+            the line has no gap under the header and no early stop above the
+            footer (the old in-grid divider was clipped by the InfoBar row and
+            the bulk-action row). x=300 matches the 300 DIP master column;
+            column 1 of the master/detail grid keeps its 1 DIP width.
+        -->
+        <Rectangle Grid.Row="3" Grid.RowSpan="4"
+                   Width="1"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Stretch"
+                   Margin="300,0,0,0"
+                   IsHitTestVisible="False"
+                   Fill="{ThemeResource DividerBrush}"
+                   Visibility="{x:Bind ViewModel.ShowCompactDivider, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"/>
+    </Grid>
+</Page>

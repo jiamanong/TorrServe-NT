@@ -1,0 +1,212 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to release (for example v1.0.0-beta.1)
+        required: true
+        type: string
+      prerelease:
+        description: Mark the GitHub Release as a pre-release
+        required: true
+        default: true
+        type: boolean
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, test and package Windows x64 release
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out exact tagged commit
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
+      - name: Resolve and validate release version
+        id: version
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { "${{ inputs.tag }}" } else { "$env:GITHUB_REF_NAME" }
+          if ($tag -notmatch '^v(?<ver>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$') {
+            throw "Release tag '$tag' is not a valid v<major>.<minor>.<patch>[-prerelease] tag."
+          }
+          $version = $Matches['ver']
+          git rev-parse -q --verify "refs/tags/$tag" | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            throw "Tag '$tag' does not exist in the checked-out repository."
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "Building TorrServe NT $version from tag $tag at commit $(git rev-parse HEAD)"
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.405
+
+      - name: Restore NuGet packages
+        run: dotnet restore windows/TorrServe.Windows.sln --verbosity minimal
+
+      - name: Build Release x64
+        run: >
+          dotnet build windows/TorrServe.Windows.sln
+          --configuration Release --no-restore --verbosity minimal
+          -p:Version=${{ steps.version.outputs.version }}
+
+      - name: Test Release
+        run: >
+          dotnet test windows/TorrServe.Windows.sln
+          --configuration Release --no-build --verbosity minimal
+          --logger "trx;LogFileName=release-tests.trx"
+          --results-directory "${{ runner.temp }}/test-results"
+
+      - name: Stage and validate package
+        id: package
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $packageName = "TorrServe-NT-$version-win-x64"
+          $source = "windows/TorrServe.Windows/bin/x64/Release/net10.0-windows10.0.22000.0"
+          if (-not (Test-Path -LiteralPath $source)) {
+            throw "Release build output not found at $source"
+          }
+          $stage = Join-Path $env:RUNNER_TEMP $packageName
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Path (Join-Path $source '*') -Destination $stage -Recurse -Force
+          Get-ChildItem -LiteralPath $stage -Recurse -File -Filter '*.pdb' | Remove-Item -Force
+          Copy-Item -LiteralPath 'README.md' -Destination $stage -Force
+          Copy-Item -LiteralPath 'LICENSE' -Destination $stage -Force
+          Copy-Item -LiteralPath 'THIRD-PARTY-NOTICES.md' -Destination $stage -Force
+
+          $required = @(
+            'TorrServe.Windows.exe',
+            'TorrServe.Windows.dll',
+            'TorrServe.Core.dll',
+            'TorrServe.Windows.pri',
+            'TorrServe.Windows.runtimeconfig.json',
+            'TorrServe.Windows.deps.json',
+            'App.xbf',
+            'MainWindow.xbf',
+            'Views\LibraryPage.xbf',
+            'Views\OfflinePage.xbf',
+            'Views\SearchPage.xbf',
+            'Views\SettingsPage.xbf',
+            'Assets\app-icon.ico',
+            'Assets\tray\tray-stopped.ico'
+          )
+          foreach ($item in $required) {
+            if (-not (Test-Path -LiteralPath (Join-Path $stage $item))) {
+              throw "Package validation failed: missing $item"
+            }
+          }
+          $forbidden = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object {
+            $_.Extension -in '.pdb', '.pfx', '.p12', '.key', '.db' -or $_.Name -match '^\.env'
+          })
+          if ($forbidden.Count -gt 0) {
+            throw "Package validation failed: forbidden files: $($forbidden.Name -join ', ')"
+          }
+          $productVersion = (Get-Item -LiteralPath (Join-Path $stage 'TorrServe.Windows.exe')).VersionInfo.ProductVersion
+          if ($productVersion -notlike "$version*") {
+            throw "Package validation failed: ProductVersion '$productVersion' does not match release version '$version'."
+          }
+          $files = @(Get-ChildItem -LiteralPath $stage -Recurse -File)
+          if ($files.Count -lt 80) {
+            throw "Package validation failed: only $($files.Count) files staged."
+          }
+          "package_name=$packageName" >> $env:GITHUB_OUTPUT
+          "stage=$stage" >> $env:GITHUB_OUTPUT
+          Write-Host "Staged $($files.Count) files in $stage (ProductVersion $productVersion)"
+
+      - name: Create ZIP and SHA-256 checksum
+        shell: pwsh
+        run: |
+          $packageName = "${{ steps.package.outputs.package_name }}"
+          $stage = "${{ steps.package.outputs.stage }}"
+          $dist = Join-Path $env:RUNNER_TEMP 'dist'
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          $zip = Join-Path $dist "$packageName.zip"
+          if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+          Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $checksumFile = "$zip.sha256"
+          [IO.File]::WriteAllText($checksumFile, "$hash  $packageName.zip`n", (New-Object System.Text.UTF8Encoding($false)))
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+          "checksum_file=$checksumFile" >> $env:GITHUB_OUTPUT
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+          Write-Host "Created $zip ($((Get-Item $zip).Length) bytes), SHA-256 $hash"
+
+      - name: Validate packaged archive and checksum
+        shell: pwsh
+        run: |
+          $zip = "${{ steps.package.outputs.zip }}"
+          $checksumFile = "${{ steps.package.outputs.checksum_file }}"
+          $packageName = "${{ steps.package.outputs.package_name }}"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            $entries = @($archive.Entries | Where-Object { $_.Name })
+            if ($entries.Count -lt 80) { throw "Archive validation failed: only $($entries.Count) file entries." }
+            if ($entries | Where-Object { $_.FullName -notlike "$packageName/*" }) {
+              throw "Archive validation failed: entries must be under $packageName/."
+            }
+            foreach ($required in @("$packageName/TorrServe.Windows.exe", "$packageName/App.xbf", "$packageName/Views/LibraryPage.xbf", "$packageName/Assets/app-icon.ico")) {
+              if (-not ($entries | Where-Object { $_.FullName -eq $required })) {
+                throw "Archive validation failed: missing $required"
+              }
+            }
+            if ($entries | Where-Object { $_.FullName -match '\.pdb$' }) {
+              throw "Archive validation failed: PDB present."
+            }
+          } finally {
+            $archive.Dispose()
+          }
+          $expected = (Get-Content -LiteralPath $checksumFile -Raw).Trim().Split(' ')[0].ToLowerInvariant()
+          $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Checksum validation failed: file=$actual checksum=$expected" }
+          Write-Host "Archive entries: $($entries.Count), checksum verified: $actual"
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-failure-logs
+          path: ${{ runner.temp }}/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ steps.version.outputs.tag }}"
+          $version = "${{ steps.version.outputs.version }}"
+          $zip = "${{ steps.package.outputs.zip }}"
+          $checksumFile = "${{ steps.package.outputs.checksum_file }}"
+          $isPrerelease = $version.Contains('-')
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            $isPrerelease = $isPrerelease -or ("${{ inputs.prerelease }}" -eq 'true')
+          }
+          $releaseArgs = @(
+            'release', 'create', $tag, $zip, $checksumFile,
+            '--title', "TorrServe NT $version",
+            '--generate-notes'
+          )
+          if ($isPrerelease) { $releaseArgs += '--prerelease' }
+          & gh @releaseArgs
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE" }
+          gh release view $tag --json url,isPrerelease,assets --jq '{url: .url, prerelease: .isPrerelease, assets: [.assets[].name]}'

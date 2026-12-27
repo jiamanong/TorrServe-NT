@@ -1,0 +1,1470 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="TorrServe.Windows.Views.SearchPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:TorrServe.Windows.Localization"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="using:TorrServe.Windows.Models"
+    xmlns:converters="using:TorrServe.Windows.Converters"
+    mc:Ignorable="d"
+    NavigationCacheMode="Required">
+
+    <!--
+        W08 H11: SearchPage moves to a master/detail layout matching
+        the macOS reference (Sources/Features/Search/SearchView.swift)
+        and reuses LibraryPage.xaml's proven patterns:
+          - VSM on the outer page Grid (H7-r2 rule, must be on the
+            FIRST CHILD OF THE ROOT for AdaptiveTriggers to register).
+          - ListView SelectionMode=Single + SelectedItem TwoWay to
+            ViewModel.SelectedResult (LibraryViewModel.SelectedTorrent
+            pattern at LibraryViewModel.cs:192-219).
+          - Computed projections on the VM (SelectedTitle,
+            SelectedTracker, SelectedSizeString, SelectedSeeders,
+            SelectedPeers, SelectedIsAdded, SelectedIsAdding,
+            SelectedCanAdd) avoid WMC1506 and runtime crashes on
+            nested-property x:Bind paths through record types.
+        NavigationCacheMode="Required" caches the page across
+        navigations so the singleton SearchViewModel stays alive
+        between Search and Library visits (matches H8 wiring).
+    -->
+    <Page.Resources>
+        <ResourceDictionary>
+        <!--
+            Search results card palette. Copied value-for-value from the
+            Library and Offline row cards (LibraryCard* / OfflineCard*):
+            idle transparent, hover accent@0.10, pressed accent@0.14,
+            selected accent@0.20, stroke = accent; High Contrast keeps the
+            system highlight pair. Mirrors macOS SearchResultViews.swift:45-50
+            (selected accent@0.22, radius 12) and brings the results list in
+            line with the Library/Offline selection grammar.
+        -->
+        <ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary x:Key="Light">
+                <SolidColorBrush x:Key="SearchResultCardHoverFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.10" />
+                <SolidColorBrush x:Key="SearchResultCardPressedFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.14" />
+                <SolidColorBrush x:Key="SearchResultCardSelectedFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.20" />
+                <SolidColorBrush x:Key="SearchResultCardStrokeBrush" Color="{ThemeResource SystemAccentColor}" />
+                <!-- SearchView.swift:59-128 appToolbarControlSurface: primary@0.065 fill, primary@0.06 stroke. -->
+                <SolidColorBrush x:Key="SearchToolbarSurfaceBrush" Color="#11000000" />
+                <SolidColorBrush x:Key="SearchToolbarStrokeBrush" Color="#0F000000" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="Dark">
+                <SolidColorBrush x:Key="SearchResultCardHoverFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.10" />
+                <SolidColorBrush x:Key="SearchResultCardPressedFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.14" />
+                <SolidColorBrush x:Key="SearchResultCardSelectedFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.20" />
+                <SolidColorBrush x:Key="SearchResultCardStrokeBrush" Color="{ThemeResource SystemAccentColor}" />
+                <SolidColorBrush x:Key="SearchToolbarSurfaceBrush" Color="#11FFFFFF" />
+                <SolidColorBrush x:Key="SearchToolbarStrokeBrush" Color="#0FFFFFFF" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="HighContrast">
+                <SolidColorBrush x:Key="SearchResultCardHoverFillBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                <SolidColorBrush x:Key="SearchResultCardPressedFillBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                <SolidColorBrush x:Key="SearchResultCardSelectedFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                <SolidColorBrush x:Key="SearchResultCardStrokeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                <SolidColorBrush x:Key="SearchToolbarSurfaceBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                <SolidColorBrush x:Key="SearchToolbarStrokeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            </ResourceDictionary>
+        </ResourceDictionary.ThemeDictionaries>
+        <converters:InverseBoolConverter x:Key="InverseBool" />
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+        <converters:CountToVisibilityConverter x:Key="CountToVisibility" />
+        <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+        <converters:StringToSafeBitmapImageConverter x:Key="StringToSafeBitmapImage" />
+        <converters:SearchAddStatusToVisibilityConverter x:Key="AddStatusToVisibility" />
+        <converters:SearchAddStatusToVisibilityConverter x:Key="AddingStatusToVisibility" />
+        <converters:SearchAddStatusToVisibilityConverter x:Key="AddedStatusToVisibility" />
+        <converters:SearchAddStatusToVisibilityConverter x:Key="FailedStatusToVisibility" />
+        <converters:NotNullToBoolConverter x:Key="NotNullToBool" />
+        <!-- W10.22 integration: bool -> Segoe Fluent glyph (sort arrow). -->
+        <converters:BoolToGlyphConverter x:Key="SortArrowGlyph" />
+        <!--
+            W10.22 review-fix #2: per-row stats recolour to match
+            macOS (SearchResultViews.swift:22-26). Non-zero seeders
+            paint green, non-zero peers paint blue, zero counts
+            stay secondary. See CountToBrushConverter.cs.
+        -->
+        <converters:CountToSeedColorConverter x:Key="CountToSeedColor" />
+        <converters:CountToPeersColorConverter x:Key="CountToPeersColor" />
+        <converters:BoolToHealthBrushConverter x:Key="BoolToHealthBrush" />
+        <!--
+            Search results row container: the same rounded card grammar as
+            LibraryListCardItemStyle / OfflineCompactItemStyle (StateBorder
+            fill + 1.5-DIP stroke, separate FocusRing, 12-DIP radius, 6-DIP
+            row gap like macOS SearchView.swift:150 LazyVStack(spacing: 6)).
+            The stock ListViewItem chrome (selection bar, checkmark, system
+            focus rectangle) is replaced; FocusStates are switched from
+            SearchPage.xaml.cs, same as LibraryPage / OfflinePage.
+            W10.29-rf9 pattern: the 20 DIP right inset lives on the item
+            margin, not on the ListView, so the overlay scrollbar draws in
+            the gutter at the pane edge instead of over the card stroke.
+        -->
+        <Style x:Key="SearchResultItemStyle" TargetType="ListViewItem">
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="Margin" Value="0,0,20,6" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="UseSystemFocusVisuals" Value="False" />
+            <Setter Property="FocusVisualPrimaryThickness" Value="0" />
+            <Setter Property="FocusVisualSecondaryThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Grid x:Name="RootGrid" Background="Transparent">
+                            <Border x:Name="StateBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="1.5"
+                                    CornerRadius="{TemplateBinding CornerRadius}" />
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
+                                              ContentTransitions="{TemplateBinding ContentTransitions}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              Margin="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch" />
+                            <Border x:Name="FocusRing"
+                                    BorderBrush="{ThemeResource SearchResultCardStrokeBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    IsHitTestVisible="False"
+                                    Visibility="Collapsed" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource SearchResultCardHoverFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource SearchResultCardStrokeBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource SearchResultCardPressedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource SearchResultCardStrokeBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Selected">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource SearchResultCardSelectedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource SearchResultCardStrokeBrush}" />
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ListViewItemForegroundSelected}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="PointerOverSelected">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource SearchResultCardSelectedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource SearchResultCardStrokeBrush}" />
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ListViewItemForegroundSelected}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="PressedSelected">
+                                        <VisualState.Setters>
+                                            <Setter Target="StateBorder.Background" Value="{ThemeResource SearchResultCardSelectedFillBrush}" />
+                                            <Setter Target="StateBorder.BorderBrush" Value="{ThemeResource SearchResultCardStrokeBrush}" />
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ListViewItemForegroundSelected}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled" />
+                                </VisualStateGroup>
+                                <VisualStateGroup x:Name="FocusStates">
+                                    <VisualState x:Name="Unfocused" />
+                                    <VisualState x:Name="PointerFocused" />
+                                    <VisualState x:Name="Focused">
+                                        <VisualState.Setters>
+                                            <Setter Target="FocusRing.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- SearchView.swift:59-128 + AppWindowSurface.swift:34-55 appToolbarControlSurface. -->
+        <Style x:Key="SearchToolbarButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="Background" Value="{ThemeResource SearchToolbarSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource SearchToolbarStrokeBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        </ResourceDictionary>
+    </Page.Resources>
+
+    <Grid Padding="14,8,14,8" RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!--
+            Adaptive states. Three states with MUTUALLY-EXCLUSIVE
+            MinWindowWidth ranges control the master-detail layout.
+            W12-search-layout: results and detail columns share the body
+            width equally (both star-sized) in Medium and Wide; Narrow
+            collapses the detail pane. (The previous fixed 540 / 360
+            detail widths came from the initial import and left results
+            much wider than detail on wide windows.)
+            VSM is declared on this outer page-level Grid (Microsoft
+            Learn "Responsive layouts with XAML" — must be on the
+            FIRST CHILD OF THE ROOT or the AdaptiveTriggers silently
+            fail to register).
+        -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="LayoutStates">
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <!-- V-03: keep the always-present detail column (placeholder + divider) out of the 0-width column. -->
+                        <Setter Target="DetailPaneRoot.Visibility" Value="Collapsed" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="MediumState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="641" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="DetailColumn.Width" Value="*" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="961" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="DetailColumn.Width" Value="*" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <!--
+            LIB-6-rf4: same SettingsPageHeader block as Library
+            (SettingsIntroCard.swift:44-75): 48 DIP, 15 pt semibold title,
+            11 pt secondary message on one tail-truncated line, 18 DIP
+            leading/trailing, hairline on the block's own bottom edge.
+            The negative horizontal margin cancels this grid's 14 DIP page
+            inset so the message sits at the shared 18 DIP and the rule
+            spans the pane, as in the original. RowSpan=2 keeps the row
+            numbering below untouched.
+        -->
+        <Border Grid.Row="0" Grid.RowSpan="2"
+                Height="48"
+                Margin="-14,0,-14,0"
+                Padding="18,0,18,0"
+                BorderThickness="0,0,0,1"
+                BorderBrush="{ThemeResource DividerBrush}">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock
+                    loc:Loc.Uid="SearchPage.Header.Title"
+                    Text="Search"
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    MaxLines="1"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    loc:Loc.Uid="SearchPage.Header.Subtitle"
+                    Text="Find torrents across providers."
+                    FontSize="11"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextTrimming="CharacterEllipsis"
+                    MaxLines="1" />
+            </StackPanel>
+        </Border>
+
+        <!--
+            Toolbar: query TextBox -> Find button -> provider ComboBox ->
+            settings slider button. Mirrors the macOS order at
+            SearchView.swift:59-128 so the user's eye does not have to
+            re-learn the row order between platforms.
+            W10.22 review-fix #2: the trailing slider button is restored
+            after rf1 dropped it. It opens a ContentDialog explaining
+            that source configuration lives in Settings (the full
+            SearchSourcesSettingsView sheet is v2.10.1 multi-source
+            fan-out infrastructure and is out of scope here). macOS
+            uses slider.horizontal.3 at SearchView.swift:119-126; the
+            Segoe Fluent equivalent is Slider E9E9 (E8CB is Switch, an
+            up/down arrow pair that reads as sort, not settings).
+            FindButton.Content is "Search" via x:Uid
+            (SearchPage.Toolbar.FindButton.Content = "Search") with a
+            literal Text="Search" fallback so the label is visible even
+            if MRT resolution regresses (same defence as the W10.13
+            "Files" header fallback).
+        -->
+        <Grid Grid.Row="2" loc:Loc.Uid="SearchPage.Toolbar" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid Grid.Column="0">
+                <TextBox x:Name="QueryInput"
+                         loc:Loc.Uid="SearchPage.Toolbar.QueryInput"
+                         AutomationProperties.AutomationId="SearchPage.Toolbar.QueryInput"
+                         Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         KeyDown="OnSearchKeyDown"
+                         Padding="30,5,8,6"
+                         MinHeight="32"
+                         Background="{ThemeResource SearchToolbarSurfaceBrush}"
+                         BorderBrush="{ThemeResource SearchToolbarStrokeBrush}"
+                         BorderThickness="1"
+                         CornerRadius="8"
+                         FontSize="13"
+                         SelectionHighlightColor="{ThemeResource SearchSelectionHighlightBrush}"
+                         SelectionHighlightColorWhenNotFocused="{ThemeResource SearchSelectionHighlightInactiveBrush}" />
+                <!-- V-03: leading magnifier matches macOS SearchView.swift:61-81; WinUI TextBox supplies the native clear (delete) button. -->
+                <FontIcon Glyph="&#xE721;"
+                          FontSize="14"
+                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                          HorizontalAlignment="Left"
+                          VerticalAlignment="Center"
+                          Margin="10,0,0,0"
+                          IsHitTestVisible="False" />
+            </Grid>
+            <Button Grid.Column="1"
+                    loc:Loc.Uid="SearchPage.Toolbar.FindButton"
+                    AutomationProperties.AutomationId="SearchPage.Toolbar.FindButton"
+                    Content="Search"
+                    Click="OnSearchClick"
+                    IsEnabled="{x:Bind ViewModel.CanSearch, Mode=OneWay}"
+                    Style="{StaticResource SearchToolbarButtonStyle}"
+                    MinWidth="84"
+                    MinHeight="32"
+                    Padding="12,4" />
+            <ComboBox Grid.Column="2" MinWidth="148"
+                      x:Name="SearchModeCombo"
+                      loc:Loc.Uid="SearchPage.Toolbar.ModeCombo"
+                      AutomationProperties.AutomationId="SearchPage.Toolbar.ModeCombo"
+                      ItemsSource="{x:Bind ViewModel.ModeTitles}"
+                      SelectedIndex="{x:Bind ViewModel.ModeIndex, Mode=TwoWay}"
+                      MinHeight="32"
+                      Background="{ThemeResource SearchToolbarSurfaceBrush}"
+                      BorderBrush="{ThemeResource SearchToolbarStrokeBrush}"
+                      BorderThickness="1"
+                      CornerRadius="8"
+                      FontSize="13"
+                      FontWeight="Medium"
+                      Padding="10,4,8,4" />
+            <!--
+                W12 search-sources slice: slider button opens the Search
+                Sources flyout (mode picker + provider toggles + Jackett
+                form). Mirrors macOS SearchView.swift:119-126 and
+                SearchSourcesSettingsView.swift. Flyout replaces the
+                W10.22 Settings navigation because unpackaged WinUI 3
+                ContentDialog with two buttons crashes (0x8000FFFF).
+            -->
+            <Button x:Name="SettingsButton"
+                    loc:Loc.Uid="SearchPage.Toolbar.SettingsButton" Grid.Column="3"
+                    AutomationProperties.AutomationId="SearchPage.Toolbar.SettingsButton"
+                    Click="OnSettingsClick"
+                    Style="{StaticResource SearchToolbarButtonStyle}"
+                    Padding="8,4"
+                    MinHeight="32"
+                    MinWidth="32"
+                    ToolTipService.ToolTip="Configure search sources">
+                <FontIcon Glyph="&#xE9E9;" FontSize="14"
+                          Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight">
+                        <StackPanel Width="420" Spacing="12" Padding="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE721;" FontSize="16"
+                                          Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                          VerticalAlignment="Center" />
+                                <TextBlock loc:Loc.Uid="SearchPage.SourcesDialog.Title"
+                                           Text="Search Sources"
+                                           Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Spacing="6">
+                                <TextBlock loc:Loc.Uid="SearchPage.SourcesDialog.Mode"
+                                           Text="Search mode"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ComboBox x:Name="SourcesModeCombo"
+                                          loc:Loc.Uid="SearchPage.SourcesDialog.ModeCombo"
+                                          AutomationProperties.AutomationId="SearchPage.SourcesDialog.ModeCombo"
+                                          HorizontalAlignment="Stretch"
+                                          ItemsSource="{x:Bind ViewModel.ModeTitles}"
+                                          SelectedIndex="{x:Bind ViewModel.ModeIndex, Mode=TwoWay}" />
+                                <TextBlock Text="{x:Bind ViewModel.ModeDetail, Mode=OneWay}"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ScrollViewer MaxHeight="390" VerticalScrollBarVisibility="Auto">
+                                <StackPanel Spacing="14" Padding="0,0,2,0">
+                                    <StackPanel Spacing="6"
+                                                Visibility="{x:Bind ViewModel.ShowsTorrentSearchSection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock loc:Loc.Uid="SearchPage.SourcesDialog.TorrentSearch.Title"
+                                                   Text="TorrentSearch"
+                                                   Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                BorderThickness="1" CornerRadius="6" Padding="12,2">
+                                            <ItemsControl ItemsSource="{x:Bind ViewModel.ProviderToggles}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="models:ProviderToggleRow">
+                                                        <Grid ColumnSpacing="12" Padding="0,8">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                                <TextBlock Text="{x:Bind Title, Mode=OneWay}"
+                                                                           Style="{ThemeResource BodyTextBlockStyle}" />
+                                                                <TextBlock Text="{x:Bind Detail, Mode=OneWay}"
+                                                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                           TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                            <ToggleSwitch Grid.Column="1"
+                                                                          IsOn="{x:Bind IsEnabled, Mode=TwoWay}"
+                                                                          OnContent=""
+                                                                          OffContent=""
+                                                                          MinWidth="0"
+                                                                          VerticalAlignment="Center"
+                                                                          AutomationProperties.Name="{x:Bind Title, Mode=OneWay}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Border>
+                                        <TextBlock loc:Loc.Uid="SearchPage.SourcesDialog.NoProvidersWarning"
+                                                   Text="Enable at least one TorrentSearch source."
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                                   Visibility="{x:Bind ViewModel.ShowsNoProviderWarning, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="6"
+                                                Visibility="{x:Bind ViewModel.ShowsJackettSection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock loc:Loc.Uid="SearchPage.SourcesDialog.Jackett.Title"
+                                                   Text="Jackett"
+                                                   Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                BorderThickness="1" CornerRadius="6" Padding="12">
+                                            <StackPanel Spacing="10">
+                                                <TextBlock loc:Loc.Uid="SearchPage.SourcesDialog.CombinedJackettHint"
+                                                           Text="Jackett is not connected yet. Built-in search is already available."
+                                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                           TextWrapping="Wrap"
+                                                           Visibility="{x:Bind ViewModel.ShowsCombinedJackettHint, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                                <TextBox x:Name="SourcesJackettUrlInput"
+                                                         loc:Loc.Uid="SettingsPage.Jackett.Address"
+                                                         PlaceholderText="Jackett address"
+                                                         Text="{x:Bind ViewModel.JackettServerUrlInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <PasswordBox x:Name="SourcesJackettKeyInput"
+                                                             loc:Loc.Uid="SettingsPage.Jackett.ApiKey"
+                                                             PlaceholderText="API key from Jackett"
+                                                             Password="{x:Bind ViewModel.JackettApiKeyInput, Mode=TwoWay}"
+                                                             IsEnabled="{x:Bind ViewModel.JackettNeedsApiKey, Mode=OneWay}" />
+                                                <Grid ColumnSpacing="12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                        <TextBlock loc:Loc.Uid="SettingsPage.Jackett.AllowUnauthenticated.Header"
+                                                                   Text="Allow unauthenticated access"
+                                                                   Style="{ThemeResource BodyTextBlockStyle}" />
+                                                        <TextBlock loc:Loc.Uid="SettingsPage.Jackett.AllowUnauthenticated.Description"
+                                                                   Text="Use when Jackett allows access without an API key; no API key is sent."
+                                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                   TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                    <ToggleSwitch Grid.Column="1"
+                                                                  IsOn="{x:Bind ViewModel.JackettAllowUnauthenticated, Mode=TwoWay}"
+                                                                  loc:Loc.Uid="SettingsPage.Jackett.AllowUnauthenticated.Toggle"
+                                                                  AutomationProperties.AutomationId="SearchPage.SourcesDialog.Jackett.AllowUnauthenticatedToggle"
+                                                                  OnContent="" OffContent="" MinWidth="0"
+                                                                  VerticalAlignment="Center" />
+                                                </Grid>
+                                                <Grid ColumnSpacing="12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                        <TextBlock loc:Loc.Uid="SettingsPage.Jackett.AllowHttp.Header"
+                                                                   Text="Allow HTTP"
+                                                                   Style="{ThemeResource BodyTextBlockStyle}" />
+                                                        <TextBlock loc:Loc.Uid="SettingsPage.Jackett.AllowHttp.Description"
+                                                                   Text="Accept plain http:// addresses as well as https://."
+                                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                   TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                    <ToggleSwitch Grid.Column="1"
+                                                                  IsOn="{x:Bind ViewModel.JackettAllowHttp, Mode=TwoWay}"
+                                                                  loc:Loc.Uid="SettingsPage.Jackett.AllowHttp.Toggle"
+                                                                  AutomationProperties.AutomationId="SearchPage.SourcesDialog.Jackett.AllowHttpToggle"
+                                                                  OnContent="" OffContent="" MinWidth="0"
+                                                                  VerticalAlignment="Center" />
+                                                </Grid>
+                                                <TextBlock loc:Loc.Uid="SettingsPage.Jackett.Hint"
+                                                           Text="The address and key are saved after a successful connection test."
+                                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                           TextWrapping="Wrap" />
+                                                <Grid ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Button Grid.Column="0"
+                                                            loc:Loc.Uid="SettingsPage.Jackett.OpenButton"
+                                                            Content="Open Jackett"
+                                                            Click="OnOpenJackettClick"
+                                                            IsEnabled="{x:Bind ViewModel.CanOpenJackett, Mode=OneWay}" />
+                                                    <ProgressRing Grid.Column="1"
+                                                                  IsActive="{x:Bind ViewModel.IsTestingJackett, Mode=OneWay}"
+                                                                  Width="14" Height="14"
+                                                                  VerticalAlignment="Center" />
+                                                    <Button Grid.Column="3"
+                                                            loc:Loc.Uid="SettingsPage.Jackett.SaveButton"
+                                                            Content="Save &amp; Test"
+                                                            Click="OnSaveJackettClick"
+                                                            IsEnabled="{x:Bind ViewModel.CanSaveJackett, Mode=OneWay}"
+                                                            Style="{ThemeResource AccentButtonStyle}" />
+                                                </Grid>
+                                                <StackPanel Orientation="Horizontal" Spacing="6"
+                                                            Visibility="{x:Bind ViewModel.ShowsJackettConnectionMessage, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                                    <FontIcon Glyph="&#xE73E;"
+                                                              FontSize="12"
+                                                              Foreground="{x:Bind ViewModel.JackettConnectionHealthy, Mode=OneWay, Converter={StaticResource BoolToHealthBrush}}"
+                                                              VerticalAlignment="Center" />
+                                                    <TextBlock Text="{x:Bind ViewModel.JackettConnectionMessage, Mode=OneWay}"
+                                                               Style="{ThemeResource CaptionTextBlockStyle}"
+                                                               Foreground="{x:Bind ViewModel.JackettConnectionHealthy, Mode=OneWay, Converter={StaticResource BoolToHealthBrush}}"
+                                                               TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <HyperlinkButton Grid.Column="0"
+                                                 loc:Loc.Uid="SearchPage.SourcesDialog.About"
+                                                 Content="About TorrentSearch"
+                                                 Click="OnAboutTorrentSearchClick" />
+                                <Button Grid.Column="1"
+                                        loc:Loc.Uid="SearchPage.SourcesDialog.DoneButton"
+                                        Content="Done"
+                                        Click="OnSourcesDoneClick"
+                                        Style="{ThemeResource AccentButtonStyle}"
+                                        MinWidth="88" />
+                            </Grid>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+
+        <!-- V-03: toolbar rule below the search bar (macOS SearchView.swift:45-46). -->
+        <Border Grid.Row="3"
+                Height="1"
+                Margin="-14,0,-14,0"
+                Background="{ThemeResource DividerBrush}" />
+
+        <!--
+            Body: master-detail with adaptive layout. Mirrors
+            LibraryPage.xaml:164-413. BodyGrid has two columns:
+            ListColumn (left, *) and DetailColumn (right, 0 by default,
+            VSM-controlled). The list / empty / loading / error / setup
+            overlays live in the LEFT column; the detail pane lives in
+            the RIGHT column, its header and body are gated on
+            HasSelection, and the NoSelection placeholder shows when
+            nothing is selected (V-03).
+        -->
+        <Grid Grid.Row="4" x:Name="BodyGrid" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="ListColumn" Width="*" />
+                <ColumnDefinition x:Name="DetailColumn" Width="0" />
+            </Grid.ColumnDefinitions>
+
+            <!--
+                Left column: status bar + ListView + overlay states.
+                The ListView binds SelectedItem TwoWay to
+                ViewModel.SelectedResult. SelectionMode=Single so the
+                detail pane shows one row at a time. IsItemClickEnabled
+                stays False (selection-driven, no command invocation).
+            -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!--
+                    H11 review-fix #1: search-error InfoBar. Distinct
+                    Severity=Error surface so a failed search does NOT
+                    masquerade as "Enter a search query" or "No
+                    releases found". IsOpen follows IsInErrorState (so
+                    the bar hides as soon as a new search starts and
+                    re-appears if the new attempt also fails);
+                    Visibility follows the same flag via the existing
+                    BoolToVisibility converter so the element collapses
+                    out of layout when there is nothing to show. IsClosable
+                    keeps the bar on screen even if the user closes it
+                    via the X — re-opens on the next failure because
+                    IsOpen is data-driven.
+                -->
+                <InfoBar Grid.Row="0"
+                         Severity="Error"
+                         IsOpen="{x:Bind ViewModel.IsInErrorState, Mode=OneWay}"
+                         Message="{x:Bind ViewModel.LastErrorMessage, Mode=OneWay}"
+                         IsClosable="True"
+                         Visibility="{x:Bind ViewModel.IsInErrorState, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+
+                <!--
+                    W10.22 integration: source-status bar. Visible only
+                    after a search has been issued (mirrors macOS
+                    SearchView.swift:94 `if model.hasSearched { sourceStatus }`).
+                    Renders the "Responded X of Y" caption with a mini
+                    ProgressRing while the provider is still in flight.
+                    The Windows implementation is single-source (the
+                    counter goes 0-of-1 -> 1-of-1 as the ComboBox provider
+                    responds); multi-source fan-out is a future iteration.
+                -->
+                <Grid Grid.Row="1" ColumnSpacing="8" Margin="0,0,20,4"
+                      Visibility="{x:Bind ViewModel.HasSourceStatus, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ProgressRing Grid.Column="0"
+                                  IsActive="{x:Bind ViewModel.IsSearching, Mode=OneWay}"
+                                  Width="12" Height="12"
+                                  VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1"
+                               loc:Loc.Uid="SearchPage.SourceStatus.Caption"
+                               Text="{x:Bind ViewModel.SourceStatusCaption, Mode=OneWay}"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2"
+                               loc:Loc.Uid="SearchPage.SourceStatus.Unavailable"
+                               Text="Unavailable"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource SystemFillColorAttentionBrush}"
+                               VerticalAlignment="Center"
+                               Visibility="{x:Bind ViewModel.SourceErrorsCount, Mode=OneWay, Converter={StaticResource CountToVisibility}, FallbackValue=Collapsed}" />
+                </Grid>
+
+                <!--
+                    Status bar: StatusText + ProgressRing. ProgressRing
+                    is always in the tree (IsActive toggles via
+                    IsSearching) so the active/inactive flip is just a
+                    property change, not an add/remove from the visual
+                    tree.
+                    V-03: only render while there are result rows, so the
+                    initial "Enter a search query." and post-search
+                    "No results." / error lines do not duplicate the
+                    centered overlays and error InfoBar. Post-action
+                    captions (Added / Removed / Watching / failures)
+                    stay visible because selection requires results.
+                -->
+                <Grid Grid.Row="2" ColumnSpacing="8" Margin="0,0,20,4"
+                      Visibility="{x:Bind ViewModel.Results.Count, Mode=OneWay, Converter={StaticResource CountToVisibility}, FallbackValue=Collapsed}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               loc:Loc.Uid="SearchPage.StatusBar.StatusText"
+                               Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               VerticalAlignment="Center" />
+                    <ProgressRing Grid.Column="1"
+                                  IsActive="{x:Bind ViewModel.IsSearching, Mode=OneWay}"
+                                  Width="14" Height="14" />
+                </Grid>
+
+                <!--
+                    W10.13: Results header. Bold "Results" + leading Find
+                    glyph mirrors macOS Snapzy 16-52-03_475. Sits on its
+                    own row (Row=2) so it cannot be confused with the
+                    status bar above or the ListView below.
+                    W10.22 integration: right cell now hosts a real sort
+                    DropDownButton (Seeders/Peers/Size + Asc/Desc) that
+                    drives ViewModel.SortField / SortAscending; the
+                    count badge sits at the right edge.
+                -->
+                <Grid Grid.Row="3" ColumnSpacing="8" Margin="0,0,20,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6"
+                                VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE8FD;" FontSize="14"
+                                  Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                        <TextBlock loc:Loc.Uid="SearchPage.ResultsHeader.Title"
+                                   Text="Results"
+                                   Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    </StackPanel>
+                    <!--
+                        W10.22 integration: real sort DropDownButton (was a
+                        placeholder in W10.20-rf1). Mirrors macOS
+                        SearchView.swift:278-316. Five MenuFlyoutItems +
+                        separator drive ViewModel.SortField /
+                        SortAscending.
+                    -->
+                    <DropDownButton Grid.Column="1"
+                                    loc:Loc.Uid="SearchPage.ResultsHeader.SortMenu"
+                                    AutomationProperties.AutomationId="SearchPage.ResultsHeader.SortMenu"
+                                    IsTabStop="False"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Padding="6,2"
+                                    MinHeight="28">
+                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <FontIcon Glyph="{x:Bind ViewModel.SortAscending, Mode=OneWay, Converter={StaticResource SortArrowGlyph}, FallbackValue=&#xE74B;}"
+                                      FontSize="12"
+                                      Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                            <!-- V-03: show the active sort field (macOS sortTitle(for:)) instead of static "Sort". -->
+                            <TextBlock Text="{x:Bind ViewModel.SortFieldLabel, Mode=OneWay, FallbackValue='Seeders'}"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                        </StackPanel>
+                        <DropDownButton.Flyout>
+                            <!--
+                                W10.22 review-fix #1: MenuFlyoutItem's
+                                ContentProperty is Items (not Text), so
+                                x:Uid alone resolves to the Icon slot and
+                                leaves the visible label empty. Set Text
+                                explicitly so the item renders the
+                                localised string (and the AutomationName
+                                still comes from the Uid resource).
+                            -->
+                            <MenuFlyout>
+                                <MenuFlyoutItem loc:Loc.Uid="SearchPage.ResultsHeader.SortBySeeds"
+                                                Text="Sort by seeders"
+                                                Click="OnSortBySeedsClick">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE74A;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem loc:Loc.Uid="SearchPage.ResultsHeader.SortByPeers"
+                                                Text="Sort by peers"
+                                                Click="OnSortByPeersClick">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE716;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem loc:Loc.Uid="SearchPage.ResultsHeader.SortBySize"
+                                                Text="Sort by size"
+                                                Click="OnSortBySizeClick">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE8B7;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutSeparator />
+                                <MenuFlyoutItem loc:Loc.Uid="SearchPage.ResultsHeader.SortAscending"
+                                                Text="Ascending"
+                                                Click="OnSortAscendingClick" />
+                                <MenuFlyoutItem loc:Loc.Uid="SearchPage.ResultsHeader.SortDescending"
+                                                Text="Descending"
+                                                Click="OnSortDescendingClick" />
+                            </MenuFlyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                    <TextBlock Grid.Column="2"
+                               Text="{x:Bind ViewModel.Results.Count, Mode=OneWay}"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               FontFamily="Consolas, Segoe UI Mono, Cascadia Mono"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               VerticalAlignment="Center"
+                               Margin="2,0,0,0"
+                               Visibility="{x:Bind ViewModel.Results.Count, Mode=OneWay, Converter={StaticResource CountToVisibility}, FallbackValue=Collapsed}" />
+                </Grid>
+
+                <!--
+                    ListView. W10.22 review-fix #2: per-row Add button
+                    removed. Mirrors macOS SearchResultViews.swift:4-80
+                    (no Add button in the row — the user selects a row
+                    and adds from the detail pane). Added rows show a
+                    green checkmark glyph on the right edge, matching
+                    macOS Swift `checkmark.circle.fill` at line 41. The
+                    per-row stats line is now a StackPanel of small
+                    TextBlocks so each value can carry its own coloured
+                    Foreground binding (Seeders green, Peers blue, zero
+                    counts grey) — matches macOS
+                    SearchResultViews.swift:22-26.
+                -->
+                <ListView Grid.Row="4"
+                          loc:Loc.Uid="SearchPage.ResultsList"
+                          ItemsSource="{x:Bind ViewModel.SortedResults, Mode=OneWay}"
+                          SelectionMode="Single"
+                          ItemContainerStyle="{StaticResource SearchResultItemStyle}"
+                          SelectedItem="{x:Bind ViewModel.SelectedResult, Mode=TwoWay}">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="models:SearchResultRow">
+                            <Grid Padding="0" ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="38" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <!--
+                                    W10.20: row poster. Mirrors macOS
+                                    SearchResultViews.swift:14-22 (38x50
+                                    rounded thumbnail or placeholder).
+                                    StringToSafeBitmapImage returns null
+                                    for blank/non-http input so an
+                                    unresolved poster keeps the placeholder
+                                    with no broken-image glyph.
+                                -->
+                                <Border Grid.Column="0"
+                                        Width="38" Height="50"
+                                        CornerRadius="6"
+                                        VerticalAlignment="Top"
+                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <SymbolIcon Symbol="Video"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <Image Source="{x:Bind PosterUrl, Converter={StaticResource StringToSafeBitmapImage}}"
+                                               Stretch="UniformToFill" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="{x:Bind Title, Mode=OneWay}"
+                                               Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                               MaxLines="2"
+                                               TextWrapping="Wrap" />
+                                    <!--
+                                        W10.22 review-fix #2: per-row
+                                        stats line rebuilt as an inline
+                                        StackPanel of small TextBlocks so
+                                        each piece (seeders, peers, size)
+                                        can carry its own coloured
+                                        Foreground binding. The previous
+                                        Run-based inline format didn't
+                                        accept x:Bind on Foreground (Run
+                                        inherits via TextElement, which
+                                        WinUI 3 does not refresh on
+                                        binding changes). The dot
+                                        separators are static TextBlocks
+                                        between the value TextBlocks.
+                                        V-03: order is seeders, peers, size
+                                        to match SearchResultViews.swift:22-28.
+                                    -->
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="{x:Bind Seeders, Mode=OneWay}"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{x:Bind Seeders, Mode=OneWay, Converter={StaticResource CountToSeedColor}}" />
+                                        <TextBlock loc:Loc.Uid="SearchPage.Row.SeedersUnit"
+                                                   Text="seeders"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Text="·"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Text="{x:Bind Peers, Mode=OneWay}"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{x:Bind Peers, Mode=OneWay, Converter={StaticResource CountToPeersColor}}" />
+                                        <TextBlock loc:Loc.Uid="SearchPage.Row.PeersUnit"
+                                                   Text="peers"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Text="·"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Text="{x:Bind SizeString, Mode=OneWay}"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                    <!--
+                                        W10.20: tracker caption. Mirrors
+                                        macOS SearchResultViews.swift:38
+                                        `caption` row. Collapses when the
+                                        row has no tracker so empty
+                                        captions do not push the
+                                        summary line.
+                                    -->
+                                    <TextBlock Text="{x:Bind Tracker, Mode=OneWay}"
+                                               Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                               MaxLines="1"
+                                               TextTrimming="CharacterEllipsis"
+                                               Visibility="{x:Bind HasTracker, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                                <!--
+                                    W10.22 review-fix #2: per-row added
+                                    checkmark replaces the per-row Add
+                                    button (which was removed in this
+                                    slice). Mirrors macOS
+                                    SearchResultViews.swift:40-43 — the
+                                    green checkmark only renders when the
+                                    row has been added in this session
+                                    (addedResultIDs.contains(result.id)),
+                                    so a torrent already in the library
+                                    reads as "done" without cluttering
+                                    non-added rows.
+                                -->
+                                <FontIcon Grid.Column="2"
+                                          loc:Loc.Uid="SearchPage.Row.AddedGlyph"
+                                          Glyph="&#xE73E;"
+                                          FontSize="16"
+                                          Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                                          VerticalAlignment="Center"
+                                          ToolTipService.ToolTip="Added to Library"
+                                          Visibility="{x:Bind IsAdded, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <!--
+                    EmptyQuery overlay: visible when the user has not
+                    typed a query AND has not searched yet. Driven by
+                    the VM's mutually-exclusive Shows* flags so the
+                    overlays never overlap.
+                -->
+                <!-- V-03: span all left-column rows so the overlay centres in the pane without pushing the Results header down. -->
+                <StackPanel Grid.Row="0" Grid.RowSpan="5"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="11"
+                            Visibility="{x:Bind ViewModel.ShowsEmptyQuery, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <FontIcon Glyph="&#xE721;"
+                              FontSize="34"
+                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                              HorizontalAlignment="Center" />
+                    <TextBlock loc:Loc.Uid="SearchPage.Empty.Title"
+                               Text="Find a movie or a TV show"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               HorizontalAlignment="Center" />
+                    <!--
+                        W10.13: body caption under the empty-query title.
+                        Mirrors macOS Snapzy 16-52-03_475 (caption explains
+                        the next step). Resource-backed so W11 can translate.
+                        Explicit Text= fallback so the caption shows on
+                        unpackaged Release when the .x:Uid resolution
+                        races the empty-state visibility flip.
+                    -->
+                    <TextBlock loc:Loc.Uid="SearchPage.Empty.Body"
+                               Text="Search open sources and add results to your library."
+                               FontSize="12"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               MaxWidth="300" />
+                </StackPanel>
+
+                <!--
+                    Loading overlay: visible while a search is in
+                    flight. ProgressRing inside the overlay so the
+                    column shape does not jump between states.
+                -->
+                <StackPanel Grid.Row="0" Grid.RowSpan="5"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="12"
+                            Visibility="{x:Bind ViewModel.ShowsLoading, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <ProgressRing IsActive="True" Width="20" Height="20" />
+                    <TextBlock loc:Loc.Uid="SearchPage.Loading.Title"
+                               Text="Searching…"
+                               FontSize="12"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <!--
+                    NoResults overlay: visible after a successful
+                    search that returned zero rows. Distinct from
+                    EmptyQuery (user has not searched) and from
+                    Loading (search in flight).
+                -->
+                <StackPanel Grid.Row="0" Grid.RowSpan="5"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="11"
+                            Visibility="{x:Bind ViewModel.ShowsNoResults, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <FontIcon Glyph="&#xE721;"
+                              FontSize="34"
+                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                              HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Bind ViewModel.NoResultsTitle, Mode=OneWay}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Bind ViewModel.NoResultsBody, Mode=OneWay}"
+                               FontSize="12"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               MaxWidth="300" />
+                </StackPanel>
+
+                <!--
+                    Setup overlay: visible when ShowsSetup is true.
+                    W08 H11 ships ShowsSetup=false (placeholder); W09
+                    wires the provider-registry-backed source so this
+                    overlay surfaces when no provider is configured.
+                -->
+                <StackPanel Grid.Row="0" Grid.RowSpan="5"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="8"
+                            Visibility="{x:Bind ViewModel.ShowsSetup, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <!-- W12-metadata-rf2: macOS setupContent shows slider.horizontal.3
+                         (SearchView.swift:371-375); Segoe Fluent equivalent is Slider E9E9. -->
+                    <FontIcon Glyph="&#xE9E9;"
+                              FontSize="32"
+                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                              HorizontalAlignment="Center" />
+                    <TextBlock loc:Loc.Uid="SearchPage.Setup.Title"
+                               Style="{ThemeResource SubtitleTextBlockStyle}"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Bind ViewModel.SetupBody, Mode=OneWay}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               MaxWidth="320" />
+                    <Button loc:Loc.Uid="SearchPage.Setup.ConfigureButton"
+                            Content="Configure Search…"
+                            Click="OnConfigureSourcesClick"
+                            Style="{ThemeResource AccentButtonStyle}"
+                            MinWidth="150"
+                            Margin="0,4,0,0" />
+                    <Button loc:Loc.Uid="SearchPage.Setup.UseTorrentSearchButton"
+                            Content="Use TorrentSearch"
+                            Click="OnUseTorrentSearchClick"
+                            Visibility="{x:Bind ViewModel.ShowsUseTorrentSearchFallback, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+            </Grid>
+
+            <!--
+                Right column: detail pane. Visibility is gated on
+                HasSelection AND on DetailColumn.Width (set by VSM);
+                binding Visibility to HasSelection alone lets the pane
+                flash during the column collapse-to-zero animation.
+                Visibility stays bound here; the Width collapse is the
+                visual proof that no content area is left when the
+                state is Narrow.
+
+                W10.13: dropped the SurfaceCardBrush background and the
+                CornerRadius so the detail pane reads as a flat column,
+                matching macOS Snapzy 16-52-03_475. The hairline divider
+                is provided by a dedicated 1-px Border to the LEFT of
+                this Grid (see Border below) — keeping the rule out of
+                the inner Grid means Padding can stay at 14 on all sides
+                without the divider being eaten by inner Spacing.
+            -->
+            <!--
+                W10.29-rf7: run the body divider from the toolbar rule to the window
+                bottom. BodyGrid sits 10 DIP below the rule (root RowSpacing) and
+                8 DIP above the edge (root Padding), so the negative margins close
+                both gaps.
+            -->
+            <Border Grid.Column="1"
+                    HorizontalAlignment="Left"
+                    Width="1"
+                    Margin="0,-10,0,-8"
+                    Background="{ThemeResource DividerBrush}" />
+            <Grid Grid.Column="1"
+                  x:Name="DetailPaneRoot"
+                  loc:Loc.Uid="SearchPage.DetailPane"
+                  Padding="14,0,0,0"
+                  RowSpacing="12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!--
+                    Header: poster + title + tracker line + year/size
+                    badges. W10.20 mirrors macOS
+                    SearchResultViews.swift:82-110 (poster 112x154 left of
+                    title, year + size capsules on the right, tracker
+                    label below). Collapsed poster stays 112x154 so the
+                    title and badges keep their anchor.
+                -->
+                <Grid Grid.Row="0" ColumnSpacing="12"
+                      Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="112" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <!-- SearchResultViews.swift:176-241: 112x154 poster, cornerRadius 14, film.stack glyph. -->
+                    <Border Grid.Column="0"
+                            Width="112" Height="154"
+                            CornerRadius="14"
+                            VerticalAlignment="Top"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                        <Grid>
+                            <FontIcon Glyph="&#xE8F1;"
+                                      FontSize="34"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Image Source="{x:Bind ViewModel.SelectedPosterUrl, Mode=OneWay, Converter={StaticResource StringToSafeBitmapImage}}"
+                                   Stretch="UniformToFill" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="{x:Bind ViewModel.SelectedTitle, Mode=OneWay, FallbackValue=''}"
+                                   Style="{ThemeResource SubtitleTextBlockStyle}"
+                                   MaxLines="3"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind ViewModel.SelectedTracker, Mode=OneWay, FallbackValue=''}"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Visibility="{x:Bind ViewModel.SelectedHasTracker, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,0,0">
+                            <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                    CornerRadius="10"
+                                    Padding="8,2"
+                                    Visibility="{x:Bind ViewModel.SelectedHasYear, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{x:Bind ViewModel.SelectedYear, Mode=OneWay, FallbackValue=''}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold" />
+                            </Border>
+                            <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                    CornerRadius="10"
+                                    Padding="8,2">
+                                <TextBlock Text="{x:Bind ViewModel.SelectedSizeString, Mode=OneWay, FallbackValue=''}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+
+                <!--
+                    Body: stats grid + Add-failed InfoBar + Description
+                    block + Add button (4-state: Idle / Adding / Added /
+                    Failed via SelectedAddStatus) + Open source button.
+                    Mirrors macOS SearchResultViews.swift:148-204.
+                -->
+                <Grid Grid.Row="1" RowSpacing="12"
+                      Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Spacing="6">
+                        <!-- V-03: tracker and size already show in the header badges/tracker line. -->
+                        <!--
+                            W10.20-rf1: seeders + peers capsule pair.
+                            macOS renders them as labelled stat capsules
+                            with a colored icon
+                            (SearchResultViews.swift:119-133 +
+                            statistic() at L248-268). The Windows
+                            equivalent mirrors that shape: a soft-fill
+                            Border hosting an icon + numeric value (bold
+                            monospaced) + label, in the same HStack the
+                            macOS reference uses. The icon tint flips
+                            from secondary to accent for any non-zero
+                            count so a torrent with 0 seeders reads as
+                            "unhealthy" without changing layout.
+                        -->
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                    CornerRadius="10"
+                                    Padding="10,7"
+                                    MinWidth="92">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <FontIcon Glyph="&#xE74A;"
+                                              FontSize="14"
+                                              Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
+                                    <StackPanel Spacing="0">
+                                        <TextBlock Text="{x:Bind ViewModel.SelectedSeeders, Mode=OneWay, FallbackValue=0}"
+                                                   FontSize="14"
+                                                   FontWeight="SemiBold" />
+                                        <TextBlock loc:Loc.Uid="SearchPage.DetailPane.Seeders.Label"
+                                                   Text="Seeders"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                    CornerRadius="10"
+                                    Padding="10,7"
+                                    MinWidth="92">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <FontIcon Glyph="&#xE716;"
+                                              FontSize="14"
+                                              Foreground="{ThemeResource SystemFillColorAttentionBrush}" />
+                                    <StackPanel Spacing="0">
+                                        <TextBlock Text="{x:Bind ViewModel.SelectedPeers, Mode=OneWay, FallbackValue=0}"
+                                                   FontSize="14"
+                                                   FontWeight="SemiBold" />
+                                        <TextBlock loc:Loc.Uid="SearchPage.DetailPane.Peers.Label"
+                                                   Text="Peers"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!--
+                            Server-offline InfoBar. Visible when the
+                            TorrServer endpoint is not reachable. Mirrors
+                            macOS SearchResultViews.swift:174-181.
+                        -->
+                        <InfoBar loc:Loc.Uid="SearchPage.DetailPane.ServerOffline"
+                                 Severity="Warning"
+                                 IsOpen="{x:Bind ViewModel.ServerIsRunning, Mode=OneWay, Converter={StaticResource InverseBool}}"
+                                 IsClosable="False" />
+                    </StackPanel>
+
+                    <!--
+                        Description block. Header label + multi-line
+                        body. Empty state when the selected result has
+                        no Summary field (mirrors macOS
+                        SearchResultViews.swift:148-172).
+                    -->
+                    <ScrollViewer Grid.Row="1"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="6">
+                            <!-- V-03: Divider between stats and description (SearchResultViews.swift:135). -->
+                            <Border Height="1"
+                                    Background="{ThemeResource DividerBrush}" />
+                            <TextBlock loc:Loc.Uid="SearchPage.DetailPane.Description.Label"
+                                       Text="Description"
+                                       Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.SelectedSummary, Mode=OneWay, FallbackValue=''}"
+                                       Style="{ThemeResource BodyTextBlockStyle}"
+                                       FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       TextWrapping="Wrap"
+                                       IsTextSelectionEnabled="True"
+                                       Visibility="{x:Bind ViewModel.SelectedHasSummary, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock loc:Loc.Uid="SearchPage.DetailPane.Description.Empty"
+                                       Text="No description available."
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Visibility="{x:Bind ViewModel.SelectedHasSummary, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!--
+                        Action row: Open source (bordered button, hidden
+                        when no DetailsUrl) on the left, Add button
+                        (4-state via SelectedAddStatus) consuming the
+                        flexible middle, Remove from Library (only visible
+                        when SelectedCanRemove is true) and the Watch
+                        (accent; Windows-only extra, see SearchViewModel)
+                        on the right. Mirrors the macOS detail-pane
+                        bottom row (Sources/Features/Search/Views/
+                        SearchResultViews.swift:162-202) where Open source
+                        is a bordered text button left of Add + Watch.
+                        W10.20-rf1: macOS does not have a Remove from
+                        Library in the Search pane; this is a
+                        user-requested UX improvement that reuses the
+                        existing ITorrServerClient.RemoveTorrentAsync
+                        path the LibraryPage OnRemoveClick already calls.
+                        Library-side cross-page sync stays the user's job:
+                        when the user removes a torrent from Search, the
+                        Library's own RefreshOfflineFileStatusCache +
+                        ApplyServerSnapshotAsync will pick up the change
+                        on the next Library refresh.
+                    -->
+                    <Grid Grid.Row="2" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0"
+                                loc:Loc.Uid="SearchPage.DetailPane.OpenSource"
+                                Click="OnOpenSourceClick"
+                                Tag="{x:Bind ViewModel.SelectedResult, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.SelectedHasDetails, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.SelectedHasDetails, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                                Background="Transparent"
+                                BorderBrush="{ThemeResource ControlElevationBorderBrush}"
+                                BorderThickness="1"
+                                MinHeight="32"
+                                Padding="10,4">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE774;" FontSize="12" />
+                                <TextBlock loc:Loc.Uid="SearchPage.DetailPane.OpenSourceLabel"
+                                           Text="Open source" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="1"
+                                loc:Loc.Uid="SearchPage.DetailPane.AddButton"
+                                Click="OnDetailAddClick"
+                                Tag="{x:Bind ViewModel.SelectedResult, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.SelectedCanAdd, Mode=OneWay}"
+                                HorizontalAlignment="Stretch">
+                            <Grid>
+                                <!-- Idle (default) -->
+                                <StackPanel Orientation="Horizontal" Spacing="6"
+                                            HorizontalAlignment="Center"
+                                            Visibility="{x:Bind ViewModel.SelectedAddStatus, Mode=OneWay, Converter={StaticResource AddStatusToVisibility}, ConverterParameter=Idle}">
+                                    <FontIcon Glyph="&#xE710;" FontSize="12" />
+                                    <TextBlock loc:Loc.Uid="SearchPage.DetailPane.AddButtonLabel"
+                                               Text="Add to Library" />
+                                </StackPanel>
+                                <!-- Adding -->
+                                <StackPanel Orientation="Horizontal" Spacing="6"
+                                            HorizontalAlignment="Center"
+                                            Visibility="{x:Bind ViewModel.SelectedAddStatus, Mode=OneWay, Converter={StaticResource AddingStatusToVisibility}, ConverterParameter=Adding}">
+                                    <ProgressRing IsActive="True" Width="12" Height="12" />
+                                    <TextBlock loc:Loc.Uid="SearchPage.DetailPane.AddingButton"
+                                               Text="Adding…" />
+                                </StackPanel>
+                                <!-- Added -->
+                                <StackPanel Orientation="Horizontal" Spacing="6"
+                                            HorizontalAlignment="Center"
+                                            Visibility="{x:Bind ViewModel.SelectedAddStatus, Mode=OneWay, Converter={StaticResource AddedStatusToVisibility}, ConverterParameter=Added}">
+                                    <FontIcon Glyph="&#xE73E;" FontSize="12" />
+                                    <TextBlock loc:Loc.Uid="SearchPage.DetailPane.AddedButton"
+                                               Text="Added" />
+                                </StackPanel>
+                                <!-- Failed -->
+                                <StackPanel Orientation="Horizontal" Spacing="6"
+                                            HorizontalAlignment="Center"
+                                            Visibility="{x:Bind ViewModel.SelectedAddStatus, Mode=OneWay, Converter={StaticResource FailedStatusToVisibility}, ConverterParameter=Failed}">
+                                    <FontIcon Glyph="&#xE783;" FontSize="12" />
+                                    <TextBlock loc:Loc.Uid="SearchPage.DetailPane.RetryAdd" Text="Retry add" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                        <!--
+                            W10.20-rf1: Remove from Library. Visible only
+                            when the selected row was added in this
+                            session AND we captured TorrServer's
+                            echoed hash. Critical-red tint matches the
+                            existing Library detail-pane Delete button
+                            (LibraryPage.xaml:1464-1466) so the user
+                            sees the same destructive affordance in
+                            both surfaces.
+                        -->
+                        <Button Grid.Column="2"
+                                loc:Loc.Uid="SearchPage.DetailPane.RemoveButton"
+                                Click="OnDetailRemoveClick"
+                                Tag="{x:Bind ViewModel.SelectedResult, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.SelectedCanRemove, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.SelectedCanRemove, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                                Background="Transparent"
+                                BorderBrush="{ThemeResource SystemFillColorCriticalBrush}"
+                                BorderThickness="1"
+                                MinHeight="32"
+                                Padding="10,4">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE74D;"
+                                          FontSize="12"
+                                          Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                                <TextBlock loc:Loc.Uid="SearchPage.DetailPane.RemoveButtonLabel"
+                                           Text="Remove from Library"
+                                           Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="3"
+                                loc:Loc.Uid="SearchPage.DetailPane.WatchButton"
+                                Click="OnDetailWatchClick"
+                                Tag="{x:Bind ViewModel.SelectedResult, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.SelectedCanWatch, Mode=OneWay}"
+                                Style="{ThemeResource AccentButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE768;" FontSize="12" />
+                                <TextBlock loc:Loc.Uid="SearchPage.DetailPane.WatchButtonLabel" Text="Watch" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <!--
+                        SP-13/N-1: Add-failed InfoBar. Open unless
+                        LastAddError is null; IsClosable so the user
+                        can dismiss it (OnAddFailedBarClosed clears
+                        LastAddError so a future add can re-trigger).
+                    -->
+                    <InfoBar Grid.Row="3"
+                             Margin="0,8,0,0"
+                             Severity="Error"
+                             IsOpen="{x:Bind ViewModel.LastAddError, Mode=OneWay, Converter={StaticResource NotNullToBool}}"
+                             Message="{x:Bind ViewModel.LastAddError, Mode=OneWay}"
+                             IsClosable="True"
+                             Closed="OnAddFailedBarClosed" />
+                </Grid>
+
+                <!--
+                    NoSelection overlay. V-03: the outer detail-pane Grid
+                    is no longer gated on HasSelection (that hid this
+                    placeholder entirely); header/body gate themselves and
+                    this overlay is visible only when nothing is selected.
+                -->
+                <StackPanel Grid.Row="0" Grid.RowSpan="2"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="10"
+                            Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}">
+                    <FontIcon Glyph="&#xE721;"
+                              FontSize="40"
+                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                              HorizontalAlignment="Center" />
+                    <TextBlock loc:Loc.Uid="SearchPage.DetailPane.NoSelection.Title"
+                               Text="Select a release"
+                               Style="{ThemeResource BodyStrongTextBlockStyle}"
+                               HorizontalAlignment="Center" />
+                    <TextBlock loc:Loc.Uid="SearchPage.DetailPane.NoSelection.Description"
+                               Text="Title, size, seeders, and Add will appear here."
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               MaxWidth="280" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>

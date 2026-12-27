@@ -1,0 +1,54 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        W10.28-rf5: single icon vocabulary for the Windows tray popover and
+        new UI work. Keys name the meaning (macOS SF Symbol role), never the
+        code point. Source priority: own asset -> Segoe Fluent Icons glyph ->
+        hand-drawn PathGeometry. Glyphs checked against SegoeIcons.ttf
+        (Segoe Fluent Icons 1.56) and rendered before choosing.
+        Do not mix filled and outline glyphs inside one visual group.
+    -->
+    <!-- Segoe Fluent Icons glyphs (FontIcon.Glyph / FontIcon.Glyph lookups) -->
+    <x:String x:Key="IconVersion">&#xE7B8;</x:String>          <!-- Package: macOS shippingbox -->
+    <x:String x:Key="IconUpdatesCurrent">&#xE895;</x:String>    <!-- Sync: macOS arrow.triangle.2.circlepath -->
+    <x:String x:Key="IconUpdatesAvailable">&#xE896;</x:String>  <!-- Download: macOS arrow.down.circle -->
+    <x:String x:Key="IconDownload">&#xE896;</x:String>          <!-- Download: macOS arrow.down.circle (footer) -->
+    <x:String x:Key="IconAddress">&#xE774;</x:String>           <!-- Globe: macOS network -->
+    <x:String x:Key="IconCopy">&#xE8C8;</x:String>              <!-- Copy: macOS doc.on.doc -->
+    <x:String x:Key="IconCopied">&#xE73E;</x:String>            <!-- CheckMark: macOS checkmark -->
+    <x:String x:Key="IconActiveTorrents">&#xE81E;</x:String>    <!-- MapLayers: macOS square.stack.3d.up -->
+    <x:String x:Key="IconCache">&#xE964;</x:String>             <!-- SmartcardVirtual (chip): macOS memorychip -->
+    <x:String x:Key="IconMaterial">&#xE8B2;</x:String>          <!-- Movies: macOS film.stack -->
+    <x:String x:Key="IconNoStream">&#xF2D9;</x:String>          <!-- CirclePause: macOS pause.circle -->
+    <x:String x:Key="IconPeers">&#xE716;</x:String>             <!-- People: macOS person.2 -->
+    <x:String x:Key="IconSpeed">&#xE9D2;</x:String>             <!-- AreaChart: macOS chart.xyaxis.line -->
+    <x:String x:Key="IconPlay">&#xE768;</x:String>              <!-- Play: macOS play.fill -->
+    <x:String x:Key="IconStop">&#xE71A;</x:String>              <!-- Stop: macOS stop.fill -->
+    <x:String x:Key="IconWeb">&#xE774;</x:String>               <!-- Globe: macOS safari -->
+    <x:String x:Key="IconWindow">&#xE78B;</x:String>            <!-- NewWindow: macOS macwindow -->
+    <x:String x:Key="IconRestart">&#xE72C;</x:String>           <!-- Refresh: macOS arrow.clockwise -->
+    <x:String x:Key="IconQr">&#xED14;</x:String>                <!-- QRCode: macOS qrcode -->
+    <x:String x:Key="IconChevronRight">&#xE76C;</x:String>      <!-- ChevronRight: macOS chevron.right -->
+    <x:String x:Key="IconChevronDown">&#xE70D;</x:String>       <!-- ChevronDown: macOS chevron.down -->
+    <x:String x:Key="IconChevronUp">&#xE70E;</x:String>         <!-- ChevronUp: macOS chevron.up -->
+    <x:String x:Key="IconSettings">&#xE713;</x:String>          <!-- Settings: macOS gearshape -->
+    <!-- W10.28-rf6: chip cloud reorder editor. Quick actions chip icon and
+         the drag-handle glyph rendered inside every chip. -->
+    <x:String x:Key="IconQuickActions">&#xE8A9;</x:String>        <!-- ViewAll: macOS rectangle.3.group -->
+    <x:String x:Key="IconDragHandle">&#xE700;</x:String>         <!-- GlobalNavButton: macOS line.3.horizontal -->
+    <!-- W09.12: General tab notification rows (macOS SettingsView.swift:894-909). -->
+    <x:String x:Key="IconNotificationBell">&#xEA8F;</x:String>             <!-- Ringer: macOS bell.fill -->
+    <x:String x:Key="IconNotificationSound">&#xE767;</x:String>            <!-- Volume: macOS speaker.wave.2.fill -->
+    <x:String x:Key="IconNotificationDownloadCompleted">&#xE896;</x:String><!-- Download: macOS arrow.down.circle.fill -->
+    <x:String x:Key="IconNotificationDownloadFailed">&#xE783;</x:String>   <!-- SyncError: macOS exclamationmark.arrow.circlepath -->
+    <x:String x:Key="IconNotificationServerStarted">&#xE768;</x:String>    <!-- Play: macOS play.circle.fill -->
+    <x:String x:Key="IconNotificationServerStopped">&#xE71A;</x:String>    <!-- Stop: macOS stop.circle.fill -->
+    <x:String x:Key="IconNotificationCriticalError">&#xE7BA;</x:String>    <!-- Warning: macOS exclamationmark.triangle.fill -->
+    <x:String x:Key="IconNotificationServerUpdated">&#xE895;</x:String>   <!-- Sync: macOS arrow.triangle.2.circlepath.circle.fill -->
+
+    <!-- Hand-drawn shapes (header bolt.circle bolt, seeds arrow.up.circle) are
+         inline Path.Data strings in SystemTrayWidget.xaml. PathGeometry entries
+         here crashed XAML load ("Failed to assign to property Path.Data");
+         this dictionary stays x:String only. -->
+</ResourceDictionary>

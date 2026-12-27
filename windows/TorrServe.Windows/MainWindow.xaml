@@ -1,0 +1,371 @@
+<Window
+    x:Class="TorrServe.Windows.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:TorrServe.Windows.Localization"
+    xmlns:controls="using:TorrServe.Windows.Controls"
+    Title="TorrServe NT">
+    <!--
+        Window.Title is the literal fallback; the resource key
+        MainWindow.Title in Strings/en-US/Resources.resw is also
+        registered but not bound via x:Uid on the Window because
+        WinUI 3 / MRT binding Window.Title through x:Uid at parse
+        time crashes with 0xC000027B (Window.Title is a runtime
+        property, not XAML markup; resource-driven title support
+        is a W09 follow-up via ApplicationView.Title or AppWindow
+        APIs). The literal stays as the W08 fallback.
+
+        Window acrylic slice: the main window uses DesktopAcrylicBackdrop
+        (set in code-behind, before Activate) with translucent sidebar and
+        content layers; a solid SurfaceWindowBrush layer replaces the backdrop
+        in solid mode, High Contrast and unsupported environments. The old
+        W10.7 note that Mica was removed with the opaque palette is superseded;
+        page roots stay transparent and the NavigationView pane/content keys in
+        App.xaml carry the WindowSidebarLayerBrush / WindowContentLayerBrush
+        tokens.
+
+        W10.13 r5 (review-fix #5): sidebar layout. Empirically
+        confirmed on a running window (WinAppSDK 2.7 runtime,
+        artifacts/screenshots/w10.13-r5-after-library.png from the
+        FooterMenuItems attempt): NavigationView renders PaneFooter
+        ABOVE FooterMenuItems, so neither MenuItems-last-item nor
+        FooterMenuItems can place Settings between the flex gap and
+        the TorrServer card. The deterministic structural fix keeps
+        ONLY the primary nav (Library / Search / Offline) in
+        MenuItems (the framework's flexible region) and hosts the
+        entire bottom stack inside a single PaneFooter Grid:
+            Row 0: TSB-2 update notice (hidden unless an update is offered)
+            Row 1: Settings (custom NavigationViewItem, manual
+                   selection sync in code-behind)
+            Row 2: horizontal divider (1 DIP, DividerBrush,
+                   full pane width)
+            Row 3: TorrServer status card
+        Resulting visible order:
+            Library -> Search -> Offline -> (flex gap) -> MatriX update
+            notice -> Settings -> divider -> TorrServer card
+        which matches macOS AppSidebarView.swift:30-74
+        (primary sections ScrollView -> SidebarUpdateNotice ->
+        expandedSettingsButton -> Divider() -> ServerStatusSidebarView)
+        and no longer depends
+        on any undocumented MenuItems / FooterMenuItems / PaneFooter
+        painting order.
+    -->
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="32" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <!--
+            Window acrylic slice: 32 DIP custom row replaces the system
+            caption (same height as the old caption / WinUI TitleBarCompactHeight),
+            so the shell below keeps its screen position. DesktopAcrylicBackdrop
+            and the caption button colors are configured in code-behind.
+            W10.29-rf5: the row paints an accent-tinted translucent layer over
+            the acrylic, like the Windows taskbar; ApplyTitleBarAccent refreshes
+            the live Windows accent into TitleBarDragRegion.Background.
+            W12-titlebar-frost: the accent wash is lighter so the row reads as
+            frosted glass (acrylic + accent wash, no gradient) over the
+            DesktopAcrylicBackdrop instead of a flat blue band.
+        -->
+        <!-- Solid theme base behind the translucent layers and title row in solid mode / fallbacks. -->
+        <Grid x:Name="SolidBackgroundLayer"
+              Grid.RowSpan="2"
+              Background="{ThemeResource SurfaceWindowBrush}"
+              Visibility="Collapsed"
+              IsHitTestVisible="False" />
+        <Grid x:Name="TitleBarDragRegion"
+              Grid.Row="0"
+              Background="{ThemeResource TitleBarAccentBrush}">
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Margin="12,0,0,0"
+                        Spacing="8"
+                        IsHitTestVisible="False">
+                <Image Source="Assets/app-icon-48.png" Width="16" Height="16" />
+                <!-- Brand text uses the system text token on purpose; caption glyphs
+                     use the TitleBar* tokens. -->
+                <TextBlock Text="TorrServe NT"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+        <!-- 1 DIP DividerBrush rule under the title row, matching the pane/content divider. -->
+        <Rectangle Grid.Row="0"
+                   Height="1"
+                   VerticalAlignment="Bottom"
+                   HorizontalAlignment="Stretch"
+                   IsHitTestVisible="False"
+                   Fill="{ThemeResource DividerBrush}" />
+        <Grid x:Name="ShellGrid" Grid.Row="1">
+            <!--
+                W10.18 review-fix #1: the pane/content rule owns its own
+                1-DIP column instead of a margin-offset overlay. OnTogglePaneClick
+                keeps the left column at 214 (expanded) or 47 (collapsed)
+                so column + rule = the 215 / 48 DIP pane/rail width and the
+                rule stays on the boundary at both states. No PaneOpened /
+                PaneClosed handlers are involved.
+            -->
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="PaneDividerLeftColumn" Width="214" />
+                <ColumnDefinition x:Name="PaneDividerColumn" Width="1" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+        <!--
+            W10.23-rf2: suppress the auto-generated accelerator tooltip for
+            the three window-level shortcuts registered on AppNavigation
+            (Ctrl+1 / Ctrl+2 / Ctrl+,). The property is inherited down the
+            tree, so ContentFrame restores Auto to keep page-level
+            accelerator hints and every regular tooltip unchanged.
+        -->
+        <NavigationView
+            x:Name="AppNavigation"
+            Grid.ColumnSpan="3"
+        IsBackButtonVisible="Collapsed"
+        IsSettingsVisible="False"
+        PaneDisplayMode="Left"
+        OpenPaneLength="215"
+        IsPaneToggleButtonVisible="False"
+        KeyboardAcceleratorPlacementMode="Hidden"
+        BorderThickness="0"
+        SelectionChanged="OnNavigationSelectionChanged">
+        <!--
+            W10.13: every sidebar nav row gets a minimum height so the
+            row rhythm matches the macOS reference
+            (Sources/App/Navigation/AppSidebarView.swift). WinUI 3 has no
+            NavigationView.MenuItemRowHeight DP, so the override goes
+            through ItemContainerStyle. The custom Settings row in
+            PaneFooter sets MinHeight inline because
+            MenuItemContainerStyle only applies to MenuItems /
+            FooterMenuItems collection entries.
+
+            W10.15: label typography. The macOS reference renders the
+            primary sidebar labels at 16 pt Medium
+            (AppSidebarView.swift:171, .system(size: 16, weight: .medium)),
+            measured on Snapzy_2026-11-25_16-51-04_897.png (2x capture,
+            cap-height 11.5 pt). WinUI's default 14 px Regular left the
+            labels visibly smaller and thinner. FontSize / FontWeight
+            here reach the item's ContentPresenter through the template
+            binding.
+
+            W10.16: row height from the same reference. The macOS
+            primary rows are 48 pt tall (AppSidebarView.swift:173,
+            minHeight: 48). MinHeight 40 -> 48 matches that.
+
+            W10.17: icon geometry and pane width. The macOS icon is a
+            19 pt SF Symbol in a 24 pt frame (AppSidebarView.swift:164-
+            165); SymbolIcon exposes no FontSize, so the four icons are
+            FontIcon elements with the glyph of the Symbol they replace
+            (Library E8F1 = film.stack, Find E721 = magnifyingglass,
+            Download E896 = arrow.down.circle, Setting E713 =
+            gearshape) at FontSize 19. Pane width 264 -> 215 DIP,
+            measured on Snapzy_2026-11-25_16-51-04_897.png; the
+            TorrServer status card is fluid-width, so it shrinks with
+            the pane.
+        -->
+        <!--
+            V-01 review-fix #8 (rf8): MenuItemContainerStyle now
+            BasedOn={StaticResource SidebarNavItemStyle} from App.xaml.
+            MUX's NavigationView.ApplyCustomMenuItemContainerStyling
+            copies this Style onto every realized MenuItem
+            NavigationViewItem's Style DP. The five W10.13/W10.18
+            setters (MinHeight, FontSize, FontWeight, CornerRadius,
+            Padding) all moved into SidebarNavItemStyle so the
+            template and the container agree on geometry. The
+            macOS-aligned CornerRadius=8 / Padding=8,8 reasoning
+            is documented in App.xaml next to the Style.
+        -->
+        <NavigationView.MenuItemContainerStyle>
+            <Style TargetType="NavigationViewItem" BasedOn="{StaticResource SidebarNavItemStyle}" />
+        </NavigationView.MenuItemContainerStyle>
+        <NavigationView.MenuItems>
+            <!--
+                Each NavigationViewItem declares BOTH Content (the visible
+                label) and Icon. Content is set as a literal English string
+                as a fallback so the sidebar stays readable even if MRT fails
+                to resolve the .resw key (a regression class documented at
+                MainWindow.xaml.cs and elsewhere in this file). The x:Uid
+                bindings still drive the W09 / W11 localization pass
+                (Resources.resw wins when present, the literal only shows
+                when MRT cannot resolve). Tag stays literal because it is a
+                routing identifier, not a user-visible string.
+            -->
+            <NavigationViewItem loc:Loc.Uid="NavigationViewItem.Library" Tag="Library" Content="Library">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE8F1;" FontSize="19" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <!-- Search and Offline are W08 follow-ups and now have real
+                 pages behind the Tag route; the MainWindow code-behind
+                 switch routes all three. -->
+            <NavigationViewItem loc:Loc.Uid="NavigationViewItem.Search" x:Name="SearchNavItem" Tag="Search" Content="Search">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE721;" FontSize="19" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem loc:Loc.Uid="NavigationViewItem.Offline" x:Name="OfflineNavItem" Tag="Offline" Content="Offline">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE896;" FontSize="19" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+        </NavigationView.MenuItems>
+        <NavigationView.PaneHeader>
+            <!--
+                W10.1: tighten the gap between the window chrome and the first
+                nav item so the brand sits close to the items below.
+                macOS reference: Sources/App/Navigation/AppSidebarView.swift:31-38
+                uses padding(.top, 18) and padding(.bottom, 16).
+
+                W10.29-rf4 (2026-12-22 UAT): the brand is aligned to the pane
+                toggle button and the Library row instead of the macOS 18-DIP
+                horizontal inset. Measured on the expanded pane (template
+                PaneContentGrid margin -1,3 under the 32-DIP title row):
+                - left: the glyph ink starts at x = 9, the left edge of the
+                  Library selection pill (ListItem x=1 + 8-DIP pill inset from
+                  SidebarNavItemStyle). The TextBlock is stretched from the
+                  Grid edge, so horizontal padding left = 9 puts the ink at 9.
+                - vertical: PaneToggleButton occupies y = 41..77 (36x36,
+                  Margin 0,8,4,0 below the title row), centre y = 59. The
+                  header Grid starts at y = 36; with 8-DIP top padding the
+                  27-DIP SubtitleTextBlockStyle line sits at y = 44..71 and
+                  its ink at y = 52..65, centre 58.5 = the toggle glyph centre
+                  (ink sits 1 DIP below the line centre).
+                - total height 8 + 27 + 22 = 57 DIP, same as the old
+                  18 + 27 + 12, so Library/Search/Offline still start at y = 93.
+                The Grid paints no background; the pane tint comes from
+                NavigationViewExpandedPaneBackground. No element in this
+                template paints white behind the brand; the white L-shaped area
+                in the 2026-12-22 user screenshot was not reproducible on a
+                fresh launch of the previous EXE (startup burst, toggle, hover,
+                maximize/restore, resize); see reports/brand-title-2026-12-22.md.
+
+                shortcut: the padding constants are anchored to the WinUI 2.6.5
+                NavigationView pane geometry and the 36-DIP toggle button;
+                re-measure if the template, toggle size, or 48-DIP item row changes.
+            -->
+            <Grid Padding="9,8,16,22">
+                <TextBlock loc:Loc.Uid="NavigationView.BrandTitle" Text="TorrServe NT"
+                           Style="{ThemeResource SubtitleTextBlockStyle}"
+                           FontWeight="SemiBold" />
+            </Grid>
+        </NavigationView.PaneHeader>
+        <NavigationView.Content>
+            <Frame x:Name="ContentFrame"
+                   KeyboardAcceleratorPlacementMode="Auto" />
+        </NavigationView.Content>
+        <NavigationView.PaneFooter>
+            <Grid x:Name="PaneFooterGrid">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <controls:SidebarUpdateNotice x:Name="UpdateNotice" Grid.Row="0" />
+                <!--
+                    W10.13 r5: Settings row inside PaneFooter. It is NOT
+                    part of MenuItems / FooterMenuItems, so selection is
+                    synchronised manually: OnNavigationSelectionChanged
+                    clears SettingsNavItem.IsSelected when a primary nav
+                    item is picked; OnSettingsNavItemClick sets
+                    IsSelected, clears AppNavigation.SelectedItem, and
+                    navigates the ContentFrame to SettingsPage. The
+                    NavigationViewItem chrome (blue rounded fill, white
+                    glyph) comes from the same W10.8 theme-key overrides
+                    (NavigationViewItemBackgroundSelected /
+                    ForegroundSelected in App.xaml) so the selected
+                    state matches Library / Search / Offline exactly.
+                -->
+                <!--
+                    V-01 review-fix #8 (rf8): Settings row now uses the
+                    same SidebarNavItemStyle template as MenuItems via an
+                    explicit Style=. The five W10.13/W10.18 inline props
+                    (MinHeight, CornerRadius, Padding, FontSize, FontWeight)
+                    moved into SidebarNavItemStyle; PaneFooter items do not
+                    pass through MUX's ApplyCustomMenuItemContainerStyling,
+                    so the BasedOn wrapper used by MenuItemContainerStyle
+                    does not apply here and the Style= assignment is
+                    required for visual parity.
+                -->
+                <!--
+                    Visual polish (sidebar Settings spacing): AppSidebarView.swift:63-67
+                    pads the Settings button 10 DIP above the Divider, after the
+                    12-DIP horizontal inset of the row; the Windows pill inset is
+                    8 DIP (SidebarNavItemStyle Background Margin 8,0), so a matching
+                    8-DIP bottom margin keeps the pill inset from the sidebar edges
+                    and from the divider and stops the row touching the rule.
+                -->
+                <NavigationViewItem Grid.Row="1"
+                                    x:Name="SettingsNavItem"
+                                    loc:Loc.Uid="NavigationViewItem.Settings"
+                                    Tag="Settings"
+                                    Content="Settings"
+                                    Style="{StaticResource SidebarNavItemStyle}"
+                                    Margin="0,0,0,8"
+                                    IsTabStop="True"
+                                    AutomationProperties.Name="Settings"
+                                    Tapped="OnSettingsNavItemTapped"
+                                    KeyDown="OnSettingsNavItemKeyDown">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE713;" FontSize="19" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <!--
+                    W10.13 r5: explicit horizontal divider between
+                    Settings and the TorrServer status card. 1-DIP
+                    DividerBrush hairline spanning the full pane width
+                    width, matching macOS AppSidebarView.swift:67
+                    Divider(). The TorrServerStatusView's own top
+                    border was removed so only this single rule paints.
+                -->
+                <Border Grid.Row="2"
+                        Height="1"
+                        HorizontalAlignment="Stretch"
+                        Background="{ThemeResource DividerBrush}" />
+                <controls:TorrServerStatusView Grid.Row="3" />
+            </Grid>
+        </NavigationView.PaneFooter>
+    </NavigationView>
+    <!--
+        W10.18 review-fix #1: 1-DIP pane/content divider, owned by the
+        middle Grid column. Decorative only: never takes pointer input.
+    -->
+    <Rectangle Grid.Column="1"
+               Width="1"
+               HorizontalAlignment="Stretch"
+               VerticalAlignment="Stretch"
+               IsHitTestVisible="False"
+               Fill="{ThemeResource DividerBrush}" />
+    <!--
+        W10.18 review-fix #1: sidebar toggle. Lives in the pane-width
+        column and is right-aligned, so it tracks the pane between the
+        expanded (215) and collapsed (48) states without changing its
+        own markup. Mirrors the macOS toolbar .toggleSidebar item.
+
+        W10.18 review-fix #2: drop the SurfaceFieldBrush background. The
+        user-reported #F0F0F0 halo at the pane edge next to the divider
+        was the button's filled background bleeding into the rail; a
+        transparent button + borderless chrome matches the macOS
+        toolbar .toggleSidebar appearance (a flat icon over the sidebar
+        surface, no chip behind it).
+    -->
+    <Button Grid.Column="0"
+            x:Name="PaneToggleButton"
+            loc:Loc.Uid="MainWindow.PaneToggle"
+            AutomationProperties.Name="Toggle sidebar"
+            Click="OnTogglePaneClick"
+            Width="36"
+            Height="36"
+            Margin="0,8,4,0"
+            Padding="0"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            CornerRadius="18"
+            Background="Transparent"
+            BorderThickness="0">
+        <FontIcon Glyph="&#xE99C;" FontSize="17" />
+    </Button>
+        </Grid>
+    </Grid>
+</Window>

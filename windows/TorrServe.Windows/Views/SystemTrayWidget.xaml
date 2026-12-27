@@ -1,0 +1,688 @@
+<UserControl
+    x:Class="TorrServe.Windows.Views.SystemTrayWidget"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:TorrServe.Windows.Localization"
+    Width="380"
+    MinWidth="380"
+    MaxWidth="380">
+    <!--
+        W10.28-rf1: tray popover, parity port of the macOS MenuBarPopoverView
+        (Sources/Features/MenuBar/Views/MenuBarPopoverView.swift): 380 wide,
+        header, ten orderable sections separated by hairlines, footer. Section
+        visibility and order come from Settings -> Menu Bar; data is read from
+        the shared TorrServerStatusViewModel / SettingsViewModel / ITorrServerClient.
+        W10.28-rf5: full visual/structural parity pass (icon vocabulary in
+        Styles/Icons.xaml, Mac spacing 14/15, caption 12, capsule bars, localized
+        strings in Strings/*/Resources.resw under the Tray.* keys).
+    -->
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="SpeedGreenBrush" Color="#FF28CD41" />
+        <LinearGradientBrush x:Key="SpeedFillBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#1A28CD41" Offset="0" />
+            <GradientStop Color="#0428CD41" Offset="1" />
+        </LinearGradientBrush>
+        <!-- W10.28-rf5: macOS PopoverActionButton is .bordered controlSize(.regular):
+             22 pt tall, 6 pt radius, gray fill, no border. -->
+        <Style x:Key="PopoverActionButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="PopoverRowButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <!-- macOS copy button hit area 22x20; footer buttons stay plain. -->
+        <Style x:Key="PopoverSmallButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="3,1" />
+            <Setter Property="MinWidth" Value="22" />
+            <Setter Property="MinHeight" Value="20" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid x:Name="RootGrid" Background="Transparent" SizeChanged="OnRootGridSizeChanged">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Canvas x:Name="ArrowTopCanvas"
+                Grid.Row="0"
+                Height="8"
+                Visibility="Collapsed">
+            <Polygon x:Name="ArrowTopPolygon"
+                     Points="0,8 8,0 16,8"
+                     Fill="{ThemeResource TrayPopoverSurfaceBrush}" />
+        </Canvas>
+
+        <Grid Grid.Row="1">
+            <Border Background="{ThemeResource TrayPopoverSurfaceBrush}"
+                    CornerRadius="12" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Header (Swift MenuBarPopoverView.swift:94-126) -->
+                <Grid Grid.Row="0" Padding="16,16,16,16" ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- macOS bolt.circle 30 pt regular secondary: no Segoe Fluent
+                         equivalent. Data is inline, not a PathGeometry StaticResource:
+                         PathGeometry from the merged dictionary failed to load at runtime
+                         ("Failed to assign to property Path.Data"). -->
+                    <Grid Width="30" Height="30" VerticalAlignment="Center">
+                        <Ellipse Stroke="{ThemeResource TextFillColorSecondaryBrush}" StrokeThickness="1.1" />
+                        <Path Data="M17.6,6.3 L9.6,16.1 L14.3,16.1 L12.4,23.7 L20.4,13.9 L15.7,13.9 Z"
+                              Fill="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                        <TextBlock Text="TorrServer"
+                                   FontSize="15"
+                                   FontWeight="SemiBold" />
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Ellipse x:Name="StatusDot"
+                                     Width="6"
+                                     Height="6"
+                                     VerticalAlignment="Center" />
+                            <TextBlock x:Name="StatusText"
+                                       FontSize="11"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="HeaderSpeedText"
+                               Grid.Column="2"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+
+                <Rectangle Grid.Row="1"
+                           Height="1"
+                           Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <ScrollViewer Grid.Row="2"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <Border Padding="16,0,16,0">
+                        <StackPanel x:Name="SectionsHost" Spacing="0">
+                            <!-- Sections are reordered into SectionsHost in code-behind. -->
+                            <StackPanel x:Name="ServerVersionSection" Spacing="7" Padding="0,14">
+                                <Grid x:Name="VersionRow" ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="{StaticResource IconVersion}"
+                                                  FontSize="12"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  VerticalAlignment="Center" />
+                                        <TextBlock Text="MatriX" FontSize="12" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="InstalledVersionText"
+                                               Grid.Column="1"
+                                               FontSize="12"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                                <Button x:Name="UpdateStatusButton"
+                                        Click="OnUpdatesClick"
+                                        Style="{StaticResource PopoverRowButtonStyle}">
+                                    <Grid ColumnSpacing="6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon x:Name="UpdateStatusIcon"
+                                                  Glyph="{StaticResource IconUpdatesCurrent}"
+                                                  FontSize="12"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  VerticalAlignment="Center" />
+                                        <TextBlock x:Name="UpdateStatusText"
+                                                   Grid.Column="1"
+                                                   FontSize="12"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center" />
+                                        <FontIcon x:Name="UpdateStatusChevron"
+                                                  Grid.Column="2"
+                                                  Glyph="{StaticResource IconChevronRight}"
+                                                  FontSize="10"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                            </StackPanel>
+
+                            <StackPanel x:Name="ServerAddressSection" Padding="0,14">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="{StaticResource IconAddress}"
+                                              FontSize="12"
+                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                              VerticalAlignment="Center" />
+                                    <TextBlock x:Name="AddressText"
+                                               Grid.Column="1"
+                                               FontSize="11.5"
+                                               FontFamily="Consolas"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center" />
+                                    <Button x:Name="CopyAddressButton"
+                                            Grid.Column="2"
+                                            Click="OnCopyAddressClick"
+                                            Style="{StaticResource PopoverSmallButtonStyle}">
+                                        <FontIcon x:Name="CopyAddressIcon"
+                                                  Glyph="{StaticResource IconCopy}"
+                                                  FontSize="12" />
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel x:Name="RecentMaterialSection" Spacing="10" Padding="0,14" MinHeight="140">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="{StaticResource IconMaterial}"
+                                                  FontSize="12.5"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  VerticalAlignment="Center" />
+                                        <TextBlock x:Name="MaterialHeaderText"
+                                                   FontSize="12.5"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <ProgressRing x:Name="MaterialLoadingRing"
+                                                  Grid.Column="1"
+                                                  Width="14"
+                                                  Height="14"
+                                                  IsActive="False"
+                                                  Visibility="Collapsed" />
+                                </Grid>
+                                <StackPanel x:Name="MaterialActivePanel" Spacing="10">
+                                    <!-- Middle truncation is applied in code (macOS .truncationMode(.middle)); -->
+                                    <!-- CharacterEllipsis here would fight the measured head…tail result. -->
+                                    <TextBlock x:Name="MaterialTitleText"
+                                               FontSize="13.5"
+                                               FontWeight="Medium"
+                                               MaxLines="1"
+                                               SizeChanged="OnMaterialTitleSizeChanged" />
+                                    <TextBlock x:Name="MaterialSizeText"
+                                               FontSize="12"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <StackPanel x:Name="BufferPanel" Spacing="5">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock loc:Loc.Uid="Tray.Buffer"
+                                                       Text="Buffer"
+                                                       FontSize="12"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock x:Name="BufferPercentText"
+                                                       Grid.Column="1"
+                                                       FontSize="12"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </Grid>
+                                        <!-- macOS ProgressView regular: 6 pt capsule, thin gray track, green fill. -->
+                                        <Grid x:Name="BufferTrack" Height="6" SizeChanged="OnBufferTrackSizeChanged">
+                                            <Border CornerRadius="3"
+                                                    Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                                            <Border x:Name="BufferProgressFill"
+                                                    CornerRadius="3"
+                                                    HorizontalAlignment="Left"
+                                                    Background="{StaticResource SpeedGreenBrush}" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <!-- macOS statisticBadge: caption + label icon pair, both outline. -->
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <Grid Width="10" Height="10" VerticalAlignment="Center">
+                                                <Ellipse Stroke="{ThemeResource TextFillColorSecondaryBrush}"
+                                                         StrokeThickness="1" />
+                                                <Path Data="M5,8.1 L5,3.4 M3.1,5.4 L5,3.4 L6.9,5.4"
+                                                      Stroke="{ThemeResource TextFillColorSecondaryBrush}"
+                                                      StrokeThickness="1"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      StrokeLineJoin="Round" />
+                                            </Grid>
+                                            <TextBlock x:Name="SeedsText"
+                                                       FontSize="12"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <FontIcon Glyph="{StaticResource IconPeers}"
+                                                      FontSize="12"
+                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                      VerticalAlignment="Center" />
+                                            <TextBlock x:Name="PeersText"
+                                                       FontSize="12"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel x:Name="NoMaterialPanel"
+                                            Orientation="Horizontal"
+                                            Spacing="8"
+                                            Margin="0,5,0,0">
+                                    <FontIcon Glyph="{StaticResource IconNoStream}"
+                                              FontSize="12"
+                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                              VerticalAlignment="Center" />
+                                    <TextBlock loc:Loc.Uid="Tray.Material.NoStream"
+                                               Text="No active stream"
+                                               FontSize="12.5"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel x:Name="ActiveTorrentsSection" Padding="0,14">
+                                <Button Click="OnActiveTorrentsClick"
+                                        Style="{StaticResource PopoverRowButtonStyle}">
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="{StaticResource IconActiveTorrents}"
+                                                  FontSize="12"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1"
+                                                   loc:Loc.Uid="Tray.ActiveTorrents"
+                                                   Text="Active torrents"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                                            <TextBlock x:Name="ActiveTorrentsText"
+                                                       FontSize="12"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                       VerticalAlignment="Center" />
+                                            <FontIcon Glyph="{StaticResource IconChevronRight}"
+                                                      FontSize="10"
+                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                      VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </StackPanel>
+
+                            <StackPanel x:Name="CacheSection" Spacing="8" Padding="0,14">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="{StaticResource IconCache}"
+                                                  FontSize="12"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  VerticalAlignment="Center" />
+                                        <TextBlock loc:Loc.Uid="Tray.Cache"
+                                                   Text="Cache"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="CacheValueText"
+                                               Grid.Column="2"
+                                               FontSize="12"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                                <Grid x:Name="CacheTrack" Height="6" Visibility="Collapsed" SizeChanged="OnCacheTrackSizeChanged">
+                                    <Border CornerRadius="3"
+                                            Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                                    <Border x:Name="CacheProgressFill"
+                                            CornerRadius="3"
+                                            HorizontalAlignment="Left"
+                                            Background="{ThemeResource AccentFillColorDefaultBrush}" />
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel x:Name="SpeedSection" Spacing="8" Padding="0,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="{StaticResource IconSpeed}"
+                                                  FontSize="12.5"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  VerticalAlignment="Center" />
+                                        <TextBlock loc:Loc.Uid="Tray.SpeedHeader"
+                                                   Text="Speed over 60 seconds"
+                                                   FontSize="12.5"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="SpeedSectionText"
+                                               Grid.Column="1"
+                                               FontSize="12"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                                <Canvas x:Name="SpeedCanvas"
+                                        Height="58"
+                                        HorizontalAlignment="Stretch"
+                                        SizeChanged="OnSpeedCanvasSizeChanged">
+                                    <Line x:Name="SpeedGridLine1"
+                                          Stroke="{ThemeResource TextFillColorSecondaryBrush}"
+                                          StrokeThickness="0.5"
+                                          Opacity="0.12" />
+                                    <Line x:Name="SpeedGridLine2"
+                                          Stroke="{ThemeResource TextFillColorSecondaryBrush}"
+                                          StrokeThickness="0.5"
+                                          Opacity="0.12" />
+                                    <Polygon x:Name="SpeedAreaPolygon"
+                                             Fill="{StaticResource SpeedFillBrush}" />
+                                    <Polyline x:Name="SpeedPolyline"
+                                              Stroke="{StaticResource SpeedGreenBrush}"
+                                              StrokeThickness="2"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round" />
+                                </Canvas>
+                            </StackPanel>
+
+                            <StackPanel x:Name="QuickActionsSection" Padding="0,15">
+                                <!-- W10.28-rf5: explicit button state brushes for the bordered
+                                     pill action row (same values as Styles/Settings.xaml;
+                                     that dictionary is page-scoped and not merged here). -->
+                                <StackPanel.Resources>
+                                    <ResourceDictionary>
+                                        <ResourceDictionary.ThemeDictionaries>
+                                            <ResourceDictionary x:Key="Light">
+                                                <SolidColorBrush x:Key="ButtonBackground" Color="#ECECEC" />
+                                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E3E3E3" />
+                                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D7D7D7" />
+                                                <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#ECECEC" />
+                                                <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+                                                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                                                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                                                <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+                                                <SolidColorBrush x:Key="ButtonForeground" Color="#1B1B1F" />
+                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#1B1B1F" />
+                                                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#1B1B1F" />
+                                                <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#8A8A8E" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="Dark">
+                                                <SolidColorBrush x:Key="ButtonBackground" Color="#3A3A3E" />
+                                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#454549" />
+                                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#4E4E52" />
+                                                <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#3A3A3E" />
+                                                <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+                                                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                                                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                                                <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+                                                <SolidColorBrush x:Key="ButtonForeground" Color="#F2F2F2" />
+                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#F2F2F2" />
+                                                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#F2F2F2" />
+                                                <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#8A8A8E" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="HighContrast">
+                                                <SolidColorBrush x:Key="ButtonBackground" Color="{ThemeResource SystemColorWindowColor}" />
+                                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SystemColorWindowColor}" />
+                                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="{ThemeResource SystemColorWindowColor}" />
+                                                <SolidColorBrush x:Key="ButtonBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                                                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{ThemeResource SystemColorWindowTextColor}" />
+                                                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="{ThemeResource SystemColorGrayTextColor}" />
+                                                <SolidColorBrush x:Key="ButtonForeground" Color="{ThemeResource SystemColorWindowTextColor}" />
+                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{ThemeResource SystemColorWindowTextColor}" />
+                                                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="{ThemeResource SystemColorGrayTextColor}" />
+                                            </ResourceDictionary>
+                                        </ResourceDictionary.ThemeDictionaries>
+                                    </ResourceDictionary>
+                                </StackPanel.Resources>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="StartStopButton"
+                                            Grid.Column="0"
+                                            Click="OnStartStopClick"
+                                            Style="{StaticResource PopoverActionButtonStyle}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon x:Name="StartStopIcon"
+                                                      Glyph="{StaticResource IconPlay}"
+                                                      FontSize="12" />
+                                            <TextBlock x:Name="StartStopText" FontSize="12" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="WebUIButton"
+                                            Grid.Column="1"
+                                            Click="OnOpenWebClick"
+                                            Style="{StaticResource PopoverActionButtonStyle}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="{StaticResource IconWeb}" FontSize="12" />
+                                            <TextBlock loc:Loc.Uid="Tray.WebUI" Text="Web UI" FontSize="12" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="WindowButton"
+                                            Grid.Column="2"
+                                            Click="OnOpenWindowClick"
+                                            Style="{StaticResource PopoverActionButtonStyle}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="{StaticResource IconWindow}" FontSize="12" />
+                                            <TextBlock loc:Loc.Uid="Tray.Window" Text="Window" FontSize="12" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel x:Name="RestartSection" Padding="0,14">
+                                <Button x:Name="RestartButton"
+                                        Click="OnRestartClick"
+                                        Style="{StaticResource PopoverRowButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="{StaticResource IconRestart}"
+                                                  FontSize="12"
+                                                  VerticalAlignment="Center" />
+                                        <TextBlock loc:Loc.Uid="Tray.Restart"
+                                                   Text="Restart server"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+
+                            <StackPanel x:Name="QrCodeSection" Spacing="10" Padding="0,14">
+                                <Button Click="OnQrToggleClick"
+                                        Style="{StaticResource PopoverRowButtonStyle}">
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="{StaticResource IconQr}"
+                                                  FontSize="12"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  VerticalAlignment="Center" />
+                                        <TextBlock x:Name="QrToggleText"
+                                                   Grid.Column="1"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center" />
+                                        <FontIcon x:Name="QrToggleChevron"
+                                                  Grid.Column="2"
+                                                  Glyph="{StaticResource IconChevronDown}"
+                                                  FontSize="10"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                                <StackPanel x:Name="QrExpandPanel" Spacing="10" Visibility="Collapsed">
+                                    <Rectangle Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                    <StackPanel Spacing="8">
+                                        <Border Background="White"
+                                                CornerRadius="15"
+                                                Padding="8"
+                                                HorizontalAlignment="Center">
+                                            <Image x:Name="QrImage"
+                                                   Width="154"
+                                                   Height="154"
+                                                   Stretch="Uniform" />
+                                        </Border>
+                                        <TextBlock loc:Loc.Uid="Tray.LocalWebUI"
+                                                   Text="Web UI on local network"
+                                                   FontSize="12"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   HorizontalAlignment="Center" />
+                                        <TextBlock x:Name="QrAddressText"
+                                                   FontSize="11.5"
+                                                   FontFamily="Consolas"
+                                                   HorizontalAlignment="Center"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel x:Name="SettingsSection" Padding="0,14">
+                                <Button Click="OnSettingsClick"
+                                        Style="{StaticResource PopoverRowButtonStyle}">
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="{StaticResource IconSettings}"
+                                                  FontSize="12"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1"
+                                                   loc:Loc.Uid="Tray.Settings"
+                                                   Text="Settings"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center" />
+                                        <FontIcon Grid.Column="2"
+                                                  Glyph="{StaticResource IconChevronRight}"
+                                                  FontSize="10"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </ScrollViewer>
+
+                <Rectangle x:Name="SectionsFooterDivider"
+                           Grid.Row="3"
+                           Height="1"
+                           Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <Grid Grid.Row="4" Padding="16,12,16,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- W10.28-rf5: macOS footer has a download entry on the left
+                         ("Download ARM" there); Windows downloads the x64 binary.
+                         W10.28-rf7: status line below the button mirrors the
+                         macOS popover download result. -->
+                    <StackPanel Grid.Column="0"
+                                HorizontalAlignment="Left"
+                                Spacing="2">
+                        <Button x:Name="DownloadButton"
+                                Click="OnDownloadClick"
+                                Style="{StaticResource PopoverSmallButtonStyle}"
+                                HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <FontIcon Glyph="{StaticResource IconDownload}"
+                                          FontSize="12"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                          VerticalAlignment="Center" />
+                                <TextBlock loc:Loc.Uid="Tray.Download"
+                                           Text="Download x64"
+                                           FontSize="12"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock x:Name="DownloadStatusText"
+                                   FontSize="11"
+                                   MaxWidth="248"
+                                   TextWrapping="NoWrap"
+                                   TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Visibility="Collapsed" />
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Click="OnQuitClick"
+                            Style="{StaticResource PopoverSmallButtonStyle}">
+                        <TextBlock loc:Loc.Uid="Tray.Quit"
+                                   Text="Quit"
+                                   FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </Button>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <Canvas x:Name="ArrowBottomCanvas"
+                Grid.Row="2"
+                Height="8"
+                Visibility="Collapsed">
+            <Polygon x:Name="ArrowBottomPolygon"
+                     Points="0,0 8,8 16,0"
+                     Fill="{ThemeResource TrayPopoverSurfaceBrush}" />
+        </Canvas>
+
+        <!-- W10.28-rf3: overlay rim Path traces the body + arrow silhouette with
+             no stroke across the arrow base. The HWND region mirrors the same
+             outline; SystemTrayWidgetWindow.cs builds it in physical pixels. -->
+        <Canvas Grid.RowSpan="3"
+                IsHitTestVisible="False"
+                AutomationProperties.AccessibilityView="Raw">
+            <Path x:Name="PopoverRimPath"
+                  Stroke="{ThemeResource DividerStrokeColorDefaultBrush}"
+                  StrokeThickness="1"
+                  StrokeLineJoin="Miter"
+                  StrokeMiterLimit="4" />
+        </Canvas>
+    </Grid>
+</UserControl>

@@ -1,0 +1,233 @@
+<p align="center">
+  <img src="windows/TorrServe.Windows/Assets/app-icon-48.png" width="96" height="96" alt="TorrServe NT">
+</p>
+
+<h1 align="center">TorrServe NT</h1>
+
+<p align="center">
+  <strong>A native Windows 11 client for TorrServer, based on the TorrServe-Silicon project.</strong><br>
+  Your media library, torrent search, offline downloads, and playback launching in one app.
+</p>
+
+<p align="center">
+  <a href="https://github.com/jiamanong/TorrServe-NT/releases">Releases</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/jiamanong/TorrServe-NT/issues">Issues</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows_11-x64-0078D4?style=flat-square" alt="Windows 11 x64">
+  <img src="https://img.shields.io/badge/status-Beta_1-orange?style=flat-square" alt="Beta 1">
+  <img src="https://img.shields.io/badge/.NET-10-512BD4?style=flat-square" alt=".NET 10">
+  <img src="https://img.shields.io/badge/WinUI_3-Windows_App_SDK_2.6.5-0078D4?style=flat-square" alt="WinUI 3">
+</p>
+
+---
+
+TorrServe NT is an independent Windows 11 desktop client for [YouROK/TorrServer](https://github.com/YouROK/TorrServer), written in C# and WinUI 3. It follows the behavior and workflows of [TorrServe-Silicon](https://github.com/HolyMayhem/TorrServe-Silicon) on macOS.
+
+Add a magnet link or a `.torrent` file, let the app identify the movie or series and load metadata, then play it through TorrServer or download it for offline viewing. Manage the TorrServer process, your library, search sources, metadata providers, and playback preferences without switching constantly to a terminal or the TorrServer Web UI.
+
+## Project status: Beta 1
+
+This is the first public Beta 1 of the Windows port.
+
+- The core flows are implemented and were verified on Windows 11 x64: TorrServer lifecycle (start/stop/update), Library, Search, metadata, playback launching, offline downloads, and legacy history compatibility.
+- Some areas will keep changing before 1.0. Review [Known issues](#known-issues) before installing.
+- The app is unsigned at this stage. Windows SmartScreen may warn on first launch; verify the downloaded file against the published SHA-256 checksum.
+- The TorrServer binary is **not bundled** with the app. It is a separate GPL-3.0 project and must be downloaded or selected by the user. See [Requirements](#requirements) and [First launch and quick start](#first-launch-and-quick-start).
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/library-offline-download.png" width="820" alt="TorrServe NT Library with a completed offline download">
+</p>
+
+<p align="center"><em>Library view with a selected torrent and completed offline download.</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/library-sample-torrent.png" width="820" alt="TorrServe NT Library with a ready sample torrent">
+</p>
+
+<p align="center"><em>Library view with a ready torrent and the detail pane open.</em></p>
+
+## Features
+
+| | What you can do |
+| --- | --- |
+| **TorrServer lifecycle** | Start and stop a local TorrServer executable from the sidebar or tray, watch its status, and let the app stop a server it owns when you quit. An externally started TorrServer is detected but not owned by the app. |
+| **TorrServer updates** | Check for and install newer TorrServer MatriX releases from `YouROK/TorrServer`; the working version is kept as a rollback. Optional automatic update checks. |
+| **Visual media library** | Add magnet links and `.torrent` files, browse with list, posters, or cards, search/filter, inspect files, edit metadata, and remove torrents or cached data. |
+| **Smart metadata** | Identify movies, series, and anime; load titles, descriptions, posters, genres, years, and ratings through TMDB, OMDb, Kinopoisk, and AniList. API keys are stored locally with Windows DPAPI. |
+| **Torrent search** | Search public sources through the built-in TorrentSearch integration (Knaben, TorrentsCSV, Rutor, Nyaa, YTS) or connect an optional Jackett server. Results can be added to the library. |
+| **Offline downloads** | Download files for offline viewing from the Library, track progress, keep completed downloads and history under Offline, and watch them from the app. |
+| **Your preferred player** | Choose Windows' system handler, a detected player such as MPC-BE, or any `.exe`. MPC-BE is the preferred Windows player when installed. |
+| **Three interface languages** | Use the app in English, Russian, or Chinese (system language is followed by default). |
+| **System tray** | Optional notification-area icon with status and quick actions. |
+| **No telemetry** | The app does not include telemetry or analytics. |
+
+mpv is not part of the Beta 1 scope.
+
+## Requirements
+
+- **OS:** Windows 11 x64, build 22000 or later (`net10.0-windows10.0.22000.0`). Verified on Windows 11 x64.
+- **Architecture:** x64 only.
+- **Runtime:** the release ZIP is framework-dependent and requires the **.NET 10 runtime** (`Microsoft.NETCore.App 10.0.x`).
+- **Windows App Runtime:** **Windows App Runtime 2.6.5 (x64)** from the Windows App SDK, matching the `Microsoft.WindowsAppSDK` version used by the app.
+- **TorrServer:** a Windows x64 TorrServer executable (a MatriX build from [YouROK/TorrServer Releases](https://github.com/YouROK/TorrServer/releases)). TorrServer is not bundled and is licensed separately under GPL-3.0.
+- **Network:** an internet connection is needed for TorrServer downloads and updates, metadata lookups, built-in torrent search, and optional Jackett.
+
+## Installation
+
+Beta 1 is distributed as a framework-dependent Windows x64 ZIP from [Releases](https://github.com/jiamanong/TorrServe-NT/releases).
+
+1. Install the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0) if it is missing.
+2. Install the [Windows App Runtime 2.6.5 (x64)](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) if it is missing.
+3. Download `TorrServe-NT-<version>-win-x64.zip` and its `.sha256` checksum file from the latest release.
+4. Verify the ZIP checksum, then extract the archive to any folder.
+5. Run `TorrServe.Windows.exe`.
+
+### Scoop
+
+When the Scoop bucket is published, install from it with:
+
+```powershell
+scoop bucket add jiamanong https://github.com/jiamanong/scoop-bucket
+scoop install torrserve-nt
+```
+
+The Scoop package installs the app files only. Install the .NET 10 runtime and Windows App Runtime 2.6.5 (x64) separately; they are not installed automatically by the manifest. The `jiamanong/scoop-bucket` repository must exist before these commands work.
+
+## Upgrade
+
+- **ZIP:** stop the app, replace the extracted folder with the new release folder, and start the app again.
+- **Scoop:** run `scoop update torrserve-nt`.
+- **In-app application updates:** Beta 1 does not include in-app application self-update. Application updates come through GitHub Releases or Scoop. TorrServer binary updates are handled inside the app under Settings → Updates.
+
+Settings, offline history, and downloads are stored in `%LOCALAPPDATA%` and stay in place during an upgrade. No automatic data migration is performed.
+
+## Uninstall
+
+- **ZIP:** close the app and delete the extracted folder.
+- **Scoop:** run `scoop uninstall torrserve-nt`.
+
+Neither method deletes your TorrServe data or downloads. They remain in:
+
+- `%LOCALAPPDATA%\TorrServe\`
+- `%LOCALAPPDATA%\TorrServe Silicon\TorrServer\`
+
+Delete those folders manually only if you want to remove settings, the TorrServer database, offline history, and downloaded files. The app and its Scoop manifest do not include destructive uninstall scripts.
+
+## First launch and quick start
+
+1. Start `TorrServe.Windows.exe`. The app opens on the Library page. If no TorrServer executable is selected yet, the sidebar shows that a binary is needed.
+2. Open **Settings → Server**.
+3. Under **TorrServer executable**, select a Windows x64 TorrServer `.exe` (a MatriX build). You can download one from [YouROK/TorrServer Releases](https://github.com/YouROK/TorrServer/releases). The app rejects files that are not MatriX builds.
+4. Optional: under **Settings → Updates**, check for a newer TorrServer release and install it. The app keeps the working version for rollback.
+5. Click the **Start TorrServer** button in the sidebar (or use the tray). When TorrServer reports `Running`, click **Refresh library** or add a torrent.
+6. To add content, use **+** in the Library toolbar:
+   - paste a magnet link, or
+   - choose a `.torrent` file, or
+   - drag and drop `.torrent` files onto the Library.
+7. Optional configuration:
+   - **Settings → Playback:** choose System default, a detected player (MPC-BE is preferred when present), or another `.exe`.
+   - **Settings → Metadata:** enter API keys for TMDB, OMDb, or Kinopoisk; AniList works without a key.
+   - **Settings → Interface & Search:** toggle sidebar sections and built-in search providers, or configure Jackett.
+   - **Settings → Downloads:** change the downloads folder and view completed downloads.
+
+The default TorrServer endpoint is `http://127.0.0.1:8090/`. You can change it under Settings → Server; saving the endpoint requires an app restart to apply. The app and the TorrServer Web UI can run side by side.
+
+## TorrServer lifecycle
+
+- The app starts the configured TorrServer executable with its working directory set to `%LOCALAPPDATA%\TorrServe Silicon\TorrServer`.
+- TorrServer listens on its default local port (`8090`). The app verifies availability through the `/echo` endpoint and shows Running/Stopped states.
+- **Stop TorrServer** terminates the server process owned by the app. Because TorrServer on Windows has no catchable shutdown signal in the supported MatriX builds, the app waits briefly for a passive exit and then terminates the process tree.
+- Closing the main window normally or quitting from the tray stops an app-owned TorrServer and releases port 8090.
+- If a TorrServer instance is already running externally (for example started by you or another tool), the app detects it and marks it as external; it does not take ownership and does not stop it on exit.
+- TorrServer updates download the Windows amd64 asset from the official `YouROK/TorrServer` GitHub releases. A working version is kept as a rollback if a new version fails to start.
+
+## Library and Offline downloads
+
+- **Library:** manages torrents already added to TorrServer. Adding a magnet link or `.torrent` uploads it to TorrServer and refreshes the list. The detail pane shows title, size, seeds/peers, status, metadata, and files. Use the context menu and toolbar to play, copy the stream URL, open the source, refresh metadata, download for offline viewing, or remove a torrent.
+- **Playback:** clicking **Watch** opens the TorrServer stream URL in the configured player. If no player is configured, the app reports that no player is available and asks you to choose one in Settings → Playback.
+- **Offline downloads:** use **Download for offline viewing** on a torrent or file. Progress and completed items are tracked in the queue and history under `%LOCALAPPDATA%\TorrServe Silicon\TorrServer\Library\`. Completed downloads appear on the Offline page and can be watched or revealed in Explorer. Changing the downloads folder in Settings → Downloads affects new downloads only; existing files stay where they were saved.
+- **Legacy compatibility:** existing data paths from earlier builds are kept:
+  - `%LOCALAPPDATA%\TorrServe Silicon\TorrServer`
+  - `%LOCALAPPDATA%\TorrServe\settings.json`
+
+  No automatic migration is performed. Offline history has legacy compatibility limits: a legacy record without `expectedLength` is accepted only when its file is non-empty; missing files, zero-byte files, explicit `expectedLength: 0`, and known-length mismatches are treated as unavailable/stale; when a positive expected length is known, the file size must match exactly. Stale records can be removed with Purge; removed payloads go to the Recycle Bin.
+
+## Network access and LAN security
+
+TorrServe is a local media server, and the Windows app preserves TorrServer's original LAN behavior. By default TorrServer listens on port `8090` on all network interfaces, so other devices on your local network may be able to reach its API and stream URLs if Windows Firewall allows the connection.
+
+- TorrServe NT does not add authentication in front of TorrServer.
+- Do not expose port `8090` to untrusted networks or the public internet.
+- If you need LAN access, restrict it with Windows Firewall rules and review TorrServer's own bind-address and HTTP authentication settings.
+- LAN behavior is intentionally kept compatible with the original project.
+
+## Settings and paths
+
+| Item | Default path |
+| --- | --- |
+| Application settings (language, endpoint, player, metadata/Jackett credentials) | `%LOCALAPPDATA%\TorrServe\settings.json` |
+| TorrServer data directory (database, settings, versions) | `%LOCALAPPDATA%\TorrServe Silicon\TorrServer` |
+| Offline history and queue | `%LOCALAPPDATA%\TorrServe Silicon\TorrServer\Library\offline-history.json`, `offline-queue.json` |
+| Default offline downloads | `%LOCALAPPDATA%\TorrServe Silicon\TorrServer\Library\Downloads` |
+| Downloaded TorrServer versions | `%LOCALAPPDATA%\TorrServe Silicon\TorrServer\Versions` |
+| Application files (ZIP) | Folder where you extracted the release |
+| Application files (Scoop) | `%USERPROFILE%\scoop\apps\torrserve-nt\<version>` |
+
+API keys and Jackett credentials are stored in `settings.json` only as DPAPI-encrypted values scoped to the current Windows user. These paths are legacy-compatible and are intentionally outside the installation folder; the app is not fully portable and Scoop does not remove them on uninstall.
+
+## Known issues
+
+- **Library layout clipping at 520×720:** at the smallest tested window size (520×720 DIP), the Library empty-state heading and the toolbar **Add** button are clipped on the right edge. The issue is known and deferred to after Beta 1; wider sizes (640×720 and above) are unaffected. A workaround is to keep the window at 640×720 or wider.
+- **Not included in Beta 1:** in-app application self-update, macOS settings migration, and mpv-specific integration.
+- **TorrServer is required separately:** the app cannot start TorrServer until a valid Windows x64 TorrServer executable is selected in Settings → Server.
+- The app is currently unsigned, so Windows may show SmartScreen warnings.
+
+## Build from source
+
+Requirements: Windows 11 x64, the .NET SDK pinned by `global.json` (10.0.405 or a compatible 10.0 feature band), and network access to nuget.org for the first restore.
+
+```powershell
+dotnet restore windows/TorrServe.Windows.sln
+dotnet build windows/TorrServe.Windows.sln --configuration Debug --no-restore --verbosity minimal
+dotnet build windows/TorrServe.Windows.sln --configuration Release --no-restore --verbosity minimal
+```
+
+The application is unpackaged WinUI 3 (`WindowsPackageType=None`) and targets `net10.0-windows10.0.22000.0` on x64. The Release output is `windows\TorrServe.Windows\bin\x64\Release\net10.0-windows10.0.22000.0\` and is the folder packaged for distribution. `dotnet publish` was tested for this unpackaged WinUI configuration and does not produce the required runtime XAML assets, so the release package is assembled from the verified `dotnet build` output instead. The optional `Config\MetadataKeys.json` developer key file is not part of the public repository; clean builds simply build without built-in provider keys.
+
+## Tests
+
+```powershell
+dotnet test windows/TorrServe.Windows.sln --configuration Debug --no-build --verbosity minimal
+dotnet test windows/TorrServe.Windows.sln --configuration Release --no-build --verbosity minimal
+```
+
+The test suite includes core unit tests, download coordinator and HTTP contract checks, single-instance and store construction tests, and legacy offline history compatibility tests. At Beta 1 the suite has 118 tests; both Debug and Release configurations pass. GitHub Actions CI runs both configurations on every push to `main` and every pull request.
+
+## Contributing
+
+Pull requests and issue reports are welcome.
+
+- Keep changes focused and preserve the existing WinUI 3 / C# architecture under `windows/`.
+- Do not commit API keys, credentials, personal paths, user data, downloaded TorrServer binaries, `bin/`, `obj/`, or release archives.
+- Run the build and both test configurations before opening a pull request; CI must pass.
+- For user-visible changes, update documentation and mention any effect on legacy data paths or offline history compatibility.
+
+## Credits and upstream
+
+- [TorrServe-Silicon](https://github.com/HolyMayhem/TorrServe-Silicon) — the macOS application whose behavior and workflows this Windows port follows.
+- [YouROK/TorrServer](https://github.com/YouROK/TorrServer) — the media server itself, distributed separately under GPL-3.0. TorrServe NT downloads or launches a user-selected TorrServer executable and is not a TorrServer fork.
+- [TorrentSearch](https://github.com/prajwalch/TorrentSearch) by Prajwal Chapagain (MIT) — reference for the provider request/response mappings used by built-in torrent search. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- [Jackett](https://github.com/Jackett/Jackett) — optional torrent indexer proxy.
+- Metadata and search providers: TMDB, OMDb, Kinopoisk, AniList, Knaben, TorrentsCSV, Rutor, Nyaa, YTS. These are independent services with their own terms and availability.
+- Windows media players (MPC-BE, MPC-HC, VLC, PotPlayer, SMPlayer and others) are independent applications and are not bundled.
+
+## License
+
+TorrServe NT is released under the [MIT License](LICENSE). Copyright (c) 2026 jiamanong.
+
+TorrServer is a separate GPL-3.0 project and is not bundled with this app. Third-party packages, the TorrentSearch MIT attribution, and external services are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

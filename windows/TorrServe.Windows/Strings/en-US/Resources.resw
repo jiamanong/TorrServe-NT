@@ -1,0 +1,4050 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    WinUI 3 / MRT resource file for the English (en-US) locale.
+
+    Every user-facing string added in the W08 Library vertical slice
+    is keyed here so the W09 localization pass can fill in the same
+    keys with ru and zh-CN translations without touching XAML.
+
+    Naming convention:
+      <XamlElement>.<Property>.<optional disambiguator>
+    Examples:
+      LibraryPage.Toolbar.MagnetInput.PlaceholderText
+      LibraryPage.Toolbar.AddMagnetButton.Content
+      LibraryPage.Empty.Title.Text
+      NavigationViewItem.Library.Content
+    The full dotted key (everything after the first "." that is NOT
+    a property name like "Content", "Text", "HeaderText", etc.) is
+    what MRT looks up when an `x:Uid` is set on the element.
+  -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="3" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="5" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:attribute name="name" use="required" />
+              <xsd:attribute name="type" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+
+  <!-- Window title -->
+  <data name="MainWindow.Title" xml:space="preserve">
+    <value>TorrServe NT</value>
+    <comment>Application display name shown in the window title bar and the taskbar tooltip.</comment>
+  </data>
+  <data name="MainWindow.PaneToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Toggle sidebar</value>
+    <comment>W10.18 review-fix #1: screen-reader label for the sidebar collapse/expand button.</comment>
+  </data>
+  <data name="NavigationViewItem.Settings.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Settings</value>
+    <comment>W10.18 review-fix #2: screen-reader name for the PaneFooter Settings item, outside the NavigationView selection model.</comment>
+  </data>
+
+  <!-- NavigationView items (MainWindow.xaml) -->
+  <data name="NavigationViewItem.Library.Content" xml:space="preserve">
+    <value>Library</value>
+    <comment>Sidebar entry that opens the Library vertical slice.</comment>
+  </data>
+  <data name="NavigationViewItem.Search.Content" xml:space="preserve">
+    <value>Search</value>
+    <comment>Sidebar entry reserved for the W09 search page. Currently IsEnabled=False.</comment>
+  </data>
+  <data name="NavigationViewItem.Offline.Content" xml:space="preserve">
+    <value>Offline</value>
+    <comment>V-08 (D3): sidebar entry title mirrors macOS AppSection.offline title ("Offline").</comment>
+  </data>
+
+  <!-- LibraryPage toolbar (LibraryPage.xaml) -->
+  <data name="LibraryPage.Toolbar.MagnetInput.PlaceholderText" xml:space="preserve">
+    <value>magnet:?xt=urn:btih:...</value>
+    <comment>Placeholder text shown inside the magnet TextBox before the user types.</comment>
+  </data>
+  <data name="LibraryPage.Toolbar.MagnetInput.AutomationName" xml:space="preserve">
+    <value>Magnet link</value>
+    <comment>Screen-reader label for the magnet TextBox.</comment>
+  </data>
+  <data name="LibraryPage.Toolbar.AddMagnetButton.Content" xml:space="preserve">
+    <value>Add magnet</value>
+    <comment>Toolbar button that submits the magnet URI to TorrServer.</comment>
+  </data>
+  <data name="LibraryPage.Toolbar.AddMagnetButton.AutomationName" xml:space="preserve">
+    <value>Add magnet link</value>
+    <comment>Screen-reader label for the Add magnet button.</comment>
+  </data>
+  <data name="LibraryPage.Toolbar.AddTorrentFileButton.Content" xml:space="preserve">
+    <value>Add .torrent file</value>
+    <comment>Toolbar button that opens the FileOpenPicker for a .torrent file.</comment>
+  </data>
+  <data name="LibraryPage.Toolbar.AddTorrentFileButton.AutomationName" xml:space="preserve">
+    <value>Add torrent file</value>
+    <comment>Screen-reader label for the Add .torrent file button.</comment>
+  </data>
+  <data name="LibraryPage.Toolbar.RefreshButton.Content" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Toolbar button that re-pulls the torrents list from TorrServer.</comment>
+  </data>
+  <data name="LibraryPage.Toolbar.RefreshButton.AutomationName" xml:space="preserve">
+    <value>Refresh library</value>
+    <comment>Screen-reader label for the Refresh button.</comment>
+  </data>
+  <data name="LibraryPage.Toolbar.AutomationName" xml:space="preserve">
+    <value>Library toolbar</value>
+    <comment>Screen-reader label for the toolbar container.</comment>
+  </data>
+
+  <!-- LibraryPage empty / server-unavailable / loading states -->
+  <data name="LibraryPage.Empty.Title.Text" xml:space="preserve">
+    <value>Library is empty</value>
+    <comment>Headline shown when the server is reachable but no torrents are tracked.</comment>
+  </data>
+  <data name="LibraryPage.Empty.Body.Text" xml:space="preserve">
+    <value>Add a magnet link or a .torrent file to get started.</value>
+    <comment>Helper text shown under the empty-state title.</comment>
+  </data>
+  <data name="LibraryPage.Empty.AutomationName" xml:space="preserve">
+    <value>Library empty</value>
+    <comment>Screen-reader label for the empty-state container.</comment>
+  </data>
+  <data name="LibraryPage.ServerUnavailable.Title.Text" xml:space="preserve">
+    <value>TorrServer is unreachable</value>
+    <comment>Headline shown when the TorrServer HTTP endpoint is not responding.</comment>
+  </data>
+  <data name="LibraryPage.ServerUnavailable.Body.Text" xml:space="preserve">
+    <value>Start TorrServer (default http://127.0.0.1:8090) and click Refresh.</value>
+    <comment>Helper text shown under the server-unavailable title.</comment>
+  </data>
+  <data name="LibraryPage.ServerUnavailable.AutomationName" xml:space="preserve">
+    <value>TorrServer unreachable</value>
+    <comment>Screen-reader label for the server-unavailable container.</comment>
+  </data>
+  <data name="LibraryPage.Loading.AutomationName" xml:space="preserve">
+    <value>Loading library</value>
+    <comment>Screen-reader announcement while the ProgressRing is active.</comment>
+  </data>
+
+  <!-- LibraryPage list and detail pane -->
+  <data name="LibraryPage.List.AutomationName" xml:space="preserve">
+    <value>Library torrents</value>
+    <comment>Screen-reader label for the torrent list ListView.</comment>
+  </data>
+  <data name="LibraryPage.Row.DeleteButton.AutomationName" xml:space="preserve">
+    <value>Remove torrent</value>
+    <comment>Screen-reader label for the per-row Delete button.</comment>
+  </data>
+  <data name="LibraryPage.Row.ContextMenu.Remove.Text" xml:space="preserve">
+    <value>Remove</value>
+    <comment>W10.22 integration: superseded by the code-behind-built per-row context menu (BuildTorrentContextFlyout). Kept as the resource label for any future inline-XAML flyout.</comment>
+  </data>
+  <data name="LibraryPage.ContextMenu.Play.Text" xml:space="preserve">
+    <value>Play</value>
+    <comment>W10.22 integration: per-row context menu (List/Posters/Cards), plays the first playable file. Mirrors macOS TorrentContextMenu.</comment>
+  </data>
+  <data name="LibraryPage.ContextMenu.OpenInPlayer.Text" xml:space="preserve">
+    <value>Open in another player</value>
+    <comment>W10.22 integration: submenu of detected players (KnownPlayers.DetectInstalled).</comment>
+  </data>
+  <data name="LibraryPage.ContextMenu.NoPlayersDetected.Text" xml:space="preserve">
+    <value>No players detected</value>
+    <comment>W10.22 integration: disabled placeholder inside the Open-in-another-player submenu when no known player is installed.</comment>
+  </data>
+  <data name="LibraryPage.ContextMenu.Download.Text" xml:space="preserve">
+    <value>Download for offline viewing</value>
+    <comment>W10.22 integration: enqueues the first playable file for offline download (W06.2 path).</comment>
+  </data>
+  <data name="LibraryPage.ContextMenu.CopyStreamURL.Text" xml:space="preserve">
+    <value>Copy stream URL</value>
+    <comment>W10.22 integration: copies the stream URL of the first playable file to the clipboard.</comment>
+  </data>
+  <data name="LibraryPage.ContextMenu.OpenSource.Text" xml:space="preserve">
+    <value>Open source</value>
+    <comment>W10.22 integration: opens the metadata SourceUrl in the default browser. Disabled when no SourceUrl is known.</comment>
+  </data>
+  <data name="LibraryPage.ContextMenu.ShowFiles.Text" xml:space="preserve">
+    <value>Show files</value>
+    <comment>W10.22 integration: selects the right-clicked torrent so the detail pane shows its file list.</comment>
+  </data>
+  <data name="LibraryPage.ContextMenu.RefreshMetadata.Text" xml:space="preserve">
+    <value>Refresh metadata</value>
+    <comment>W10.22 integration: force re-resolution of the torrent's metadata (LibraryViewModel.RefreshMetadata).</comment>
+  </data>
+  <data name="LibraryPage.ContextMenu.Remove.Text" xml:space="preserve">
+    <value>Remove from library</value>
+    <comment>W10.22 integration: unlink-only removal (ITorrServerClient.RemoveTorrentAsync), shown with the critical brush as a destructive action.</comment>
+  </data>
+  <data name="LibraryPage.DetailPane.AutomationName" xml:space="preserve">
+    <value>Torrent details</value>
+    <comment>Screen-reader label for the master-detail detail pane.</comment>
+  </data>
+  <data name="LibraryPage.DetailPane.FilesHeader.Text" xml:space="preserve">
+    <value>Files</value>
+    <comment>Header above the per-torrent files list in the detail pane.</comment>
+  </data>
+  <data name="LibraryPage.DetailPane.DownloadForOffline.Text" xml:space="preserve">
+    <value>Download for offline viewing</value>
+    <comment>LIB-4: caption on the material-level download progress block (left edge), mirrors macOS TorrentDetailView.swift:127.</comment>
+  </data>
+  <data name="LibraryPage.DetailPane.FilesSubtitle.Text" xml:space="preserve">
+    <value>Play or download for offline viewing</value>
+    <comment>W10.9: muted right-aligned caption next to the Files header, matching the macOS section subtitle.</comment>
+  </data>
+  <data name="LibraryPage.DetailPane.FilesList.AutomationName" xml:space="preserve">
+    <value>Torrent files</value>
+    <comment>Screen-reader label for the detail-pane files ListView.</comment>
+  </data>
+  <data name="LibraryPage.DetailPane.NoSelection.Title.Text" xml:space="preserve">
+    <value>Select a torrent</value>
+    <comment>W08 H12: title shown in Library detail pane when no torrent is selected.</comment>
+  </data>
+  <data name="LibraryPage.DetailPane.NoSelection.Description.Text" xml:space="preserve">
+    <value>Title, size, seeds, peers, status, and files will appear here.</value>
+    <comment>W08 H12: body text shown under the no-selection title.</comment>
+  </data>
+  <data name="LibraryPage.DetailPane.FilesEmpty.Text" xml:space="preserve">
+    <value>No files reported by TorrServer for this torrent.</value>
+    <comment>W08 H12: shown in the files ListView when SelectedFiles is empty.</comment>
+  </data>
+
+  <data name="LibraryPage.DetailPane.RemoveButton.AutomationName" xml:space="preserve">
+    <value>Remove selected torrent</value>
+    <comment>Screen-reader label for the detail-pane Remove button.</comment>
+  </data>
+  <data name="LibraryPage.Master.Title.Text" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="LibraryPage.Master.RefreshButton.AutomationName" xml:space="preserve">
+    <value>Refresh library</value>
+  </data>
+  <data name="LibraryPage.Master.AddButton.AutomationName" xml:space="preserve">
+    <value>Add to library</value>
+  </data>
+  <data name="LibraryPage.AddFlyout.Title.Text" xml:space="preserve">
+    <value>Add to library</value>
+  </data>
+  <data name="LibraryPage.Master.SearchBox.PlaceholderText" xml:space="preserve">
+    <value>Search library</value>
+  </data>
+  <data name="LibraryPage.Master.SearchBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Search library</value>
+  </data>
+  <data name="LibraryPage.DetailPane.Files.PlayButton.Label.Text" xml:space="preserve">
+    <value>Watch</value>
+  </data>
+  <data name="LibraryPage.DetailPane.Files.PlayButton.AutomationName" xml:space="preserve">
+    <value>Play file</value>
+    <comment>W06.1: screen-reader label for the per-file Play button.</comment>
+  </data>
+  <data name="LibraryPage.Grid.WatchButton.Label.Text" xml:space="preserve">
+    <value>Watch</value>
+    <comment>W10.16: Posters card green chip, same label as the detail-pane Watch button.</comment>
+  </data>
+  <data name="LibraryPage.Grid.WatchButton.AutomationName" xml:space="preserve">
+    <value>Watch torrent</value>
+    <comment>W10.16: screen-reader label for the Posters card Watch chip.</comment>
+  </data>
+
+  <!-- InfoBar error surface -->
+  <data name="LibraryPage.ErrorBar.Title" xml:space="preserve">
+    <value>TorrServe</value>
+    <comment>InfoBar title shown above the ErrorMessage when a transient error occurs.</comment>
+  </data>
+
+  <!-- LibraryPage footer status row (sits in page-row 2, never inside
+       the body Grid so it cannot overlap the InfoBar). -->
+  <data name="LibraryPage.Footer.ItemCount.Text" xml:space="preserve">
+    <value>Items: {0}</value>
+    <comment>Footer line left-aligned, item count appended from code-behind (no new VM property added). Formatted as "{0}" so the localized label stays in the resource while the integer is composed at render time.</comment>
+  </data>
+  <data name="LibraryPage.Footer.ItemCount.AutomationName" xml:space="preserve">
+    <value>Library item count</value>
+    <comment>Screen-reader label for the footer status line.</comment>
+  </data>
+
+  <!--
+    W10.13: right-aligned drop-hint in the Library footer. The macOS
+    reference (Snapzy 16-51-04_897) renders a small "drop .torrent here"
+    caption to the right of the item count. The string is identical
+    en-US copy in this slice; W11 / W09 localisation passes will add ru
+    and zh-CN variants without touching XAML.
+  -->
+  <data name="LibraryPage.Footer.DropHint.Text" xml:space="preserve">
+    <value>Drop .torrent files here</value>
+    <comment>W10.13: right-aligned caption in the Library footer; mirrors macOS Snapzy 16-51-04_897 hint.</comment>
+  </data>
+  <data name="LibraryPage.Footer.DropHint.AutomationName" xml:space="preserve">
+    <value>Drop torrent files anywhere on the library</value>
+    <comment>W10.13: screen-reader label for the footer drop-hint caption.</comment>
+  </data>
+
+  <!--
+    W10.13: search-results header (master-column). Replaces the
+    status-only row used through W10.12. Header is icon + bold
+    "Results" + optional sort caption (future). en-US only here.
+  -->
+  <data name="SearchPage.ResultsHeader.Title.Text" xml:space="preserve">
+    <value>Results</value>
+    <comment>W10.13: bold header above the Search results list, with a leading Find icon. Replaces the prior W10.12 status-only row.</comment>
+  </data>
+
+  <!--
+    W10.13: empty-query body. W10.12 had only the title "Enter a
+    search query."; macOS Snapzy 16-52-03_475 pairs that title with a
+    muted caption explaining the next step.
+  -->
+  <data name="SearchPage.Empty.Body.Text" xml:space="preserve">
+    <value>Type a movie, show, or keyword and press Search.</value>
+    <comment>W10.13: body text under the empty-query title; mirrors macOS Snapzy 16-52-03_475.</comment>
+  </data>
+
+  <!--
+    W10.13: Settings category list left side: add Menu Bar + Updates
+    to match the macOS reference (Snapzy 16-54-09_005 etc.).
+  -->
+  <data name="SettingsPage.Category.MenuBar.Text" xml:space="preserve">
+    <value>System tray</value>
+    <comment>W10.13: Settings category for tray / menu-bar controls (planned in this slice).</comment>
+  </data>
+  <data name="SettingsPage.Category.Updates.Text" xml:space="preserve">
+    <value>Updates</value>
+    <comment>W10.13: Settings category for application update channel and check cadence (planned in this slice).</comment>
+  </data>
+  <data name="SettingsPage.Category.MenuBar.Title.Text" xml:space="preserve">
+    <value>System tray</value>
+    <comment>W10.13: right-pane title for the Menu Bar category.</comment>
+  </data>
+  <data name="SettingsPage.Category.MenuBar.Subtitle.Text" xml:space="preserve">
+    <value>Status popover behaviour and system tray quick actions.</value>
+    <comment>W10.13: right-pane subtitle for the Menu Bar category.</comment>
+  </data>
+  <data name="SettingsPage.Category.Updates.Title.Text" xml:space="preserve">
+    <value>Updates</value>
+    <comment>W10.13: right-pane title for the Updates category.</comment>
+  </data>
+  <data name="SettingsPage.Category.Updates.Subtitle.Text" xml:space="preserve">
+    <value>Check for and install TorrServer MatriX updates.</value>
+    <comment>W10.13: right-pane subtitle for the Updates category.</comment>
+  </data>
+
+  <!--
+    W10.13: View-mode switcher toggle automation labels (icon-only
+    buttons rely on AccessibilityName for Narrator).
+  -->
+  <data name="LibraryPage.Master.ViewModeList.AutomationName" xml:space="preserve">
+    <value>List view</value>
+    <comment>W10.13: screen-reader label for the List-view toggle in the Library master-column switcher.</comment>
+  </data>
+  <data name="LibraryPage.Master.ViewModePosters.AutomationName" xml:space="preserve">
+    <value>Posters view</value>
+    <comment>W10.13: screen-reader label for the Posters-view toggle in the Library master-column switcher.</comment>
+  </data>
+  <data name="LibraryPage.Master.ViewModeCards.AutomationName" xml:space="preserve">
+    <value>Cards view</value>
+    <comment>W10.19: screen-reader label for the Cards-view toggle in the Library master-column switcher.</comment>
+  </data>
+
+  <!--
+    W10.19: Cards-mode strings. The visible labels mirror the macOS
+    TorrentLargeCard texts (LibraryPresentationSupport.swift:97-123);
+    the numeric parts bind from the torrent/metadata, only the static
+    labels live here.
+  -->
+  <data name="LibraryPage.Cards.SeedsLabel.Text" xml:space="preserve">
+    <value>Seeds</value>
+    <comment>W10.19: Cards-mode stat label before the connected-seeders count.</comment>
+  </data>
+  <data name="LibraryPage.Cards.PeersLabel.Text" xml:space="preserve">
+    <value>Peers</value>
+    <comment>W10.19: Cards-mode stat label before the peers count (max of active/total).</comment>
+  </data>
+  <data name="LibraryPage.Cards.BufferingLabel.Text" xml:space="preserve">
+    <value>Buffering</value>
+    <comment>W10.19: Cards-mode label above the buffering progress bar (visible only while stat == 2 with a preload window).</comment>
+  </data>
+  <data name="LibraryPage.Cards.RuntimeUnit.Text" xml:space="preserve">
+    <value>min</value>
+    <comment>W10.19: Cards-mode unit suffix after the runtime number (macOS renders "148 min").</comment>
+  </data>
+  <data name="LibraryPage.Cards.DownloadedIcon.AutomationName" xml:space="preserve">
+    <value>Downloaded</value>
+    <comment>W10.19: screen-reader label for the Cards-mode downloaded indicator (a playable file completed offline).</comment>
+  </data>
+  <data name="LibraryPage.Cards.WatchButton.Label.Text" xml:space="preserve">
+    <value>Watch</value>
+    <comment>W10.19: Cards-mode green Watch button, same label as the Posters chip and the detail-pane Watch button.</comment>
+  </data>
+  <data name="LibraryPage.Cards.WatchButton.AutomationName" xml:space="preserve">
+    <value>Watch torrent</value>
+    <comment>W10.19: screen-reader label for the Cards-mode Watch button.</comment>
+  </data>
+
+  <!--
+    LIB-5: localized status words and metadata indicator labels for
+    the Library row / detail header. Enum values mirror the
+    TorrentStatusKind enum in TorrServe.Core.Models; the converter
+    reads these via the view-independent ResourceLoader and falls
+    back to the enum name when a key is missing. W11 localization
+    pass will fill ru and zh-CN variants without touching XAML.
+  -->
+  <data name="LibraryPage.Status.Added" xml:space="preserve">
+    <value>Added</value>
+    <comment>LIB-5: status word for TorrServer Stat == 0.</comment>
+  </data>
+  <data name="LibraryPage.Status.FetchingMetadata" xml:space="preserve">
+    <value>Fetching metadata</value>
+    <comment>LIB-5: status word for TorrServer Stat == 1.</comment>
+  </data>
+  <data name="LibraryPage.Status.Buffering" xml:space="preserve">
+    <value>Buffering</value>
+    <comment>LIB-5: status word for TorrServer Stat == 2.</comment>
+  </data>
+  <data name="LibraryPage.Status.Streaming" xml:space="preserve">
+    <value>Streaming</value>
+    <comment>LIB-5: status word for TorrServer Stat == 3.</comment>
+  </data>
+  <data name="LibraryPage.Status.Closed" xml:space="preserve">
+    <value>Closed</value>
+    <comment>LIB-5: status word for TorrServer Stat == 4.</comment>
+  </data>
+  <data name="LibraryPage.Status.Ready" xml:space="preserve">
+    <value>Ready</value>
+    <comment>LIB-5: status word for TorrServer Stat == 5.</comment>
+  </data>
+  <data name="LibraryPage.Status.Unknown" xml:space="preserve">
+    <value>TorrServer</value>
+    <comment>LIB-5: status word fallback for Stat outside 0..5; the converter falls back to the enum name when this key is empty.</comment>
+  </data>
+  <data name="LibraryPage.Metadata.Indicator.Loaded" xml:space="preserve">
+    <value>Metadata: {0}</value>
+    <comment>LIB-5: metadata chip caption when a provider resolved the torrent. {0} is the provider source (TMDB / OMDb / Kinopoisk / AniList).</comment>
+  </data>
+  <data name="LibraryPage.Metadata.Indicator.Missing" xml:space="preserve">
+    <value>Metadata: none</value>
+    <comment>LIB-5: metadata chip caption when no provider has resolved the torrent.</comment>
+  </data>
+  <data name="LibraryPage.Metadata.Kind.Movie" xml:space="preserve">
+    <value>Movie</value>
+    <comment>LIB-5: facts-line kind label when the resolved metadata is a movie.</comment>
+  </data>
+  <data name="LibraryPage.Metadata.Kind.Tv" xml:space="preserve">
+    <value>TV</value>
+    <comment>LIB-5: facts-line kind label when the resolved metadata is a TV show.</comment>
+  </data>
+
+  <!-- Validation messages surfaced through ErrorMessage / InfoBar -->
+  <data name="LibraryViewModel.Validation.MagnetPrefix" xml:space="preserve">
+    <value>The link must start with magnet:?</value>
+    <comment>Shown in the InfoBar when the user clicks Add magnet on input that does not start with the magnet: scheme prefix.</comment>
+  </data>
+  <data name="LibraryViewModel.Validation.TorrentExtension" xml:space="preserve">
+    <value>Only .torrent files can be added.</value>
+    <comment>SP-02: shown in the InfoBar when the user adds a file that is not a .torrent file.</comment>
+  </data>
+
+  <!-- SearchPage master/detail (W08 H11) -->
+  <data name="SearchPage.Header.Title.Text" xml:space="preserve">
+    <value>Search</value>
+    <comment>Headline shown at the top of the Search page.</comment>
+  </data>
+  <data name="SearchPage.Header.Subtitle.Text" xml:space="preserve">
+    <value>Find torrents across providers.</value>
+    <comment>Helper subtitle under the Search page header.</comment>
+  </data>
+  <data name="SearchPage.Toolbar.AutomationName" xml:space="preserve">
+    <value>Search toolbar</value>
+    <comment>Screen-reader label for the Search toolbar container.</comment>
+  </data>
+  <data name="SearchPage.Toolbar.ProviderCombo.AutomationName" xml:space="preserve">
+    <value>Search provider</value>
+    <comment>Screen-reader label for the provider ComboBox.</comment>
+  </data>
+  <data name="SearchPage.Toolbar.QueryInput.PlaceholderText" xml:space="preserve">
+    <value>Movie or series title</value>
+    <comment>Placeholder text inside the Search query TextBox.</comment>
+  </data>
+  <data name="SearchPage.Toolbar.QueryInput.AutomationName" xml:space="preserve">
+    <value>Search query</value>
+    <comment>Screen-reader label for the Search query TextBox.</comment>
+  </data>
+  <data name="SearchPage.Toolbar.FindButton.Content" xml:space="preserve">
+    <value>Search</value>
+    <comment>Content shown on the toolbar Find button.</comment>
+  </data>
+  <data name="SearchPage.Toolbar.FindButton.AutomationName" xml:space="preserve">
+    <value>Find</value>
+    <comment>Screen-reader label for the toolbar Find button.</comment>
+  </data>
+  <data name="SearchPage.Toolbar.SettingsButton.AutomationName" xml:space="preserve">
+    <value>Configure search sources</value>
+    <comment>W10.22 review-fix #2: screen-reader label for the toolbar settings slider button (Segoe Fluent Slider E9E9, macOS slider.horizontal.3). Opens a ContentDialog pointing to Settings; the full v2.10.1 SearchSourcesSettingsView sheet is a future iteration.</comment>
+  </data>
+  <data name="SearchPage.SettingsDialog.Title" xml:space="preserve">
+    <value>Search Sources</value>
+    <comment>W10.22 review-fix #2: title of the ContentDialog opened from the toolbar settings button. Mirrors the macOS SearchSourcesSettingsView sheet title.</comment>
+  </data>
+  <data name="SearchPage.SettingsDialog.Content" xml:space="preserve">
+    <value>Search source configuration lives in the Settings page. Open Settings and pick a Search provider, or connect Jackett to broaden results.</value>
+    <comment>W10.22 review-fix #2: body text of the ContentDialog explaining that source configuration is in Settings. Full provider toggles + Jackett form live in the v2.10.1 SearchSourcesSettingsView sheet (future iteration).</comment>
+  </data>
+  <data name="SearchPage.SettingsDialog.CloseButton" xml:space="preserve">
+    <value>Close</value>
+    <comment>W10.22 review-fix #2: close-button label on the toolbar-settings ContentDialog.</comment>
+  </data>
+  <data name="SearchPage.SettingsDialog.OpenSettingsButton" xml:space="preserve">
+    <value>Open Settings</value>
+    <comment>W10.22 review-fix #2: secondary action on the toolbar-settings ContentDialog that routes the user to the Settings page.</comment>
+  </data>
+  <data name="SearchPage.StatusBar.StatusText.AutomationName" xml:space="preserve">
+    <value>Search status</value>
+    <comment>Screen-reader label for the Search status text.</comment>
+  </data>
+  <data name="SearchPage.ResultsList.AutomationName" xml:space="preserve">
+    <value>Search results</value>
+    <comment>Screen-reader label for the search-result ListView.</comment>
+  </data>
+  <data name="SearchPage.Row.SeedersUnit.Text" xml:space="preserve">
+    <value>seeders</value>
+    <comment>Unit suffix after the per-row seeders count.</comment>
+  </data>
+  <data name="SearchPage.Row.PeersUnit.Text" xml:space="preserve">
+    <value>peers</value>
+    <comment>Unit suffix after the per-row peers count.</comment>
+  </data>
+  <data name="SearchPage.Row.AddedGlyph.AutomationName" xml:space="preserve">
+    <value>Added to Library</value>
+    <comment>W10.22 review-fix #2: tooltip and screen-reader label for the per-row green checkmark that replaces the per-row Add button. The checkmark only renders when the row has been added in this session (addedResultIDs contains the row's BTIH/magnet identity).</comment>
+  </data>
+  <data name="SearchPage.DetailPane.AutomationName" xml:space="preserve">
+    <value>Result details</value>
+    <comment>Screen-reader label for the Search master-detail detail pane.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.NoSelection.Title.Text" xml:space="preserve">
+    <value>Select a release</value>
+    <comment>Title shown in the detail pane when no row is selected.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.NoSelection.Description.Text" xml:space="preserve">
+    <value>Title, size, seeders, and Add will appear here.</value>
+    <comment>Body text shown under the no-selection title.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.Provider.Label.Text" xml:space="preserve">
+    <value>Provider</value>
+    <comment>Label for the provider row in the detail pane.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.Size.Label.Text" xml:space="preserve">
+    <value>Size</value>
+    <comment>Label for the size row in the detail pane.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.Seeders.Label.Text" xml:space="preserve">
+    <value>Seeders</value>
+    <comment>Label for the seeders row in the detail pane.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.Peers.Label.Text" xml:space="preserve">
+    <value>Peers</value>
+    <comment>Label for the peers row in the detail pane.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.Description.Label.Text" xml:space="preserve">
+    <value>Description</value>
+    <comment>W10.20: section header above the selected result's summary text in the detail pane. Mirrors macOS SearchResultViews.swift:148 `Text("Description")`.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.Description.Empty.Text" xml:space="preserve">
+    <value>No description available.</value>
+    <comment>W10.20: shown when the selected result has an empty Summary field.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.OpenSource.Content" xml:space="preserve">
+    <value>Open source</value>
+    <comment>W10.20: bordered button that launches the selected result's DetailsUrl in the default browser. Hidden when the result has no DetailsUrl. Mirrors macOS SearchResultViews.swift:183.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.OpenSource.AutomationName" xml:space="preserve">
+    <value>Open source page</value>
+    <comment>W10.20: Narrator label for the Open source button.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.OpenSourceLabel.Text" xml:space="preserve">
+    <value>Open source</value>
+    <comment>W10.22 integration: inline TextBlock label inside the Open source bordered button StackPanel.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.WatchButton.Content" xml:space="preserve">
+    <value>Watch</value>
+    <comment>W10.22 integration: text on the detail-pane Watch button (borderedProminent). Mirrors macOS SearchResultDetail.swift:186 "Смотреть" / "Watch".</comment>
+  </data>
+  <data name="SearchPage.DetailPane.WatchButton.AutomationName" xml:space="preserve">
+    <value>Watch this release</value>
+    <comment>W10.22 integration: Narrator label for the Watch button.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.WatchButtonLabel.Text" xml:space="preserve">
+    <value>Watch</value>
+    <comment>W10.22 integration: inline TextBlock label inside the Watch button StackPanel.</comment>
+  </data>
+  <data name="SearchPage.SourceStatus.Caption.AutomationName" xml:space="preserve">
+    <value>Sources responded</value>
+    <comment>W10.22 integration: Narrator label for the source-status bar above the results list. The numeric caption is composed by SearchViewModel.SourceStatusCaption ("Responded X of Y").</comment>
+  </data>
+  <data name="SearchPage.SourceStatus.Unavailable.Text" xml:space="preserve">
+    <value>Unavailable</value>
+    <comment>W10.22 integration: label shown when at least one provider returned an error.</comment>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortMenu.AutomationName" xml:space="preserve">
+    <value>Sort results</value>
+    <comment>W10.22 integration: Narrator label for the sort DropDownButton in the results header.</comment>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortMenuLabel.Text" xml:space="preserve">
+    <value>Sort</value>
+    <comment>W10.22 integration: visible label on the sort DropDownButton.</comment>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortBySeeds.Text" xml:space="preserve">
+    <value>Sort by seeders</value>
+    <comment>W10.22 integration: first MenuFlyoutItem under the sort menu; sets SortField=Seeders.</comment>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortByPeers.Text" xml:space="preserve">
+    <value>Sort by peers</value>
+    <comment>W10.22 integration: second MenuFlyoutItem under the sort menu; sets SortField=Peers.</comment>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortBySize.Text" xml:space="preserve">
+    <value>Sort by size</value>
+    <comment>W10.22 integration: third MenuFlyoutItem under the sort menu; sets SortField=Size.</comment>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortAscending.Text" xml:space="preserve">
+    <value>Ascending</value>
+    <comment>W10.22 integration: ascending direction option under the sort menu.</comment>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortDescending.Text" xml:space="preserve">
+    <value>Descending</value>
+    <comment>W10.22 integration: descending direction option under the sort menu.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.RemoveButton.AutomationName" xml:space="preserve">
+    <value>Remove from library</value>
+    <comment>W10.20-rf1: Narrator label for the Search detail-pane Remove button. Routes to ITorrServerClient.RemoveTorrentAsync.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.RemoveButtonLabel.Text" xml:space="preserve">
+    <value>Remove from Library</value>
+    <comment>W10.20-rf1: visible label on the Search detail-pane Remove button. Pairs with SearchPage.DetailPane.RemoveButton.AutomationName.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.AddFailedInfoBar.Message" xml:space="preserve">
+    <value>Could not add to library: {0}</value>
+    <comment>W10.20: error InfoBar in the detail pane when AddMagnetAsync fails. {0} is the exception message.</comment>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortPlaceholder.Content" xml:space="preserve">
+    <value>Sort</value>
+    <comment>W10.20: right-aligned results-header button placeholder for the sort dropdown. Behavior is deferred (W10.20 only paints the placeholder); W10.21 will wire the actual menu.</comment>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortPlaceholder.AutomationName" xml:space="preserve">
+    <value>Sort results</value>
+    <comment>W10.20: Narrator label for the sort placeholder.</comment>
+  </data>
+  <data name="SearchPage.Row.Poster.AutomationName" xml:space="preserve">
+    <value>Result poster</value>
+    <comment>W10.20: Narrator label for the per-row poster image (38x50 placeholder).</comment>
+  </data>
+  <data name="SearchPage.DetailPane.Poster.AutomationName" xml:space="preserve">
+    <value>Selected poster</value>
+    <comment>W10.20: Narrator label for the detail-pane poster image.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.AddButton.Text" xml:space="preserve">
+    <value>Add to Library</value>
+    <comment>Content of the detail-pane Add button in its idle / Add state.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.AddButton.AutomationName" xml:space="preserve">
+    <value>Add to library</value>
+    <comment>Screen-reader label for the detail-pane Add button.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.AddingButton.Text" xml:space="preserve">
+    <value>Adding…</value>
+    <comment>Content of the detail-pane Add button while the TorrServer add is in flight.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.AddedButton.Text" xml:space="preserve">
+    <value>Added</value>
+    <comment>Content of the detail-pane Add button after the torrent has been added.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.ServerOffline.Message" xml:space="preserve">
+    <value>Start TorrServer in Settings → Server first.</value>
+    <comment>Message shown in the detail-pane InfoBar when the TorrServer endpoint is offline.</comment>
+  </data>
+  <data name="SearchPage.Empty.Title.Text" xml:space="preserve">
+    <value>Enter a search query.</value>
+    <comment>Headline shown when the user has not typed a query yet.</comment>
+  </data>
+  <data name="SearchPage.Loading.Title.Text" xml:space="preserve">
+    <value>Searching sources…</value>
+    <comment>Headline shown while a search is in flight.</comment>
+  </data>
+  <data name="SearchPage.NoResults.Title.Text" xml:space="preserve">
+    <value>No releases found</value>
+    <comment>Headline shown after a search that returned zero matches.</comment>
+  </data>
+  <data name="SearchPage.NoResults.Body.Text" xml:space="preserve">
+    <value>Try another query or different sources.</value>
+    <comment>Body shown under the no-results headline.</comment>
+  </data>
+  <data name="SearchPage.Setup.Title.Text" xml:space="preserve">
+    <value>Choose Your Sources</value>
+    <comment>Headline shown when no search provider is configured (W09 surfaces this).</comment>
+  </data>
+  <data name="SearchPage.Setup.Body.Text" xml:space="preserve">
+    <value>Enable at least one provider or connect Jackett.</value>
+    <comment>Body shown under the sources-setup headline.</comment>
+  </data>
+  <data name="SearchPage.DetailPane.AddButtonLabel.Text" xml:space="preserve">
+    <value>Add to Library</value>
+    <comment>Inner TextBlock label of the detail-pane Add button in its idle state. Distinct from AddButton.AutomationName so the outer Button keeps its automation label without collision.</comment>
+  </data>
+  <data name="LibraryPage.Header.Title.Text" xml:space="preserve">
+    <value>Library</value>
+    <comment>W08 H13: page header title shown at the top of the Library page.</comment>
+  </data>
+  <data name="LibraryPage.Header.Subtitle.Text" xml:space="preserve">
+    <value>Manage torrents already added to TorrServer.</value>
+    <comment>W08 H13: helper subtitle under the Library page header.</comment>
+  </data>
+  <data name="NavigationView.BrandTitle.Text" xml:space="preserve">
+    <value>TorrServe NT</value>
+    <comment>W08 H13: app brand label rendered in the NavigationView pane header above the menu items. W10.29-rf4: value renamed to "TorrServe NT" to match the window title.</comment>
+  </data>
+  <data name="NavigationViewItem.Settings.Content" xml:space="preserve">
+    <value>Settings</value>
+    <comment>W09.1: navigation item label for the Settings page.</comment>
+  </data>
+  <data name="SettingsPage.Header.Title.Text" xml:space="preserve">
+    <value>Settings</value>
+    <comment>W09.1: page header title for Settings.</comment>
+  </data>
+  <data name="SettingsPage.Header.Subtitle.Text" xml:space="preserve">
+    <value>Changes apply on the next launch.</value>
+    <comment>W09.1: page header subtitle for Settings.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.Title.Text" xml:space="preserve">
+    <value>TorrServer endpoint</value>
+    <comment>W09.1: section title for TorrServer endpoint configuration.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.Description.Text" xml:space="preserve">
+    <value>HTTP or HTTPS URL where the TorrServer API listens. Save and restart the app to apply.</value>
+    <comment>W09.1: section description for TorrServer endpoint.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.Endpoint.PlaceholderText" xml:space="preserve">
+    <value>http://127.0.0.1:8090/</value>
+    <comment>W09.1: placeholder text for the endpoint input.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.Endpoint.AutomationName" xml:space="preserve">
+    <value>TorrServer endpoint</value>
+    <comment>W09.1: automation name for the endpoint input.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.TestButton.Content" xml:space="preserve">
+    <value>Test connection</value>
+    <comment>W09.1: Test connection button label.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.TestButton.AutomationName" xml:space="preserve">
+    <value>Test TorrServer connection</value>
+    <comment>W09.1: Test connection button automation name.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.SaveButton.Content" xml:space="preserve">
+    <value>Save</value>
+    <comment>W09.1: Save button label.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.SaveButton.AutomationName" xml:space="preserve">
+    <value>Save endpoint</value>
+    <comment>W09.1: Save button automation name.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.StoragePath.Text" xml:space="preserve">
+    <value>Settings file: {0}</value>
+    <comment>W09.1: storage path label, {0} is the settings.json path.</comment>
+  </data>
+  <data name="SettingsPage.Player.Title.Text" xml:space="preserve">
+    <value>Default video player</value>
+    <comment>W08 review-fix: card title for the user-picked player executable path.</comment>
+  </data>
+  <data name="SettingsPage.Handler.Title.Text" xml:space="preserve">
+    <value>Default app handler</value>
+    <comment>W07.6: card title for the per-user magnet/.torrent handler registration. Wires W07.5 ActivationRegistrar.</comment>
+  </data>
+  <data name="SettingsPage.Handler.Description.Text" xml:space="preserve">
+    <value>Register TorrServe NT as a candidate handler for magnet: links and .torrent files (writes per-user registry entries only). Registration does not make TorrServe NT the Windows default for these schemes - after registering, pick "TorrServe NT" once in the "Open with" dialog or in Settings &gt; Apps &gt; Default apps.</value>
+    <comment>W07.6: explicit UserChoice-preservation note (matches Swift SettingsWindowView.swift and Microsoft Learn ActivationRegistrationManager remarks).</comment>
+  </data>
+  <data name="SettingsPage.Handler.RegisterButton.Content" xml:space="preserve">
+    <value>Register as a magnet/.torrent handler</value>
+    <comment>W07.6: literal English label on the Register button (also matches macOS reference wording).</comment>
+  </data>
+  <data name="SettingsPage.Handler.UnregisterButton.Content" xml:space="preserve">
+    <value>Remove TorrServe NT handler registration</value>
+    <comment>W07.6: literal English label on the Unregister button. Removes only the TorrServe NT ProgID; existing default-app choices are untouched.</comment>
+  </data>
+  <data name="SettingsPage.Player.Description.Text" xml:space="preserve">
+    <value>Choose the app used to open torrent streams and downloaded files. System default lets Windows decide; a listed player or any .exe opens the stream directly. Without a choice, Watch shows an error.</value>
+    <comment>W08 review-fix: explains why a player path is needed on Win11 stock. W09.10: covers the System default / custom choices.</comment>
+  </data>
+  <data name="SettingsPage.Playback.Description.Text" xml:space="preserve">
+    <value>Choose how TorrServe NT opens streams and downloaded files. The choice applies to every Watch button and to the Library context menu.</value>
+    <comment>W09.10: Playback category intro. macOS keeps this preference in the Library (LibraryPlayerKey); the port surfaces it here.</comment>
+  </data>
+  <data name="SettingsPage.Playback.Picker.Header.Text" xml:space="preserve">
+    <value>Player</value>
+    <comment>W09.10: label above the detected-player picker.</comment>
+  </data>
+  <data name="SettingsPage.Playback.Picker.Description.Text" xml:space="preserve">
+    <value>Only players found on this PC are listed. System default hands the URL to Windows; Other app lets you pick any .exe.</value>
+    <comment>W09.10: picker description. Mirrors macOS PlayerSetupView listing detected players only (LibraryPlayerSupport.swift:5-17).</comment>
+  </data>
+  <data name="SettingsPage.Playback.SystemDefault.Text" xml:space="preserve">
+    <value>System default (Windows)</value>
+    <comment>W09.10: picker row + status label for PlayerSettings.ModeSystem. macOS equivalent: ExternalPlayerChoice.systemDefault ("macOS Default").</comment>
+  </data>
+  <data name="SettingsPage.Playback.OtherApp.Text" xml:space="preserve">
+    <value>Other app…</value>
+    <comment>W09.10: picker row that opens the .exe picker. macOS equivalent: ExternalPlayerChoice.custom ("Other app:").</comment>
+  </data>
+  <data name="SettingsPage.Player.NoPlayerSelected.Text" xml:space="preserve">
+    <value>No player selected. Choose a video player.</value>
+    <comment>Shown in Settings when no explicit video-player executable has been selected.</comment>
+  </data>
+  <data name="SettingsPage.Player.BrowseButton.Content" xml:space="preserve">
+    <value>Browse…</value>
+    <comment>W08 review-fix: Browse button label for picking the player exe.</comment>
+  </data>
+  <data name="SettingsPage.Player.BrowseButton.AutomationName" xml:space="preserve">
+    <value>Browse for player</value>
+    <comment>W08 review-fix: screen-reader label for the Browse button.</comment>
+  </data>
+  <data name="SettingsPage.Player.ClearButton.Content" xml:space="preserve">
+    <value>Clear</value>
+    <comment>W08 review-fix: Clear button label for removing the configured player.</comment>
+  </data>
+  <data name="SettingsPage.Player.ClearButton.AutomationName" xml:space="preserve">
+    <value>Clear player</value>
+    <comment>W08 review-fix: screen-reader label for the Clear button.</comment>
+  </data>
+  <data name="SettingsPage.Storage.Title.Text" xml:space="preserve">
+    <value>Storage</value>
+    <comment>S-B: section heading on the Server card for storage metrics and Clear cache.</comment>
+  </data>
+  <data name="SettingsPage.Storage.Buffer.Header.Text" xml:space="preserve">
+    <value>Memory buffer</value>
+    <comment>S-B: row label for the memory buffer (used / capacity) line, mirrors macOS MainWindowView.swift:252.</comment>
+  </data>
+  <data name="SettingsPage.Storage.DiskCache.Header.Text" xml:space="preserve">
+    <value>Disk cache</value>
+    <comment>S-B: row label for the on-disk cache size line, mirrors macOS MainWindowView.swift:258.</comment>
+  </data>
+  <data name="SettingsPage.Storage.FreeSpace.Header.Text" xml:space="preserve">
+    <value>Free disk space</value>
+    <comment>S-B: row label for the drive free-space line, mirrors macOS MainWindowView.swift:264.</comment>
+  </data>
+  <data name="SettingsPage.Storage.RefreshButton.Content" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>S-B: explicit Refresh button label for the storage snapshot.</comment>
+  </data>
+  <data name="SettingsPage.Storage.ClearButton.Content" xml:space="preserve">
+    <value>Clear cache</value>
+    <comment>S-B: destructive Clear cache button label, mirrors macOS MainWindowView.swift:296.</comment>
+  </data>
+  <data name="SettingsPage.Storage.ConfirmClearButton.Content" xml:space="preserve">
+    <value>Clear</value>
+    <comment>S-B: confirm-stage destructive button on the inline confirm stack; matches the Clear label in macOS MainWindowView.swift:376.</comment>
+  </data>
+  <data name="SettingsPage.Storage.CancelClearButton.Content" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>S-B: cancel button on the inline confirm stack; matches the Cancel label in macOS MainWindowView.swift:369.</comment>
+  </data>
+  <data name="SettingsPage.Storage.ConfirmInfo.Title" xml:space="preserve">
+    <value>Clear TorrServer cache?</value>
+    <comment>S-B close-out: inline confirmation InfoBar title; macOS MainWindowView.swift:361 "Clear cache?".</comment>
+  </data>
+  <data name="SettingsPage.Storage.ConfirmInfo.Message" xml:space="preserve">
+    <value>Active streams will stop. Library items remain.</value>
+    <comment>S-B close-out: inline confirmation InfoBar message; matches macOS MainWindowView.swift:363-365.</comment>
+  </data>
+  <data name="SettingsPage.Storage.ConfirmInfo.AutomationProperties.Name" xml:space="preserve">
+    <value>Clear TorrServer cache confirmation</value>
+    <comment>S-B close-out: screen-reader label for the inline confirmation InfoBar.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.Title.Text" xml:space="preserve">
+    <value>Cache settings</value>
+    <comment>S-C: section title for the cache-settings block on the Server card; matches the macOS ServerCacheSettingsSection.swift title.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.CacheSize.Header.Text" xml:space="preserve">
+    <value>Cache size</value>
+    <comment>S-C: slider header for the cache size in MB; range 16-4096, step 16, mirrors macOS ServerCacheSettingsSection.swift:24-30.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.ReadAhead.Header.Text" xml:space="preserve">
+    <value>Read-ahead cache</value>
+    <comment>S-C: slider header for the read-ahead percent; range 5-100, step 1, mirrors macOS ServerCacheSettingsSection.swift:38-43.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.Preload.Header.Text" xml:space="preserve">
+    <value>Preload buffer</value>
+    <comment>S-C: slider header for the preload percent; range 0-100, step 1, mirrors macOS ServerCacheSettingsSection.swift:48-53.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.UseDisk.Toggle.Header" xml:space="preserve">
+    <value>Cache storage</value>
+    <comment>S-C: section header above the Use disk toggle; matches macOS ServerCacheSettingsSection.swift:108-114.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.UseDisk.Toggle.OnContent" xml:space="preserve">
+    <value>Disk</value>
+    <comment>S-C: Use disk toggle OnContent; matches the Disk label in macOS ServerCacheSettingsSection.swift:131-132.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.UseDisk.Toggle.OffContent" xml:space="preserve">
+    <value>Memory</value>
+    <comment>S-C: Use disk toggle OffContent; matches the Memory label in macOS ServerCacheSettingsSection.swift:131-132.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.CacheFolder.Header.Text" xml:space="preserve">
+    <value>Cache folder</value>
+    <comment>S-C: header above the cache-folder TextBox + Browse row; matches macOS ServerCacheSettingsSection.swift:148.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.CacheFolder.Input.PlaceholderText" xml:space="preserve">
+    <value>C:\path\to\cache</value>
+    <comment>S-C: placeholder for the cache folder TextBox; mirrors the macOS TextField placeholder "Choose a folder".</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.CacheFolder.BrowseButton.Content" xml:space="preserve">
+    <value>Browse...</value>
+    <comment>S-C: folder picker button next to the cache folder TextBox; mirrors macOS ServerCacheSettingsSection.swift:165-170.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.RemoveCacheOnDrop.Toggle.OnContent" xml:space="preserve">
+    <value>Remove cache on drop</value>
+    <comment>S-C: Remove cache on drop toggle OnContent; matches macOS ServerCacheSettingsSection.swift:184-185.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.RemoveCacheOnDrop.Toggle.OffContent" xml:space="preserve">
+    <value>Keep cache on drop</value>
+    <comment>S-C: Remove cache on drop toggle OffContent; positive form to keep the off-state label user-readable.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.LoadButton.Content" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>S-C: Refresh button to re-fetch the current server settings; matches macOS ServerCacheSettingsSection.swift:225-228.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.DefaultsButton.Content" xml:space="preserve">
+    <value>Defaults</value>
+    <comment>S-C: Defaults button that resets the draft to TorrServerSettingsDraft defaults; matches macOS ServerCacheSettingsSection.swift:251-254.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.SaveButton.Content" xml:space="preserve">
+    <value>Save</value>
+    <comment>S-C: Save button that POSTs the draft via ITorrServerClient.UpdateSettingsAsync; matches macOS ServerCacheSettingsSection.swift:258-265.</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.Title.Text" xml:space="preserve">
+    <value>Diagnostics &amp; Maintenance</value>
+    <comment>S-D-1: section title for the diagnostics card on the Server page. V-01: renamed to match the macOS ServerDiagnosticsSection.swift "Diagnostics &amp; Maintenance" label. W09.15 4.E: becomes the DisclosureGroup-style Expander header.</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.InnerTitle.Text" xml:space="preserve">
+    <value>Diagnostics</value>
+    <comment>W09.15 4.E: inner card title shown only while the diagnostics Expander is expanded; matches macOS MainWindowView.swift:55-60 and the 695 reference.</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.RunFull.Button.Content" xml:space="preserve">
+    <value>Run full TorrServer check</value>
+    <comment>S-D-3: primary diagnostics button that fans out to port / executable / external-processes / storage checks in parallel and shows an aggregated summary banner. Mirrors macOS ServerDiagnosticsSection.swift:97-136 primaryDiagnosticAction. Read-only: never stops processes, clears cache, saves settings, downloads or starts binaries.</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.CheckPort.Button.Content" xml:space="preserve">
+    <value>Check port 8090</value>
+    <comment>S-D-1: row button that pings /echo via ITorrServerClient.CheckHealthAsync; matches macOS ServerDiagnosticsSection.swift diagnosticAction "Check port 8090".</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.CheckExecutable.Button.Content" xml:space="preserve">
+    <value>Check executable</value>
+    <comment>S-D-1: row button that runs TorrServerBinaryManager.GetInstalledVersionAsync; matches macOS ServerDiagnosticsSection.swift diagnosticAction "Check executable".</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.TestApiKeys.Button.Content" xml:space="preserve">
+    <value>Test all API keys</value>
+    <comment>S-D-1: row button that runs IMetadataApiKeyValidator.ValidateAsync for TMDB/OMDb/Kinopoisk; matches macOS ServerDiagnosticsSection.swift diagnosticAction "Test all API keys".</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.FindProcesses.Button.Content" xml:space="preserve">
+    <value>Find external TorrServer copies</value>
+    <comment>S-D-1: row button that enumerates TorrServer processes via System.Diagnostics.Process.GetProcessesByName; matches macOS ServerDiagnosticsSection.swift diagnosticAction "Find and stop all copies" (stop is S-D-2).</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.CopyReport.Button.Content" xml:space="preserve">
+    <value>Copy report</value>
+    <comment>S-D-1: copies a text diagnostics report to the Windows clipboard; matches macOS ServerDiagnosticsSection.swift diagnosticAction "Copy report".</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.SaveReport.Button.Content" xml:space="preserve">
+    <value>Save report</value>
+    <comment>S-D-1: opens FileSavePicker and writes the diagnostics report to the user-chosen .txt file; matches macOS ServerDiagnosticsSection.swift diagnosticAction "Save report".</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.DownloadLatest.Button.Content" xml:space="preserve">
+    <value>Download latest TorrServer</value>
+    <comment>S-D-1: calls TorrServerBinaryManager.DownloadLatestAsync; only downloads, never auto-starts the binary; matches macOS ServerDiagnosticsSection.swift download row.</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.StopExternal.Button.Content" xml:space="preserve">
+    <value>Stop</value>
+    <comment>S-D-2: per-row button that stages the ExternalTorrServerProcess in the VM's pending-stop slot and shows the inline confirm-stack. Self PID and managed TorrServer PID are filtered out at scan time and never appear as a Stop target.</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.CancelStopExternal.Button.Content" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>S-D-2: cancel button on the inline stop-confirm stack; dismisses the pending stop without touching the process.</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.ConfirmStopExternal.Button.Content" xml:space="preserve">
+    <value>Stop</value>
+    <comment>S-D-2: confirm button on the inline stop-confirm stack; triggers a fresh PID+StartTime re-scan and only then calls Process.Kill on the verified process.</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.RunFull.Subtitle.Text" xml:space="preserve">
+    <value>Port, processes, and executable</value>
+    <comment>S-D-3 review-fix #1: subtitle shown under the primary "Run full TorrServer check" row in the refactored Diagnostics card. Mirrors macOS ServerDiagnosticsSection.swift:108-115 secondary caption under primaryDiagnosticAction. V-15 aligned the serial comma with the Swift caption.</comment>
+  </data>
+  <data name="SettingsPage.Server.Players.Title.Text" xml:space="preserve">
+    <value>Playback apps</value>
+    <comment>V-15: Server "Playback apps" card title. Mirrors macOS MainWindowView.swift:312-357 playerSection and AppLocalization.swift:115-118 "Playback apps".</comment>
+  </data>
+  <data name="SettingsPage.Server.Players.Footer.Text" xml:space="preserve">
+    <value>Select an installed player to make it the default. The Playback category has the full picker.</value>
+    <comment>V-15: footer under the Server "Playback apps" card; points to the Playback category for Browse, Clear, and the "Other app..." picker.</comment>
+  </data>
+  <data name="SettingsPage.Server.Players.Default.Text" xml:space="preserve">
+    <value>Default</value>
+    <comment>V-15: status caption for the currently preferred player row in the Server "Playback apps" card.</comment>
+  </data>
+  <data name="SettingsPage.Server.Players.Installed.Text" xml:space="preserve">
+    <value>Installed</value>
+    <comment>V-15: status caption for a detected player row that is not the current preference.</comment>
+  </data>
+  <data name="SettingsPage.Server.Players.Available.Text" xml:space="preserve">
+    <value>Available</value>
+    <comment>V-15: status caption for the System default row when another player is the current preference.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.Title.Text" xml:space="preserve">
+    <value>TMDB</value>
+    <comment>W09.2: section title for the TMDB metadata-provider configuration card.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.Description.Text" xml:space="preserve">
+    <value>The Movie Database enriches titles, posters, and summaries. A v3 API key is required; get one at themoviedb.org/settings/api. Stored locally with Windows DPAPI.</value>
+    <comment>W09.2: explains the purpose of the TMDB key, points to the source URL, and notes the DPAPI storage location.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.ApiKey.PlaceholderText" xml:space="preserve">
+    <value>Paste your TMDB v3 API key</value>
+    <comment>W09.2: PasswordBox placeholder for the TMDB API key field.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.ApiKey.AutomationName" xml:space="preserve">
+    <value>TMDB API key</value>
+    <comment>W09.2: screen-reader label for the TMDB PasswordBox.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.TestButton.Content" xml:space="preserve">
+    <value>Test key</value>
+    <comment>W09.2: Test button label for validating the TMDB key without persisting it.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.TestButton.AutomationName" xml:space="preserve">
+    <value>Test TMDB API key</value>
+    <comment>W09.2: screen-reader label for the Test button.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.SaveButton.Content" xml:space="preserve">
+    <value>Save</value>
+    <comment>W09.2: Save button label for persisting the TMDB key through DPAPI.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.SaveButton.AutomationName" xml:space="preserve">
+    <value>Save TMDB key</value>
+    <comment>W09.2: screen-reader label for the Save button.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.ClearButton.Content" xml:space="preserve">
+    <value>Clear</value>
+    <comment>W09.2: Clear button label for removing the persisted TMDB key.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.ClearButton.AutomationName" xml:space="preserve">
+    <value>Clear TMDB key</value>
+    <comment>W09.2: screen-reader label for the Clear button.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.StatusNotConfigured.Text" xml:space="preserve">
+    <value>Not configured</value>
+    <comment>W09.2: shown when no TMDB key is stored.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.StatusValidating.Text" xml:space="preserve">
+    <value>Validating…</value>
+    <comment>W09.2: shown while a Test call is in flight.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.StatusValid.Text" xml:space="preserve">
+    <value>Valid</value>
+    <comment>W09.2: shown after a successful Test call.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.StatusInvalid.Text" xml:space="preserve">
+    <value>Invalid key</value>
+    <comment>W09.2: shown after TMDB rejected the key.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.StatusRateLimited.Text" xml:space="preserve">
+    <value>Rate limited</value>
+    <comment>W09.2: shown when TMDB returns a 429 / rate-limit envelope.</comment>
+  </data>
+  <data name="SettingsPage.Tmdb.StatusUnavailable.Text" xml:space="preserve">
+    <value>TMDB unreachable</value>
+    <comment>W09.2: shown when the validation request fails for a non-key reason (network, timeout, 5xx).</comment>
+  </data>
+
+  <data name="SettingsPage.Omdb.Title.Text" xml:space="preserve">
+    <value>OMDb</value>
+    <comment>W09.3: section title for the OMDb metadata-provider configuration card.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.Description.Text" xml:space="preserve">
+    <value>The Open Movie Database enriches titles, posters, and summaries. A free API key is required; get one at omdbapi.com/apikey.aspx. Stored locally with Windows DPAPI.</value>
+    <comment>W09.3: explains the purpose of the OMDb key, points to the source URL, and notes the DPAPI storage location.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.ApiKey.PlaceholderText" xml:space="preserve">
+    <value>Paste your OMDb API key</value>
+    <comment>W09.3: PasswordBox placeholder for the OMDb API key field.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.ApiKey.AutomationName" xml:space="preserve">
+    <value>OMDb API key</value>
+    <comment>W09.3: screen-reader label for the OMDb PasswordBox.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.TestButton.Content" xml:space="preserve">
+    <value>Test key</value>
+    <comment>W09.3: Test button label for validating the OMDb key.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.TestButton.AutomationName" xml:space="preserve">
+    <value>Test OMDb API key</value>
+    <comment>W09.3: screen-reader label for the OMDb Test button.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.SaveButton.Content" xml:space="preserve">
+    <value>Save</value>
+    <comment>W09.3: Save button label for persisting the OMDb key.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.SaveButton.AutomationName" xml:space="preserve">
+    <value>Save OMDb key</value>
+    <comment>W09.3: screen-reader label for the OMDb Save button.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.ClearButton.Content" xml:space="preserve">
+    <value>Clear</value>
+    <comment>W09.3: Clear button label for removing the OMDb key.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.ClearButton.AutomationName" xml:space="preserve">
+    <value>Clear OMDb key</value>
+    <comment>W09.3: screen-reader label for the OMDb Clear button.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.StatusValid.Text" xml:space="preserve">
+    <value>Valid</value>
+    <comment>W09.3: shown after a successful OMDb Test call.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.StatusInvalid.Text" xml:space="preserve">
+    <value>Invalid key</value>
+    <comment>W09.3: shown after OMDb rejected the key.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.StatusRateLimited.Text" xml:space="preserve">
+    <value>Rate limited</value>
+    <comment>W09.3: shown when OMDb returns a rate-limit envelope.</comment>
+  </data>
+  <data name="SettingsPage.Omdb.StatusUnavailable.Text" xml:space="preserve">
+    <value>OMDb unreachable</value>
+    <comment>W09.3: shown when the validation request fails for a non-key reason.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.Title.Text" xml:space="preserve">
+    <value>Kinopoisk</value>
+    <comment>W09.3: section title for the Kinopoisk metadata-provider configuration card.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.Description.Text" xml:space="preserve">
+    <value>Unofficial Kinopoisk API. A token is required; get one at kinopoiskapiunofficial.tech. Stored locally with Windows DPAPI.</value>
+    <comment>W09.3: explains the purpose of the Kinopoisk token.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.ApiKey.PlaceholderText" xml:space="preserve">
+    <value>Paste your Kinopoisk token</value>
+    <comment>W09.3: PasswordBox placeholder for the Kinopoisk token.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.ApiKey.AutomationName" xml:space="preserve">
+    <value>Kinopoisk API token</value>
+    <comment>W09.3: screen-reader label for the Kinopoisk PasswordBox.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.TestButton.Content" xml:space="preserve">
+    <value>Test key</value>
+    <comment>W09.3: Test button label for the Kinopoisk token.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.TestButton.AutomationName" xml:space="preserve">
+    <value>Test Kinopoisk token</value>
+    <comment>W09.3: screen-reader label for the Kinopoisk Test button.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.SaveButton.Content" xml:space="preserve">
+    <value>Save</value>
+    <comment>W09.3: Save button label for persisting the Kinopoisk token.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.SaveButton.AutomationName" xml:space="preserve">
+    <value>Save Kinopoisk token</value>
+    <comment>W09.3: screen-reader label for the Kinopoisk Save button.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.ClearButton.Content" xml:space="preserve">
+    <value>Clear</value>
+    <comment>W09.3: Clear button label for removing the Kinopoisk token.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.ClearButton.AutomationName" xml:space="preserve">
+    <value>Clear Kinopoisk token</value>
+    <comment>W09.3: screen-reader label for the Kinopoisk Clear button.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.StatusValid.Text" xml:space="preserve">
+    <value>Valid</value>
+    <comment>W09.3: shown after a successful Kinopoisk Test call.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.StatusInvalid.Text" xml:space="preserve">
+    <value>Invalid key</value>
+    <comment>W09.3: shown after Kinopoisk rejected the token.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.StatusRateLimited.Text" xml:space="preserve">
+    <value>Rate limited</value>
+    <comment>W09.3: shown when Kinopoisk returns 429.</comment>
+  </data>
+  <data name="SettingsPage.Kinopoisk.StatusUnavailable.Text" xml:space="preserve">
+    <value>Kinopoisk unreachable</value>
+    <comment>W09.3: shown when the validation request fails for a non-key reason.</comment>
+  </data>
+  <data name="SettingsPage.Anilist.Title.Text" xml:space="preserve">
+    <value>AniList</value>
+    <comment>W09.3: section title for the AniList info card.</comment>
+  </data>
+  <data name="SettingsPage.Anilist.Description.Text" xml:space="preserve">
+    <value>Anime metadata via the public AniList API.</value>
+    <comment>W09.3: short description of AniList.</comment>
+  </data>
+  <data name="SettingsPage.Anilist.Body.Text" xml:space="preserve">
+    <value>No API key required. Always enabled when metadata resolution is active.</value>
+    <comment>W09.3: explains AniList does not need a key.</comment>
+  </data>
+
+  <!-- LibraryPage player picker (W09.x) -->
+  <data name="LibraryPage.DetailPane.PlayerPicker.AutomationName" xml:space="preserve">
+    <value>Player picker</value>
+    <comment>W09.x: screen-reader label for the Library player picker dropdown.</comment>
+  </data>
+  <data name="LibraryPage.PlayerPicker.ChooseAnother.Text" xml:space="preserve">
+    <value>Choose another app…</value>
+    <comment>W09.x: Flyout item for opening the .exe file picker.</comment>
+  </data>
+  <data name="LibraryPage.PlayerPicker.Reset.Text" xml:space="preserve">
+    <value>Reset to MPC-BE default</value>
+    <comment>W09.x: Flyout item for resetting the player to the MPC-BE fallback.</comment>
+  </data>
+  <data name="LibraryPage.PlayerPicker.NoPlayersDetected.Text" xml:space="preserve">
+    <value>No installed players detected. Choose another app…</value>
+    <comment>W09.x: shown when the auto-detect probe finds zero players.</comment>
+  </data>
+  <data name="LibraryPage.DetailPane.Files.PlayButton.DisabledTooltip" xml:space="preserve">
+    <value>No video player is configured. Choose one in the picker above.</value>
+    <comment>W09.x: tooltip on the per-row Watch button when no player is configured.</comment>
+  </data>
+  <data name="LibraryPage.PlayerPicker.DefaultText" xml:space="preserve">
+    <value>Choose player…</value>
+    <comment>W09.x: default label shown when no player is configured.</comment>
+  </data>
+  <data name="SettingsPage.Category.General.Text" xml:space="preserve">
+    <value>General</value>
+    <comment>W09.4: Settings left-category label for the General section. W09.10: the player card moved to Playback.</comment>
+  </data>
+  <data name="SettingsPage.Category.Server.Text" xml:space="preserve">
+    <value>Server</value>
+    <comment>W09.4: Settings left-category label for the Server section (TorrServer endpoint).</comment>
+  </data>
+  <data name="SettingsPage.Category.InterfaceSearch.Text" xml:space="preserve">
+    <value>Interface &amp; Search</value>
+    <comment>W09.4: Settings left-category label for Interface &amp; Search (planned, no controls).</comment>
+  </data>
+  <data name="SettingsPage.Category.Playback.Text" xml:space="preserve">
+    <value>Playback</value>
+    <comment>W09.4: Settings left-category label for Playback (default video player choice).</comment>
+  </data>
+  <data name="SettingsPage.Category.Downloads.Text" xml:space="preserve">
+    <value>Downloads</value>
+    <comment>W09.4: Settings left-category label for Downloads (planned, no controls).</comment>
+  </data>
+  <data name="SettingsPage.Category.Metadata.Text" xml:space="preserve">
+    <value>Metadata</value>
+    <comment>W09.4: Settings left-category label for Metadata (TMDB/OMDb/Kinopoisk/AniList cards).</comment>
+  </data>
+  <data name="SettingsPage.Category.Keyboard.Text" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>W09.11: Settings left-category label for the Keyboard shortcuts reference.</comment>
+  </data>
+  <data name="SettingsPage.Category.General.Title.Text" xml:space="preserve">
+    <value>General</value>
+    <comment>W09.4: right-pane title for the General category.</comment>
+  </data>
+  <data name="SettingsPage.Category.General.Subtitle.Text" xml:space="preserve">
+    <value>App-wide preferences: startup and behavior, default handler registration, and notifications.</value>
+    <comment>W09.4: right-pane subtitle for the General category. W09.10: the player choice moved to Playback. W09.12: notifications and events cards added. S7.16: privacy card removed.</comment>
+  </data>
+  <data name="SettingsPage.Category.Server.Title.Text" xml:space="preserve">
+    <value>Server Settings</value>
+    <comment>W09.4: right-pane title for the Server category. macOS SettingsWindowView.swift:39-47 renders "Server Settings" for .server.</comment>
+  </data>
+  <data name="SettingsPage.Category.Server.Subtitle.Text" xml:space="preserve">
+    <value>Manage the server, executable, storage, and playback apps.</value>
+    <comment>W09.4: right-pane subtitle for the Server category. macOS SettingsWindowView.swift:49-88 message(language:) for .server.</comment>
+  </data>
+  <data name="SettingsPage.CategorySearch.PlaceholderText" xml:space="preserve">
+    <value>Search settings</value>
+    <comment>Placeholder for the sidebar search capsule above the category list.</comment>
+  </data>
+  <data name="SettingsPage.CategorySearch.AutomationName" xml:space="preserve">
+    <value>Search settings categories</value>
+    <comment>Screen-reader name for the sidebar search capsule above the category list.</comment>
+  </data>
+  <data name="SettingsPage.Category.InterfaceSearch.Title.Text" xml:space="preserve">
+    <value>Interface &amp; Search</value>
+    <comment>W09.4: right-pane title for the Interface &amp; Search category.</comment>
+  </data>
+  <data name="SettingsPage.Category.InterfaceSearch.Subtitle.Text" xml:space="preserve">
+    <value>Which pages keep an entry in the sidebar.</value>
+    <comment>W09.8: right-pane subtitle for the Interface &amp; Search category, now functional (sidebar visibility toggles).</comment>
+  </data>
+  <data name="SettingsPage.Category.Playback.Title.Text" xml:space="preserve">
+    <value>Playback</value>
+    <comment>W09.4: right-pane title for the Playback category.</comment>
+  </data>
+  <data name="SettingsPage.Category.Playback.Subtitle.Text" xml:space="preserve">
+    <value>Which app opens streams and downloaded files.</value>
+    <comment>W09.4: right-pane subtitle for the Playback category. W09.10: no longer promises transcode/subtitle controls the port does not have.</comment>
+  </data>
+  <data name="SettingsPage.Category.Downloads.Title.Text" xml:space="preserve">
+    <value>Downloads</value>
+    <comment>W09.4: right-pane title for the Downloads category.</comment>
+  </data>
+  <data name="SettingsPage.Category.Downloads.Subtitle.Text" xml:space="preserve">
+    <value>Offline download queue, resume policy, save location, and disk-usage limits.</value>
+    <comment>W09.4: right-pane subtitle for the Downloads category.</comment>
+  </data>
+  <data name="SettingsPage.Category.Metadata.Title.Text" xml:space="preserve">
+    <value>Metadata</value>
+    <comment>W09.4: right-pane title for the Metadata category.</comment>
+  </data>
+  <data name="SettingsPage.Category.Metadata.Subtitle.Text" xml:space="preserve">
+    <value>Configure movie, TV, and anime metadata providers. Keys are stored locally with Windows DPAPI.</value>
+    <comment>W09.4: right-pane subtitle for the Metadata category.</comment>
+  </data>
+  <data name="SettingsPage.Category.Keyboard.Title.Text" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>W09.4: right-pane title for the Keyboard category.</comment>
+  </data>
+  <data name="SettingsPage.Category.Keyboard.Subtitle.Text" xml:space="preserve">
+    <value>Global and Library keyboard shortcuts available in the Windows app.</value>
+    <comment>W09.11: right-pane subtitle for the Keyboard category (informational shortcut reference).</comment>
+  </data>
+  <data name="SettingsPage.Planned.Header.Text" xml:space="preserve">
+    <value>Planned</value>
+    <comment>W09.4: header for placeholder cards in not-yet-implemented categories.</comment>
+  </data>
+  <data name="SettingsPage.Planned.Body.Text" xml:space="preserve">
+    <value>This section is planned for a future release. No settings are available yet.</value>
+    <comment>W09.4: body text for placeholder cards in not-yet-implemented categories.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.General.Title.Text" xml:space="preserve">
+    <value>General</value>
+    <comment>W09.5: section title for the metadata-wide preferences card.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.General.Subtitle.Text" xml:space="preserve">
+    <value>Metadata language and AniList coverage apply to every provider below.</value>
+    <comment>W09.5: one-line subtitle for the metadata General card.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Language.Header.Text" xml:space="preserve">
+    <value>Metadata language</value>
+    <comment>W09.5: header label for the metadata language ComboBox.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Language.Description.Text" xml:space="preserve">
+    <value>Used for TMDB, Kinopoisk, and AniList queries. OMDb always returns English.</value>
+    <comment>W09.5: description under the metadata language picker.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.AniList.Header.Text" xml:space="preserve">
+    <value>Include anime metadata from AniList</value>
+    <comment>W09.5: header label for the AniList toggle.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.AniList.Description.Text" xml:space="preserve">
+    <value>Turn off to exclude AniList from the provider fan-out. AniList needs no API key.</value>
+    <comment>W09.5: description under the AniList toggle.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Header.Text" xml:space="preserve">
+    <value>Metadata source</value>
+    <comment>W09.9: header label for the metadata source mode picker (macOS SettingsView.swift:604 "Metadata provider").</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Description.Text" xml:space="preserve">
+    <value>Which service resolves titles. Sources without a working API key are skipped. Off stops all lookups and keeps the metadata already stored.</value>
+    <comment>W09.9: explains the mode picker and states that Off never deletes stored metadata.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Disabled.Text" xml:space="preserve">
+    <value>Off</value>
+    <comment>W09.9: MetadataSourceMode.disabled (macOS SettingsView.swift:795).</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Omdb.Text" xml:space="preserve">
+    <value>OMDb</value>
+    <comment>W09.9: MetadataSourceMode.omdb.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Kinopoisk.Text" xml:space="preserve">
+    <value>Kinopoisk</value>
+    <comment>W09.9: MetadataSourceMode.kinopoisk.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Tmdb.Text" xml:space="preserve">
+    <value>TMDB</value>
+    <comment>W09.9: MetadataSourceMode.tmdb.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Combined.Text" xml:space="preserve">
+    <value>Combined</value>
+    <comment>W09.9: MetadataSourceMode.combined (macOS SettingsView.swift:797).</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Order.Header.Text" xml:space="preserve">
+    <value>Lookup order</value>
+    <comment>W09.9: title of the combined lookup-order list (macOS SettingsView.swift:675).</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Order.Description.Text" xml:space="preserve">
+    <value>If a source cannot find the title, the app automatically tries the next one. Drag sources to change priority.</value>
+    <comment>W12-metadata-order: macOS footer text (SettingsView.swift:686-688).</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Provider.Omdb.Text" xml:space="preserve">
+    <value>OMDb</value>
+    <comment>W09.9: provider display name in the lookup-order list.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Provider.Kinopoisk.Text" xml:space="preserve">
+    <value>КиноПоиск</value>
+    <comment>W09.9: provider display name in the lookup-order list.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Provider.Tmdb.Text" xml:space="preserve">
+    <value>TMDB</value>
+    <comment>W09.9: provider display name in the lookup-order list.</comment>
+  </data>
+  <data name="SettingsPage.Metadata.Provider.Anilist.Text" xml:space="preserve">
+    <value>AniList</value>
+    <comment>W09.9: AniList display name (kept for the AniList toggle wording; AniList is not part of the stored order, matching macOS).</comment>
+  </data>
+
+  <!--
+    W10.1 review-fix #1: TorrServer status block on the sidebar footer
+    (Controls/TorrServerStatusView.xaml). The "TorrServer" brand label
+    introduced in W10.1 has been removed (the sidebar brand already
+    reads "TorrServe NT" via NavigationView.PaneHeader). The 2026-12-15
+    sidebar parity pass dropped the endpoint caption and the metrics
+    placeholder: the macOS block shows only the status header and the
+    always-visible speed / material-count row.
+  -->
+
+  <!--
+    W10.1: OfflinePage.xaml header and TorrServer status card.
+  -->
+  <data name="OfflinePage.Header.Title.Text" xml:space="preserve">
+    <value>Offline</value>
+    <comment>V-08 (D3): page header title mirrors macOS AppSection.offline title ("Offline").</comment>
+  </data>
+  <data name="OfflinePage.Header.Subtitle.Text" xml:space="preserve">
+    <value>Saved files from your downloads — choose a material on the left to see its files and actions.</value>
+    <comment>W10.1: page header subtitle for the Offline downloads screen.</comment>
+  </data>
+  <data name="OfflinePage.StatusCard.Header.Text" xml:space="preserve">
+    <value>TorrServer status</value>
+    <comment>W10.1: caption above the TorrServer health summary on the Offline page.</comment>
+  </data>
+
+  <!--
+    W10.5: Accessibility name for the Start/Stop circular button on the sidebar
+    status block. Narrator reads this on Tab-focus. The live XAML binds
+    AutomationProperties.Name to the button's tooltip (start / stop / why it
+    is disabled), so this key stays reserved for the W11 localisation pass.
+  -->
+  <data name="TorrServerStatusView.LifecycleButton.AutomationName" xml:space="preserve">
+    <value>TorrServer lifecycle</value>
+    <comment>W10.5: Accessibility name for the Start/Stop circular button. Narrator reads this on Tab-focus.</comment>
+  </data>
+
+  <data name="SettingsPage.TorrServer.BinarySection.Title.Text" xml:space="preserve">
+    <value>TorrServer executable</value>
+    <comment>W10.6: subtitle of the executable picker card inside the Server settings page.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.PathDisplay.Text" xml:space="preserve">
+    <value>(no TorrServer binary selected)</value>
+    <comment>W10.6: shown as placeholder text when no executable has been picked yet. Updated from code-behind on Browse/Clear/Load.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.BrowseButton.Content" xml:space="preserve">
+    <value>Browse...</value>
+    <comment>W10.6: caption of the Browse button that opens FileOpenPicker.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.BrowseButton.AutomationName" xml:space="preserve">
+    <value>Browse TorrServer executable</value>
+    <comment>W10.6: Narrator label for the Browse button.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.ClearButton.Content" xml:space="preserve">
+    <value>Clear</value>
+    <comment>W10.6: caption of the Clear button that removes the persisted executable path.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.ClearButton.AutomationName" xml:space="preserve">
+    <value>Clear TorrServer executable selection</value>
+    <comment>W10.6: Narrator label for the Clear button.</comment>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.NoBinarySelected" xml:space="preserve">
+    <value>(no TorrServer binary selected)</value>
+    <comment>W10.6: fallback string used by UpdateTorrServerBinaryPathDisplay when no path is set.</comment>
+  </data>
+
+  <data name="LibraryPage.Master.AddButton.Content" xml:space="preserve">
+    <value>Add</value>
+    <comment>W10.7: missing Content key for the DropDownButton trigger; previously rendered blank because only .AutomationName existed. Visible caption matches the Flyout content "Add to library".</comment>
+  </data>
+
+  <!--
+    W06.2 review-fix #1: queued InfoBar (per-row DownloadBadge removed in rf12 stage 1).
+  -->
+  <data name="LibraryPage.FileRow.CancelDownloadButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Cancel download</value>
+    <comment>S-F.1 rf6 Stream A: UIA name for the per-file Cancel button in the Library detail pane's Files section. Disambiguates from the existing Download button (LibraryPage.DetailPane.Files.DownloadButton.AutomationName = "Download file") so screen readers announce the destructive action.</comment>
+  </data>
+
+  <!--
+    W06.2: Download button accessibility + label. x:Uid on the Button
+    resolves DownloadButton.AutomationName; the inner TextBlock's x:Uid
+    resolves DownloadButton.Label.Text.
+  -->
+  <data name="LibraryPage.DetailPane.Files.DownloadButton.AutomationName" xml:space="preserve">
+    <value>Download file</value>
+    <comment>W06.2: UIA name for the per-file Download button in the Library detail pane.</comment>
+  </data>
+  <data name="LibraryPage.DetailPane.Files.DownloadButton.Label.Text" xml:space="preserve">
+    <value>Download</value>
+    <comment>W06.2: visible label for the per-file Download button.</comment>
+  </data>
+
+  <!--
+    W06.2: Offline page header subtitle was the W10.1 placeholder copy.
+    Override here so the new W06.2 page surfaces a meaningful subtitle
+    that points at the file-row Download button.
+  -->
+  <data name="OfflinePage.Empty.Title.Text" xml:space="preserve">
+    <value>No offline downloads yet</value>
+    <comment>V-08: empty-state title mirrors macOS OfflineDownloadsView.swift:28.</comment>
+  </data>
+  <data name="OfflinePage.Empty.Body.Text" xml:space="preserve">
+    <value>Download a movie or episode from your library to watch without an internet connection.</value>
+    <comment>V-08: empty-state body mirrors macOS OfflineDownloadsView.swift:30-32.</comment>
+  </data>
+  <data name="OfflinePage.Empty.PurgeStale.Content" xml:space="preserve">
+    <value>Purge stale records</value>
+    <comment>S-F.1 rf7: Content for the bulk-action button that removes Completed rows whose file is no longer on disk. Visible only when HasStaleRows is true.</comment>
+  </data>
+
+  <!--
+    W06.2: per-row action buttons on the Offline page. The Button's x:Uid
+    resolves the .Content / .AutomationName properties directly.
+  -->
+  <data name="OfflinePage.Row.CancelButton.Content" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>W06.2: Cancel button on each Offline downloads row. Visible caption.</comment>
+  </data>
+  <data name="OfflinePage.Row.CancelButton.AutomationName" xml:space="preserve">
+    <value>Cancel download</value>
+    <comment>W06.2: UIA name for the row Cancel button (Narrator reads this).</comment>
+  </data>
+  <data name="OfflinePage.Row.RetryButton.Content" xml:space="preserve">
+    <value>Retry</value>
+    <comment>W06.2: Retry button on each failed/cancelled Offline downloads row.</comment>
+  </data>
+  <data name="OfflinePage.Row.RetryButton.AutomationName" xml:space="preserve">
+    <value>Retry download</value>
+    <comment>W06.2: UIA name for the row Retry button.</comment>
+  </data>
+  <data name="OfflinePage.Row.RemoveButton.Content" xml:space="preserve">
+    <value>Remove</value>
+    <comment>W06.2: Remove button on each completed/failed/cancelled Offline downloads row.</comment>
+  </data>
+  <data name="OfflinePage.Row.RemoveButton.AutomationName" xml:space="preserve">
+    <value>Remove download</value>
+    <comment>W06.2: UIA name for the row Remove button.</comment>
+  </data>
+
+  <!--
+    S-F: Watch + two-step Confirm-Remove / Cancel + Completed-section
+    header / empty stub. Watch sits leftmost on Completed rows (matches
+    macOS order Watch / Show-in-Finder / Trash). The Confirm Remove / Cancel
+    pair appears after the first Remove click — NOT a ContentDialog (the
+    same pattern used in S-B Clear cache and Search clear).
+  -->
+  <data name="OfflinePage.Row.WatchButton.Content" xml:space="preserve">
+    <value>Watch</value>
+    <comment>S-F: Watch button on each Completed Offline downloads row. Launches the configured external player against the local file via IVideoPlayerLauncher.</comment>
+  </data>
+  <data name="OfflinePage.Row.WatchButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Watch download</value>
+    <comment>S-F: UIA name for the row Watch button.</comment>
+  </data>
+  <data name="OfflinePage.Row.ConfirmRemoveButton.Content" xml:space="preserve">
+    <value>Confirm Remove</value>
+    <comment>S-F: second-click confirmation on the row Remove action. Mirrors the macOS confirmation popover. Sends the local file to the Recycle Bin and drops the history record.</comment>
+  </data>
+  <data name="OfflinePage.Row.ConfirmRemoveButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Confirm remove downloaded file</value>
+    <comment>S-F: UIA name for the row Confirm Remove button.</comment>
+  </data>
+  <data name="OfflinePage.Row.CancelRemoveButton.Content" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>S-F: cancel the in-progress two-step Remove confirmation. Hides the Confirm Remove / Cancel pair and restores the idle strip (Watch + Remove).</comment>
+  </data>
+  <data name="OfflinePage.Row.CancelRemoveButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Cancel remove</value>
+    <comment>S-F: UIA name for the row Cancel Remove button.</comment>
+  </data>
+  <data name="OfflinePage.Completed.Section.Header.Text" xml:space="preserve">
+    <value>Saved downloads</value>
+    <comment>S-F: header above the Completed-only Offline downloads section. macOS uses the section title "Saved downloads".</comment>
+  </data>
+  <data name="OfflinePage.Completed.Empty.Title.Text" xml:space="preserve">
+    <value>No offline downloads yet</value>
+    <comment>S-F: empty stub title shown under the Saved downloads section when no rows have completed yet (but the active list is non-empty).</comment>
+  </data>
+  <data name="OfflinePage.Completed.Empty.Body.Text" xml:space="preserve">
+    <value>Download a movie or episode from your library to watch without an internet connection.</value>
+    <comment>S-F: empty stub body shown under the Saved downloads section when no rows have completed yet.</comment>
+  </data>
+
+  <!--
+    rf2: per-group "Files" header inside the grouped OfflineMediaGroupTemplate.
+    Mirrors macOS OfflineDownloadsView.swift:184 (the section title above the
+    per-group file list). Resource-bound so W11 can translate the same key
+    for ru / zh-CN without XAML changes.
+  -->
+  <data name="OfflinePage.Group.Files.Header.Text" xml:space="preserve">
+    <value>Files</value>
+    <comment>rf2: section header text above the file list inside each grouped Saved-downloads card. macOS reference: OfflineDownloadsView.swift:184.</comment>
+  </data>
+  <data name="OfflinePage.Detail.Placeholder.Title.Text" xml:space="preserve">
+    <value>Select a saved material</value>
+    <comment>rf3: detail-pane placeholder title when no Saved-downloads group is selected. Mirrors macOS ContentUnavailableView at OfflineDownloadsView.swift:140.</comment>
+  </data>
+  <data name="OfflinePage.Detail.Placeholder.Body.Text" xml:space="preserve">
+    <value>Choose a movie or series from the list on the left to see its files and actions.</value>
+    <comment>rf3: detail-pane placeholder body when no Saved-downloads group is selected. Mirrors macOS ContentUnavailableView description at OfflineDownloadsView.swift:140.</comment>
+  </data>
+  <data name="OfflinePage.Group.Kind.Series" xml:space="preserve">
+    <value>Series</value>
+    <comment>V-07: Offline group kind label for series. Mirrors macOS OfflineMediaCard.swift:25 (Series) and OfflineDownloadsView.swift:175.</comment>
+  </data>
+  <data name="OfflinePage.Group.Kind.Movie" xml:space="preserve">
+    <value>Movie</value>
+    <comment>V-07: Offline group kind label for movies. Mirrors macOS OfflineMediaCard.swift:25 (Movie) and OfflineDownloadsView.swift:175.</comment>
+  </data>
+  <data name="OfflinePage.Group.FilesLabel" xml:space="preserve">
+    <value>Files: </value>
+    <comment>V-07: prefix before the file count in the Offline group description. Mirrors macOS OfflineMediaCard.swift:26 ("Files: N"). Trailing space is intentional and preserved by xml:space.</comment>
+  </data>
+
+  <!--
+    S-F: per-row Reveal button (Show in Explorer) for Completed rows.
+    Icon-only button — Content is a fallback for accessibility tools
+    that ignore FontIcon glyphs. The InfoBar below surfaces Watch /
+    Reveal playback errors at page level; the message strings live
+    here so the same copy localizes with the rest of the page.
+  -->
+  <data name="OfflinePage.Row.RevealButton.Content" xml:space="preserve">
+    <value>Reveal</value>
+    <comment>S-F: Reveal button on each Completed Offline downloads row. Icon-only button; this Content is a fallback caption used when the FontIcon glyph is unavailable.</comment>
+  </data>
+  <data name="OfflinePage.Row.RevealButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Reveal downloaded file in Explorer</value>
+    <comment>S-F: UIA name for the row Reveal button (Narrator reads this).</comment>
+  </data>
+  <data name="OfflinePage.Row.RevealButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Show in Explorer</value>
+    <comment>S-F: tooltip for the row Reveal button. Opens the local file's parent folder with the file selected in a new Explorer window.</comment>
+  </data>
+  <data name="OfflinePage.ErrorBar.Title" xml:space="preserve">
+    <value>Couldn't open file</value>
+    <comment>S-F: InfoBar title shown above the sections block when Watch / Reveal reports a NoHandler or Failed outcome.</comment>
+  </data>
+  <data name="OfflinePage.Error.NoHandler.Message" xml:space="preserve">
+    <value>No video player is configured. Pick a player in Settings → Playback to choose one.</value>
+    <comment>S-F: InfoBar body when IVideoPlayerLauncher returns NoHandler. W09.10: the player card lives in Settings → Playback.</comment>
+  </data>
+  <data name="OfflinePage.Error.NoPlayer.Message" xml:space="preserve">
+    <value>Couldn't open the downloaded file in the default video player.</value>
+    <comment>S-F: InfoBar body when IVideoPlayerLauncher returns Failed. Generic shell-exec failure (player missing, file moved, ACL).</comment>
+  </data>
+
+  <!--
+    S-F.5: 3-mode picker (Compact / Posters / Cards) tooltip + UIA name
+    resource keys. Russian translations deferred to a future
+    localization pass per AGENTS.md "user-facing strings use resource
+    keys as inexpensive localization groundwork". Mirrors the
+    LibraryPage.Master.ViewModeList/Posters/Cards precedent shape.
+  -->
+  <data name="OfflinePage.DisplayMode.Picker.Compact.ToolTipService.ToolTip" xml:space="preserve">
+    <value>List</value>
+    <comment>S-F.5: tooltip for the Compact segment of the Saved-downloads display-mode picker. Mirrors macOS LibraryDisplayMode.compact title.</comment>
+  </data>
+  <data name="OfflinePage.DisplayMode.Picker.Compact.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Compact view</value>
+    <comment>S-F.5: UIA name for the Compact segment of the Saved-downloads display-mode picker.</comment>
+  </data>
+  <data name="OfflinePage.DisplayMode.Picker.Posters.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Posters</value>
+    <comment>S-F.5: tooltip for the Posters segment of the Saved-downloads display-mode picker. Mirrors macOS LibraryDisplayMode.posters title.</comment>
+  </data>
+  <data name="OfflinePage.DisplayMode.Picker.Posters.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Posters view</value>
+    <comment>S-F.5: UIA name for the Posters segment of the Saved-downloads display-mode picker.</comment>
+  </data>
+  <data name="OfflinePage.DisplayMode.Picker.Cards.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Cards</value>
+    <comment>S-F.5: tooltip for the Cards segment of the Saved-downloads display-mode picker. Mirrors macOS LibraryDisplayMode.cards title.</comment>
+  </data>
+  <data name="OfflinePage.DisplayMode.Picker.Cards.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Cards view</value>
+    <comment>S-F.5: UIA name for the Cards segment of the Saved-downloads display-mode picker.</comment>
+  </data>
+
+  <!--
+    V-01 review-fix #1: macOS ServerSettingsGroup footer captions.
+    Each footer sits below its card and summarises the group in one
+    sentence (caption style, secondary brush, wrap). Resource-bound so
+    W11 can translate the same keys for ru and zh-CN without XAML changes.
+  -->
+  <data name="SettingsPage.Executable.Footer.Text" xml:space="preserve">
+    <value>The TorrServer executable used to start the server.</value>
+    <comment>V-01: footer caption under the Executable card on the Server page. Mirrors macOS ServerSettingsGroup footer for the executable group.</comment>
+  </data>
+  <data name="SettingsPage.Storage.Footer.Text" xml:space="preserve">
+    <value>TorrServer buffer, disk cache and available space.</value>
+    <comment>V-01: footer caption under the Storage card on the Server page. Mirrors macOS ServerSettingsGroup footer for the storage group.</comment>
+  </data>
+  <data name="SettingsPage.Diagnostics.Footer.Text" xml:space="preserve">
+    <value>Check the server, port, executable, external processes, and metadata API keys.</value>
+    <comment>V-01: footer caption under the Diagnostics card on the Server page. Mirrors macOS ServerSettingsGroup footer for the diagnostics group.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.MemoryOnly.Caption.Text" xml:space="preserve">
+    <value>Cache is kept in memory only.</value>
+    <comment>V-01: caption text for the memory-only notice row in the Cache settings card. Replaces the prior InfoBar so the row uses the same chrome as the other cache-settings rows.</comment>
+  </data>
+  <data name="SettingsPage.CacheSettings.Storage.Subtitle.Text" xml:space="preserve">
+    <value>Memory is faster; disk keeps cached data between operations.</value>
+    <comment>V-01: secondary subtitle under the "Cache storage" header in the Cache settings card. Explains the trade-off between Memory and Disk so the UseDisk toggle reads with context.</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Title.Text" xml:space="preserve">
+    <value>Downloads</value>
+    <comment>S-E: section title above the Downloads folder card.</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Folder.Header.Text" xml:space="preserve">
+    <value>Downloads folder</value>
+    <comment>S-E: header of the downloads folder row inside the card.</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Folder.BrowseButton.Content" xml:space="preserve">
+    <value>Choose...</value>
+    <comment>S-E: caption of the Choose button.</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Folder.ClearButton.Content" xml:space="preserve">
+    <value>Reset</value>
+    <comment>S-E: caption of the Reset button (clears override, returns to default).</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Folder.Footer.Text" xml:space="preserve">
+    <value>New downloads use this folder. Existing files stay where they were saved. Changing the folder does not move active downloads.</value>
+    <comment>S-E: footer caption under the Downloads folder card. macOS parity - no file migration on folder change.</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.Title.Text" xml:space="preserve">
+    <value>Downloaded Movies</value>
+    <comment>W09.13: section heading above the completed offline downloads card (macOS SettingsView.swift:352-461).</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.Empty.Text" xml:space="preserve">
+    <value>No downloaded movies yet</value>
+    <comment>W09.13: empty-state caption inside the Downloaded Movies card when no completed rows exist.</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.Footer.Empty.Text" xml:space="preserve">
+    <value>Completed offline downloads will appear here.</value>
+    <comment>W09.13: footer hint under the Downloaded Movies card while the list is empty.</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.Footer.TotalLabel.Text" xml:space="preserve">
+    <value>Total files:</value>
+    <comment>W09.13: leading label of the non-empty footer (count + total size, macOS completedOfflineDownloadsFooter).</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.WatchLabel.Text" xml:space="preserve">
+    <value>Watch</value>
+    <comment>W09.13: Watch button label on a completed download row.</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.DeleteLabel.Text" xml:space="preserve">
+    <value>Delete</value>
+    <comment>W09.13: Delete button label on a completed download row.</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.DeleteConfirm.Header.Text" xml:space="preserve">
+    <value>Delete downloaded movie?</value>
+    <comment>W09.13: heading of the in-place delete confirmation strip (macOS confirmationDialog parity).</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.DeleteConfirm.ConfirmButton.Content" xml:space="preserve">
+    <value>Delete</value>
+    <comment>W09.13: destructive confirm button label in the delete confirmation strip.</comment>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.DeleteConfirm.CancelButton.Content" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>W09.13: cancel button label in the delete confirmation strip.</comment>
+  </data>
+  <data name="SettingsPage.Startup.Title.Text" xml:space="preserve">
+    <value>Startup and behavior</value>
+    <comment>W09.7: card title for the General tab startup preferences (macOS SettingsView.swift launchAtLogin / autoStartServer rows).</comment>
+  </data>
+  <data name="SettingsPage.Startup.Description.Text" xml:space="preserve">
+    <value>Control what happens when you sign in to Windows and when TorrServe NT opens.</value>
+    <comment>W09.7: description under the startup card title.</comment>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Header.Text" xml:space="preserve">
+    <value>Open at sign-in</value>
+    <comment>W09.7: header of the launch-at-sign-in toggle. Windows counterpart of macOS launchAtLogin (LaunchAgent plist vs HKCU Run entry).</comment>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Description.Text" xml:space="preserve">
+    <value>Adds a per-user startup entry so TorrServe NT launches when you sign in to Windows.</value>
+    <comment>W09.7: explains the per-user Run entry the toggle writes; no elevation required.</comment>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Toggle.AutomationProperties.Name" xml:space="preserve">
+    <value>Open TorrServe NT when you sign in to Windows</value>
+    <comment>W09.7: screen-reader label for the launch-at-sign-in toggle.</comment>
+  </data>
+  <data name="SettingsPage.Startup.AutoStartServer.Header.Text" xml:space="preserve">
+    <value>Start TorrServer when the app opens</value>
+    <comment>W09.7: header of the server auto-start toggle (macOS autoStartServer).</comment>
+  </data>
+  <data name="SettingsPage.Startup.AutoStartServer.Description.Text" xml:space="preserve">
+    <value>Starts the configured TorrServer executable on launch. Ignored when no executable is set or an external TorrServer already serves the endpoint.</value>
+    <comment>W09.7: states the two guards the launcher actually applies (CanStart + ExternalRunning probe).</comment>
+  </data>
+  <data name="SettingsPage.Startup.AutoStartServer.Toggle.AutomationProperties.Name" xml:space="preserve">
+    <value>Start TorrServer when TorrServe NT opens</value>
+    <comment>W09.7: screen-reader label for the server auto-start toggle.</comment>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Interface.Title.Text" xml:space="preserve">
+    <value>Interface</value>
+    <comment>W09.8: Interface &amp; Search body, Interface section title (macOS SettingsView.swift:561 "Interface").</comment>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Interface.Description.Text" xml:space="preserve">
+    <value>App language and which pages keep an entry in the sidebar.</value>
+    <comment>W09.8: explains that these toggles only change sidebar entries, not the pages themselves.</comment>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Language.Header.Text" xml:space="preserve">
+    <value>Language</value>
+    <comment>W11-rf1: interface language picker row (macOS SettingsView.swift:562-571, AppLocalization languageLabel).</comment>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Language.Description.Text" xml:space="preserve">
+    <value>Applies immediately to the entire app.</value>
+    <comment>W11-rf1: live switch, no restart required.</comment>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Language.Picker.AutomationName" xml:space="preserve">
+    <value>Interface language</value>
+    <comment>W11-rf1: accessibility name for the language ComboBox.</comment>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.ShowOffline.Header.Text" xml:space="preserve">
+    <value>Show Offline in sidebar</value>
+    <comment>W09.8: macOS parity, SettingsView.swift:574 "Show Offline in sidebar" (showsOfflineSection).</comment>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.ShowOffline.Description.Text" xml:space="preserve">
+    <value>Adds the Offline entry to the sidebar. The page and its saved files are left unchanged.</value>
+    <comment>W09.8: states that hiding is nav-only - no file or download state change.</comment>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Search.Title.Text" xml:space="preserve">
+    <value>Torrent Search</value>
+    <comment>W09.8: macOS parity, SettingsView.swift:580 "Torrent Search" section title.</comment>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Search.Description.Text" xml:space="preserve">
+    <value>Search queries TorrServer and the attached TorrentSearch index.</value>
+    <comment>W09.8: macOS footer text, SettingsView.swift:581-583, trimmed to what the Windows port actually queries.</comment>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.ShowSearch.Header.Text" xml:space="preserve">
+    <value>Show Search in sidebar</value>
+    <comment>W09.8: macOS parity, SettingsView.swift:586 "Show Search" (jackettEnabled).</comment>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.ShowSearch.Description.Text" xml:space="preserve">
+    <value>Adds the Search entry to the sidebar. Library keeps its own search box; nothing else changes.</value>
+    <comment>W09.8: clarifies that only the sidebar entry disappears.</comment>
+  </data>
+
+  <data name="Tray.Updates.Check" xml:space="preserve">
+    <value>Check for updates</value>
+    <comment>W10.28-rf5: tray popover, macOS MenuBarPopoverView.updateStatusText.</comment>
+  </data>
+  <data name="Tray.Updates.Checking" xml:space="preserve">
+    <value>Checking for updates…</value>
+    <comment>W10.28-rf5: tray popover, macOS updateStatusText.</comment>
+  </data>
+  <data name="Tray.Updates.Installing" xml:space="preserve">
+    <value>Installing update…</value>
+    <comment>W10.28-rf5: tray popover, macOS updateStatusText.</comment>
+  </data>
+  <data name="Tray.Updates.Available" xml:space="preserve">
+    <value>Update available: {0}</value>
+    <comment>W10.28-rf5: tray popover, macOS updateStatusText.</comment>
+  </data>
+  <data name="Tray.CopyAddress" xml:space="preserve">
+    <value>Copy server address</value>
+    <comment>W10.28-rf5: tray popover, macOS addressSection.</comment>
+  </data>
+  <data name="Tray.AddressCopied" xml:space="preserve">
+    <value>Address copied</value>
+    <comment>W10.28-rf5: tray popover, macOS addressSection help.</comment>
+  </data>
+  <data name="Tray.Material.NowStreaming" xml:space="preserve">
+    <value>Now streaming</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.currentMaterial.</comment>
+  </data>
+  <data name="Tray.Material.Latest" xml:space="preserve">
+    <value>Latest material</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.recentMaterial.</comment>
+  </data>
+  <data name="Tray.Material.NoStream.Text" xml:space="preserve">
+    <value>No active stream</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.noActiveMaterial.</comment>
+  </data>
+  <data name="Tray.Buffer.Text" xml:space="preserve">
+    <value>Buffer</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.buffer.</comment>
+  </data>
+  <data name="Tray.Seeds" xml:space="preserve">
+    <value>Seeds {0}</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.seeds badge.</comment>
+  </data>
+  <data name="Tray.Peers" xml:space="preserve">
+    <value>Peers {0}</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.peers badge.</comment>
+  </data>
+  <data name="Tray.ActiveTorrents.Text" xml:space="preserve">
+    <value>Active torrents</value>
+    <comment>W10.28-rf5: tray popover, macOS activeTorrentsSection.</comment>
+  </data>
+  <data name="Tray.Cache.Text" xml:space="preserve">
+    <value>Cache</value>
+    <comment>W10.28-rf5: tray popover, macOS cacheSection.</comment>
+  </data>
+  <data name="Tray.Cache.Stopped" xml:space="preserve">
+    <value>Server stopped</value>
+    <comment>W10.28-rf5: tray popover, macOS cacheSection.</comment>
+  </data>
+  <data name="Tray.Cache.Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+    <comment>W10.28-rf5: tray popover, macOS cacheSection.</comment>
+  </data>
+  <data name="Tray.Cache.Empty" xml:space="preserve">
+    <value>Empty</value>
+    <comment>W10.28-rf5: tray popover, macOS cacheSection.</comment>
+  </data>
+  <data name="Tray.Cache.Tooltip" xml:space="preserve">
+    <value>Combined buffers of active torrents, rather than total application memory.</value>
+    <comment>W10.28-rf5: tray popover, macOS cacheSection help.</comment>
+  </data>
+  <data name="Tray.SpeedHeader.Text" xml:space="preserve">
+    <value>Speed over 60 seconds</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.speedHistory.</comment>
+  </data>
+  <data name="Tray.Start" xml:space="preserve">
+    <value>Start</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.start.</comment>
+  </data>
+  <data name="Tray.Stop" xml:space="preserve">
+    <value>Stop</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.stop.</comment>
+  </data>
+  <data name="Tray.WebUI.Text" xml:space="preserve">
+    <value>Web UI</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.webUI.</comment>
+  </data>
+  <data name="Tray.Window.Text" xml:space="preserve">
+    <value>Window</value>
+    <comment>W10.28-rf5: tray popover, macOS actionButtons.</comment>
+  </data>
+  <data name="Tray.Restart.Text" xml:space="preserve">
+    <value>Restart server</value>
+    <comment>W10.28-rf5: tray popover, macOS restartSection.</comment>
+  </data>
+  <data name="Tray.Restart.Tooltip" xml:space="preserve">
+    <value>Restarting interrupts the current stream.</value>
+    <comment>W10.28-rf5: tray popover, macOS restartSection help.</comment>
+  </data>
+  <data name="Tray.ShowQr" xml:space="preserve">
+    <value>Show QR code</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.showQRCode.</comment>
+  </data>
+  <data name="Tray.HideQr" xml:space="preserve">
+    <value>Hide QR code</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.hideQRCode.</comment>
+  </data>
+  <data name="Tray.LocalWebUI.Text" xml:space="preserve">
+    <value>Web UI on local network</value>
+    <comment>W10.28-rf5: tray popover, macOS texts.localWebUI.</comment>
+  </data>
+  <data name="Tray.Settings.Text" xml:space="preserve">
+    <value>Settings</value>
+    <comment>W10.28-rf5: tray popover, macOS settings row.</comment>
+  </data>
+  <data name="Tray.Download.Text" xml:space="preserve">
+    <value>Download x64</value>
+    <comment>W10.28-rf5: tray popover, Windows download entry.</comment>
+  </data>
+  <data name="Tray.Download.Progress" xml:space="preserve">
+    <value>Downloading… {0}%</value>
+    <comment>W10.28-rf7: tray popover footer, download in-progress percent.</comment>
+  </data>
+  <data name="Tray.Download.Downloading" xml:space="preserve">
+    <value>Downloading TorrServer…</value>
+    <comment>W10.28-rf7: tray popover footer, indeterminate download state.</comment>
+  </data>
+  <data name="Tray.Download.Done" xml:space="preserve">
+    <value>TorrServer downloaded</value>
+    <comment>W10.28-rf7: tray popover footer, successful download confirmation.</comment>
+  </data>
+  <data name="Tray.Download.Failed" xml:space="preserve">
+    <value>Could not download TorrServer</value>
+    <comment>W10.28-rf7: tray popover footer, failure label (tooltip carries the message).</comment>
+  </data>
+  <data name="Tray.Download.Tooltip" xml:space="preserve">
+    <value>Download the latest TorrServer (x64)</value>
+    <comment>W10.28-rf7: tray popover download button tooltip when enabled.</comment>
+  </data>
+  <data name="Tray.Download.StopServer" xml:space="preserve">
+    <value>Stop the server to download TorrServer</value>
+    <comment>W10.28-rf7: tray popover download button tooltip when the manager-owned server is running.</comment>
+  </data>
+  <data name="Tray.Quit.Text" xml:space="preserve">
+    <value>Quit</value>
+    <comment>W10.28-rf5: tray popover, macOS footer quit.</comment>
+  </data>
+  <data name="Tray.OpenWindow" xml:space="preserve">
+    <value>Open app</value>
+    <comment>W10.28-rf5: tray popover, macOS Window button accessibility label/help.</comment>
+  </data>
+  <!-- W10.28-rf6: Menu Bar chip editor (SectionOrderCloud). Titles drive
+       MenuBarSettings.SectionTitleLocalized; the hint + Default button are
+       bound via x:Uid on the SettingsPage card. -->
+  <data name="MenuBar.Section.serverVersion.Text" xml:space="preserve">
+    <value>MatriX &amp; updates</value>
+    <comment>W10.28-rf6: chip title for the serverVersion section (macOS MenuBarPopoverSection.serverVersion).</comment>
+  </data>
+  <data name="MenuBar.Section.serverAddress.Text" xml:space="preserve">
+    <value>Server address</value>
+    <comment>W10.28-rf6: chip title for the serverAddress section.</comment>
+  </data>
+  <data name="MenuBar.Section.recentMaterial.Text" xml:space="preserve">
+    <value>Latest material</value>
+    <comment>W10.28-rf6: chip title for the recentMaterial section.</comment>
+  </data>
+  <data name="MenuBar.Section.activeTorrents.Text" xml:space="preserve">
+    <value>Active torrents</value>
+    <comment>W10.28-rf6: chip title for the activeTorrents section.</comment>
+  </data>
+  <data name="MenuBar.Section.cache.Text" xml:space="preserve">
+    <value>Cache usage</value>
+    <comment>W10.28-rf6: chip title for the cache section.</comment>
+  </data>
+  <data name="MenuBar.Section.speed.Text" xml:space="preserve">
+    <value>Speed</value>
+    <comment>W10.28-rf6: chip title for the speed section.</comment>
+  </data>
+  <data name="MenuBar.Section.quickActions.Text" xml:space="preserve">
+    <value>Quick actions</value>
+    <comment>W10.28-rf6: chip title for the quickActions section.</comment>
+  </data>
+  <data name="MenuBar.Section.restart.Text" xml:space="preserve">
+    <value>Restart server</value>
+    <comment>W10.28-rf6: chip title for the restart section.</comment>
+  </data>
+  <data name="MenuBar.Section.qrCode.Text" xml:space="preserve">
+    <value>QR code</value>
+    <comment>W10.28-rf6: chip title for the qrCode section.</comment>
+  </data>
+  <data name="MenuBar.Section.settings.Text" xml:space="preserve">
+    <value>Settings</value>
+    <comment>W10.28-rf6: chip title for the settings section.</comment>
+  </data>
+  <data name="SettingsPage.MenuBar.OrderHint.Text" xml:space="preserve">
+    <value>Drag items to change their order. Hidden items appear dimmed.</value>
+    <comment>W10.28-rf6: instruction caption above the chip cloud.</comment>
+  </data>
+  <data name="SettingsPage.MenuBar.DefaultButton.Content" xml:space="preserve">
+    <value>Default</value>
+    <comment>W10.28-rf6: HyperlinkButton label that resets the chip order to DefaultSectionOrder.</comment>
+  </data>
+  <!-- W09.12: General tab Notifications / Events cards (macOS
+       SettingsView.swift:143-197; Privacy removed in S7.16). Toggle row keys
+       use the property name after the uid (SettingsToggleRow.Header / .Description). -->
+  <data name="SettingsPage.Notifications.Title.Text" xml:space="preserve">
+    <value>Notifications</value>
+    <comment>W09.12: section title above the app notification card.</comment>
+  </data>
+  <data name="SettingsPage.Notifications.Description.Text" xml:space="preserve">
+    <value>Notifications must also be allowed in Windows Settings &gt; System &gt; Notifications, and Do Not Disturb must be off.</value>
+    <comment>W09.12: footer under the notification card; honest about the Windows render gate even when the app toggle is on.</comment>
+  </data>
+  <data name="SettingsPage.Notifications.Master.Header" xml:space="preserve">
+    <value>App notifications</value>
+    <comment>W09.12: master toggle header (macOS App notifications). Defaults off.</comment>
+  </data>
+  <data name="SettingsPage.Notifications.Master.Description" xml:space="preserve">
+    <value>Downloads, server status, and updates.</value>
+    <comment>W09.12: master toggle description, macOS parity.</comment>
+  </data>
+  <data name="SettingsPage.Notifications.Sound.Header" xml:space="preserve">
+    <value>Notification sound</value>
+    <comment>W09.12: sound toggle header (macOS Notification sound).</comment>
+  </data>
+  <data name="SettingsPage.Notifications.Sound.Description" xml:space="preserve">
+    <value>Play the system notification sound.</value>
+    <comment>W09.12: sound toggle description, macOS parity.</comment>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.Header.Text" xml:space="preserve">
+    <value>Windows notification permission</value>
+    <comment>W09.12: caption above the per-app permission status text.</comment>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.OpenSettingsButton.Content" xml:space="preserve">
+    <value>Open Windows notification settings</value>
+    <comment>W09.12: opens ms-settings:notifications; the per-app page has no address for an unpackaged app.</comment>
+  </data>
+  <data name="SettingsPage.Events.Title.Text" xml:space="preserve">
+    <value>Events</value>
+    <comment>W09.12: section title above the six event toggles.</comment>
+  </data>
+  <data name="SettingsPage.Events.DownloadCompleted.Header" xml:space="preserve">
+    <value>Download completed</value>
+    <comment>W09.12: offlineDownloadCompleted toggle header, macOS displayTitle.</comment>
+  </data>
+  <data name="SettingsPage.Events.DownloadCompleted.Description" xml:space="preserve">
+    <value>Notify when an offline download finishes.</value>
+    <comment>W09.12: offlineDownloadCompleted detail, macOS parity.</comment>
+  </data>
+  <data name="SettingsPage.Events.DownloadFailed.Header" xml:space="preserve">
+    <value>Download failed</value>
+    <comment>W09.12: offlineDownloadFailed toggle header, macOS displayTitle.</comment>
+  </data>
+  <data name="SettingsPage.Events.DownloadFailed.Description" xml:space="preserve">
+    <value>Notify when an offline download cannot be completed.</value>
+    <comment>W09.12: offlineDownloadFailed detail, macOS parity.</comment>
+  </data>
+  <data name="SettingsPage.Events.ServerStarted.Header" xml:space="preserve">
+    <value>Server started</value>
+    <comment>W09.12: serverStarted toggle header, macOS displayTitle.</comment>
+  </data>
+  <data name="SettingsPage.Events.ServerStarted.Description" xml:space="preserve">
+    <value>Notify when the server is ready.</value>
+    <comment>W09.12: serverStarted detail, macOS parity.</comment>
+  </data>
+  <data name="SettingsPage.Events.ServerStopped.Header" xml:space="preserve">
+    <value>Server stopped</value>
+    <comment>W09.12: serverStopped toggle header, macOS displayTitle.</comment>
+  </data>
+  <data name="SettingsPage.Events.ServerStopped.Description" xml:space="preserve">
+    <value>Notify when the server stops normally.</value>
+    <comment>W09.12: serverStopped detail, macOS parity.</comment>
+  </data>
+  <data name="SettingsPage.Events.CriticalError.Header" xml:space="preserve">
+    <value>Critical error</value>
+    <comment>W09.12: criticalError toggle header, macOS displayTitle.</comment>
+  </data>
+  <data name="SettingsPage.Events.CriticalError.Description" xml:space="preserve">
+    <value>Server launch and update installation failures.</value>
+    <comment>W09.12: criticalError detail, macOS parity.</comment>
+  </data>
+  <data name="SettingsPage.Events.TorrServerUpdated.Header" xml:space="preserve">
+    <value>TorrServer updated</value>
+    <comment>W09.12: torrServerUpdated toggle header, macOS displayTitle.</comment>
+  </data>
+  <data name="SettingsPage.Events.TorrServerUpdated.Description" xml:space="preserve">
+    <value>Notify after the engine is installed or updated.</value>
+    <comment>W09.12: torrServerUpdated detail, macOS parity.</comment>
+  </data>
+
+  <!--
+    V-08 (iteration 2): macOS OfflineDownloadsView parity strings -
+    toolbar (Saved Downloads / All downloads / Open Library), season
+    section headers, per-row unavailability copy, and the en-US key
+    set for the context-aware row actions.
+  -->
+  <data name="OfflinePage.Toolbar.SavedDownloads.Text" xml:space="preserve">
+    <value>Saved Downloads</value>
+    <comment>V-08: Offline toolbar title. Mirrors macOS OfflineDownloadsView.swift:90 "Saved Downloads".</comment>
+  </data>
+  <data name="OfflinePage.Toolbar.AllDownloads.Text" xml:space="preserve">
+    <value>All downloads</value>
+    <comment>V-08: Offline toolbar back label when a gallery group is open. Mirrors macOS OfflineDownloadsView.swift:86 "All downloads".</comment>
+  </data>
+  <data name="OfflinePage.Toolbar.OpenLibrary.Content" xml:space="preserve">
+    <value>Open Library</value>
+    <comment>V-08: Offline toolbar action that returns to the Library. Mirrors macOS OfflineDownloadsView.swift:95 "Open Library".</comment>
+  </data>
+  <data name="OfflinePage.Group.Section.Files" xml:space="preserve">
+    <value>Files</value>
+    <comment>V-08: section header for files without a season marker. Mirrors macOS OfflineDownloadsView.swift:184 "Files".</comment>
+  </data>
+  <data name="OfflinePage.Group.Section.SeasonFormat" xml:space="preserve">
+    <value>Season {0}</value>
+    <comment>V-08: section header format for a season group. Mirrors macOS OfflineDownloadsView.swift:184 "Season N".</comment>
+  </data>
+  <data name="OfflinePage.Row.FileUnavailable" xml:space="preserve">
+    <value>File unavailable — check the folder or reconnect the drive</value>
+    <comment>V-08: row subtitle when the completed file is missing on disk. Mirrors macOS OfflineDownloadsView.swift:214.</comment>
+  </data>
+  <data name="OfflinePage.Row.WatchButton.Label.Text" xml:space="preserve">
+    <value>Watch</value>
+    <comment>V-08: inner label of the row Watch button (glyph + caption). Mirrors macOS OfflineDownloadsView.swift:224.</comment>
+  </data>
+  <data name="OfflinePage.Row.WatchButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Watch</value>
+    <comment>V-08: tooltip for the row Watch button. Mirrors macOS OfflineDownloadsView.swift:230.</comment>
+  </data>
+  <data name="OfflinePage.Row.CancelButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Cancel download</value>
+    <comment>V-08: tooltip for the row Cancel button.</comment>
+  </data>
+  <data name="OfflinePage.Row.RetryButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Retry download</value>
+    <comment>V-08: tooltip for the row Retry button.</comment>
+  </data>
+  <data name="OfflinePage.Row.RemoveButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Delete downloaded file</value>
+    <comment>V-08: tooltip for the row trash button. Mirrors macOS OfflineDownloadsView.swift:249.</comment>
+  </data>
+  <data name="OfflinePage.Group.RemoveButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Remove group</value>
+    <comment>V-08: UIA name for the Windows-only group delete button.</comment>
+  </data>
+  <data name="OfflinePage.Group.RemoveButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Remove group</value>
+    <comment>V-08: tooltip for the Windows-only group delete button.</comment>
+  </data>
+  <data name="OfflinePage.Group.ConfirmRemoveButton.Content" xml:space="preserve">
+    <value>Remove all</value>
+    <comment>V-08: Windows-only inline confirm label for deleting every file in a group.</comment>
+  </data>
+  <data name="OfflinePage.Group.ConfirmRemoveButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Confirm remove group</value>
+    <comment>V-08: UIA name for the Windows-only group confirm-delete button.</comment>
+  </data>
+  <data name="OfflinePage.Group.CancelRemoveButton.Content" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>V-08: Windows-only inline confirm cancel label for group delete.</comment>
+  </data>
+  <data name="OfflinePage.Group.CancelRemoveButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Cancel remove group</value>
+    <comment>V-08: UIA name for the Windows-only group confirm-cancel button.</comment>
+  </data>
+  <data name="OfflinePage.Group.OpenFiles" xml:space="preserve">
+    <value>Open files</value>
+    <comment>V-08 iter3: wide-card link label. Mirrors macOS OfflineMediaCard.swift:96 "Open files".</comment>
+  </data>
+  <data name="OfflinePage.Footer.SummaryFormat" xml:space="preserve">
+    <value>Items: {0} · Files: {1}</value>
+    <comment>V-08 iter3: Offline footer summary. Mirrors macOS OfflineDownloadsView.swift:113.</comment>
+  </data>
+
+  <!--
+    W11-rf1: sidebar TorrServer status captions/tooltips (TorrServerStatusViewModel),
+    the speed tooltip in Controls/TorrServerStatusView.xaml, and the
+    "Downloaded locally" leaf texts on Library card FontIcons.
+  -->
+  <data name="TorrServerStatusView.Status.Running" xml:space="preserve">
+    <value>Running</value>
+    <comment>W11-rf1: sidebar status caption when TorrServer answers /echo.</comment>
+  </data>
+  <data name="TorrServerStatusView.Status.Stopped" xml:space="preserve">
+    <value>Stopped</value>
+    <comment>W11-rf1: sidebar status caption when TorrServer is not reachable.</comment>
+  </data>
+  <data name="TorrServerStatusView.Status.Working" xml:space="preserve">
+    <value>Working</value>
+    <comment>W11-rf1: sidebar status caption while the lifecycle button is busy.</comment>
+  </data>
+  <data name="TorrServerStatusView.Status.Error" xml:space="preserve">
+    <value>Error</value>
+    <comment>W11-rf1: sidebar status caption after a lifecycle failure.</comment>
+  </data>
+  <data name="TorrServerStatusView.Status.NoConnection" xml:space="preserve">
+    <value>No connection</value>
+    <comment>W11-rf1: sidebar status caption while a managed server is unreachable.</comment>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.Start" xml:space="preserve">
+    <value>Start TorrServer</value>
+    <comment>W11-rf1: lifecycle button tooltip when a managed server can start.</comment>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.Stop" xml:space="preserve">
+    <value>Stop TorrServer</value>
+    <comment>W11-rf1: lifecycle button tooltip when a managed server can stop.</comment>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.ExternalRunning" xml:space="preserve">
+    <value>TorrServer is running externally — this app does not own it</value>
+    <comment>W11-rf1: lifecycle button tooltip when an out-of-process server answers /echo.</comment>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.NoBinary" xml:space="preserve">
+    <value>No TorrServer binary selected — set in Settings</value>
+    <comment>W11-rf1: lifecycle button tooltip when no executable path is configured.</comment>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.Error" xml:space="preserve">
+    <value>TorrServer error</value>
+    <comment>W11-rf1: lifecycle button tooltip fallback when the process manager reports Failed.</comment>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.InstallUpdate" xml:space="preserve">
+    <value>Install TorrServer update</value>
+    <comment>W11-rf1: update button tooltip fallback.</comment>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.InstallUpdateFormat" xml:space="preserve">
+    <value>Install {0}</value>
+    <comment>W11-rf1: update button tooltip with the offered version.</comment>
+  </data>
+  <data name="TorrServerStatusView.MaterialsTooltip" xml:space="preserve">
+    <value>Materials on the server: {0}</value>
+    <comment>W11-rf1: material-count cell tooltip in the sidebar footer.</comment>
+  </data>
+  <data name="TorrServerStatusView.Speed.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Current download speed</value>
+    <comment>W11-rf1: speed cell tooltip in the sidebar footer.</comment>
+  </data>
+  <data name="LibraryPage.Cards.DownloadedLocally.AutomationName" xml:space="preserve">
+    <value>Downloaded locally</value>
+    <comment>W11-rf1: UIA name for the downloaded-locally indicator on Library cards (List/Posters/Cards).</comment>
+  </data>
+  <data name="LibraryPage.Cards.DownloadedLocally.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Downloaded locally</value>
+    <comment>W11-rf1: tooltip for the downloaded-locally indicator on Library cards (List/Posters/Cards).</comment>
+  </data>
+
+  <data name="SidebarUpdateNotice.DetailsButton.ToolTipService.ToolTip">
+    <value>Update details</value>
+  </data>
+
+  <data name="SidebarUpdateNotice.Badge.Text">
+    <value>MatriX update</value>
+  </data>
+
+  <data name="SidebarUpdateNotice.InstallButton.AutomationName">
+    <value>Install TorrServer update</value>
+  </data>
+
+  <data name="LibraryPage.RemoveConfirm.CancelButton.Content">
+    <value>Cancel</value>
+  </data>
+
+  <data name="LibraryPage.RemoveConfirm.CancelButton.AutomationName">
+    <value>Cancel removal</value>
+  </data>
+
+  <data name="LibraryPage.RemoveConfirm.RemoveButton.Content">
+    <value>Remove</value>
+  </data>
+
+  <data name="LibraryPage.RemoveConfirm.RemoveButton.AutomationName">
+    <value>Remove selected items</value>
+  </data>
+
+  <data name="LibraryPage.DetailPane.CancelDownloadButton.AutomationName">
+    <value>Cancel download</value>
+  </data>
+
+  <data name="LibraryPage.DetailPane.CancelDownloadButton.ToolTipService.ToolTip">
+    <value>Cancel download</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.CancelDownloadButton.ToolTipService.ToolTip">
+    <value>Cancel download</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.PauseDownloadButton.AutomationName">
+    <value>Pause download</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.PauseDownloadButton.ToolTipService.ToolTip">
+    <value>Pause download</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.ResumeDownloadButton.AutomationName">
+    <value>Resume download</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.ResumeDownloadButton.ToolTipService.ToolTip">
+    <value>Resume download</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.RemoveFileButton.AutomationName">
+    <value>Remove downloaded file</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.RemoveFileButton.ToolTipService.ToolTip">
+    <value>Delete downloaded file</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.RemoveFileButton.Label.Text">
+    <value>Delete</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.ConfirmRemoveButton.Content">
+    <value>Remove</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.ConfirmRemoveButton.AutomationName">
+    <value>Confirm remove downloaded file</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.CancelRemoveButton.Content">
+    <value>Cancel</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.CancelRemoveButton.AutomationName">
+    <value>Cancel remove</value>
+  </data>
+
+  <data name="OfflinePage.SavedDownloads.List.AutomationName">
+    <value>Saved downloads</value>
+  </data>
+
+  <data name="OfflinePage.SavedDownloads.PostersList.AutomationName">
+    <value>Saved downloads — posters view</value>
+  </data>
+
+  <data name="SearchPage.Toolbar.SettingsButton.ToolTipService.ToolTip">
+    <value>Configure search sources</value>
+  </data>
+
+  <data name="SearchPage.DetailPane.RetryAdd.Text">
+    <value>Retry add</value>
+  </data>
+
+  <data name="SearchPage.Row.AddedGlyph.ToolTipService.ToolTip">
+    <value>Added to Library</value>
+  </data>
+
+  <data name="LibraryPage.Master.ViewModeList.ToolTipService.ToolTip">
+    <value>List</value>
+  </data>
+
+  <data name="LibraryPage.Master.ViewModePosters.ToolTipService.ToolTip">
+    <value>Posters</value>
+  </data>
+
+  <data name="LibraryPage.Master.ViewModeCards.ToolTipService.ToolTip">
+    <value>Cards</value>
+  </data>
+
+  <data name="SettingsPage.Handler.UnregisterButton.AutomationName">
+    <value>Remove TorrServe NT handler registration</value>
+  </data>
+
+  <data name="SettingsPage.Handler.RegisterButton.AutomationName">
+    <value>Register TorrServe NT as a magnet/.torrent handler</value>
+  </data>
+
+  <data name="SettingsPage.Notifications.Permission.OpenSettingsButton.AutomationName">
+    <value>Open Windows notification settings</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.UseDisk.Toggle.Description">
+    <value>Memory is faster; disk keeps cached data between operations.</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.CacheFolder.Input.AutomationName">
+    <value>TorrServer cache folder path</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.CacheFolder.BrowseButton.AutomationName">
+    <value>Browse for TorrServer cache folder</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.LoadButton.AutomationName">
+    <value>Refresh TorrServer cache settings</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.DefaultsButton.AutomationName">
+    <value>Reset cache settings to defaults</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.SaveButton.AutomationName">
+    <value>Save TorrServer cache settings</value>
+  </data>
+
+  <data name="SettingsPage.Storage.RefreshButton.AutomationName">
+    <value>Refresh storage metrics</value>
+  </data>
+
+  <data name="SettingsPage.Storage.ClearButton.AutomationName">
+    <value>Clear TorrServer cache</value>
+  </data>
+
+  <data name="SettingsPage.Storage.CancelClearButton.AutomationName">
+    <value>Cancel cache clear</value>
+  </data>
+
+  <data name="SettingsPage.Storage.ConfirmClearButton.AutomationName">
+    <value>Confirm clear TorrServer cache</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.RunFull.Button.AutomationName">
+    <value>Run full TorrServer check</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.CheckPort.Button.AutomationName">
+    <value>Check TorrServer port 8090</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.CheckExecutable.Button.AutomationName">
+    <value>Check TorrServer executable</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.TestApiKeys.Button.AutomationName">
+    <value>Test all metadata API keys</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.FindProcesses.Button.AutomationName">
+    <value>Find external TorrServer copies</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.StopExternal.Button.AutomationName">
+    <value>Stop this external TorrServer copy</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.CancelStopExternal.Button.AutomationName">
+    <value>Cancel stop external TorrServer copy</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ConfirmStopExternal.Button.AutomationName">
+    <value>Confirm stop external TorrServer copy</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.CopyReport.Button.AutomationName">
+    <value>Copy diagnostic report to clipboard</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.SaveReport.Button.AutomationName">
+    <value>Save diagnostic report to file</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.DownloadLatest.Button.AutomationName">
+    <value>Download the latest TorrServer release</value>
+  </data>
+
+  <data name="SettingsPage.Downloads.Folder.BrowseButton.AutomationName">
+    <value>Choose downloads folder</value>
+  </data>
+
+  <data name="SettingsPage.Downloads.Folder.ClearButton.AutomationName">
+    <value>Reset downloads folder to default</value>
+  </data>
+
+  <data name="SettingsPage.Downloads.Completed.DeleteConfirm.ConfirmButton.AutomationName">
+    <value>Confirm delete downloaded movie</value>
+  </data>
+
+  <data name="SettingsPage.Downloads.Completed.DeleteConfirm.CancelButton.AutomationName">
+    <value>Cancel delete downloaded movie</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.StatusLabel.Text">
+    <value>Status</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.StartLabel.Text">
+    <value>Start</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.StopLabel.Text">
+    <value>Stop</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.AddressLabel.Text">
+    <value>Address</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.WebUiButton.AutomationName">
+    <value>Open the TorrServer web interface</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.WebUiButton.ToolTipService.ToolTip">
+    <value>Open the TorrServer web interface</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.WebUiLabel.Text">
+    <value>Web UI</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.VersionLabel.Text">
+    <value>Version</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.EndpointExpander.AutomationName">
+    <value>Change TorrServer endpoint</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.EndpointExpander.Header.Text">
+    <value>Change address…</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.EndpointCaption.Text">
+    <value>TorrServer endpoint URL</value>
+  </data>
+
+  <data name="SettingsPage.Executable.Title.Text">
+    <value>Executable</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.CacheSize.Slider.AutomationName">
+    <value>Cache size in megabytes</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.ReadAhead.Slider.AutomationName">
+    <value>Read-ahead cache percent</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.Preload.Slider.AutomationName">
+    <value>Preload buffer percent</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.UnsavedFooter.Text">
+    <value>Save settings to apply your changes.</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.Expander.AutomationName">
+    <value>Diagnostics &amp; Maintenance</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ExternalProcess.StartedLabel.Text" xml:space="preserve">
+    <value>Started: </value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ExternalProcess.PathLabel.Text" xml:space="preserve">
+    <value>Path: </value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ConfirmStopExternal.InfoBar.Title">
+    <value>Stop this external TorrServer copy?</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ConfirmStopExternal.InfoBar.AutomationName">
+    <value>Confirm stop external TorrServer copy</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ConfirmStopExternal.BodyPrefix.Text" xml:space="preserve">
+    <value>This will terminate </value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ConfirmStopExternal.BodySuffix.Text">
+    <value>. Active connections to this instance will be interrupted.</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ResultInfoBar.AutomationName">
+    <value>Latest diagnostics result</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.DownloadedPath.Label.Text">
+    <value>Downloaded TorrServer path</value>
+  </data>
+
+  <data name="SettingsPage.Playback.PickerCombo.AutomationName">
+    <value>Default video player picker</value>
+  </data>
+
+  <data name="SettingsPage.Downloads.Completed.WatchButton.AutomationName">
+    <value>Watch downloaded movie</value>
+  </data>
+
+  <data name="SettingsPage.Downloads.Completed.DeleteButton.AutomationName">
+    <value>Delete downloaded movie</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Language.Combo.AutomationName">
+    <value>Preferred metadata language</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.AnilistToggle.Header">
+    <value>Include AniList</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.AnilistToggle.Description">
+    <value>When on, anime titles also query AniList for richer metadata in addition to the primary provider.</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Source.Combo.AutomationName">
+    <value>Metadata source picker</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.Title.Text">
+    <value>System tray</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.Description.Text">
+    <value>The system tray icon opens a compact widget with status and quick actions.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowInTray.Toggle.Header">
+    <value>Show TorrServe in the system tray</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowInTray.Toggle.Description">
+    <value>Adds the tray icon. Click it to open the widget; closing the main window keeps TorrServe NT running in the tray while this is on.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.WidgetSections.Text">
+    <value>Widget sections</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowDownloadSpeed.Toggle.Header">
+    <value>Show download speed</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowDownloadSpeed.Toggle.Description">
+    <value>Speed text in the widget header while the server is reachable.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowMaterialCount.Toggle.Header">
+    <value>Show material count</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowMaterialCount.Toggle.Description">
+    <value>Materials on the server (macOS: latest material section).</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowQuickActions.Toggle.Header">
+    <value>Show quick actions</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowQuickActions.Toggle.Description">
+    <value>Start/Stop, Web UI and Window buttons.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowTorrServerVersion.Toggle.Header">
+    <value>Show TorrServer version</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowTorrServerVersion.Toggle.Description">
+    <value>Installed MatriX version row.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowUpdateStatus.Toggle.Header">
+    <value>Show update status</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowUpdateStatus.Toggle.Description">
+    <value>Update availability row; clicking it opens Settings -&gt; Updates.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowActiveTorrents.Toggle.Header">
+    <value>Show active torrents</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowActiveTorrents.Toggle.Description">
+    <value>Count of active torrents, sampled when the widget opens.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowRestartServer.Toggle.Header">
+    <value>Show restart server button</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowRestartServer.Toggle.Description">
+    <value>Restarts the server only while this app owns it; disabled for an external process.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowSettingsButton.Toggle.Header">
+    <value>Show Settings button</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowSettingsButton.Toggle.Description">
+    <value>Opens Settings -> System tray from the widget.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowServerAddress.Toggle.Header">
+    <value>Show server address</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowServerAddress.Toggle.Description">
+    <value>Web UI address on the local network, mirroring the macOS server address row.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowCopyAddress.Toggle.Header">
+    <value>Show copy address button</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowCopyAddress.Toggle.Description">
+    <value>Copies the Web UI address to the clipboard.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowQRCode.Toggle.Header">
+    <value>Show QR code</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowQRCode.Toggle.Description">
+    <value>QR code for opening the Web UI on a phone on the same network.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ExpandQRCodeOnOpen.Toggle.Header">
+    <value>Expand QR code on open</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ExpandQRCodeOnOpen.Toggle.Description">
+    <value>Show the QR code expanded whenever the widget opens. Also requires Show QR code.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowCacheUsage.Toggle.Header">
+    <value>Show cache usage</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowCacheUsage.Toggle.Description">
+    <value>Cache fill for active torrents; sampled from the TorrServer API when the widget opens.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.SectionOrder.Text">
+    <value>Section order</value>
+  </data>
+
+  <data name="SettingsPage.MenuBar.OrderCloud.AutomationName">
+    <value>System tray item order</value>
+  </data>
+
+  <data name="SettingsPage.Updates.InstalledVersion.Text">
+    <value>Installed version</value>
+  </data>
+
+  <data name="SettingsPage.Updates.ProgressBar.AutomationName">
+    <value>TorrServer update progress</value>
+  </data>
+
+  <data name="SettingsPage.Updates.CheckNowButton.Content">
+    <value>Check Now</value>
+  </data>
+
+  <data name="SettingsPage.Updates.CheckNowButton.AutomationName">
+    <value>Check for TorrServer updates</value>
+  </data>
+
+  <data name="SettingsPage.Updates.InstallButton.Content">
+    <value>Install</value>
+  </data>
+
+  <data name="SettingsPage.Updates.InstallButton.AutomationName">
+    <value>Install TorrServer update</value>
+  </data>
+
+  <data name="SettingsPage.Updates.AutoUpdate.Toggle.Header">
+    <value>Automatic MatriX updates</value>
+  </data>
+
+  <data name="SettingsPage.Updates.AutoUpdate.Toggle.Description">
+    <value>Installs a newer TorrServer release when an update check finds one. The working version is kept as a rollback.</value>
+  </data>
+
+  <data name="SettingsPage.Updates.RollbackNote.Text">
+    <value>The working version is kept. If the update cannot start, the app restores the previous version.</value>
+  </data>
+
+  <data name="SettingsPage.Updates.SiliconUpdates.Title.Text">
+    <value>TorrServe NT Updates</value>
+  </data>
+
+  <data name="SettingsPage.Updates.SiliconUpdates.Unavailable.Text">
+    <value>Not available in this build</value>
+  </data>
+
+  <data name="SettingsPage.Updates.SiliconUpdates.Description.Text">
+    <value>Application self-updates ship with the packaged release pipeline (W11) and are not part of this development build.</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Intro.Text">
+    <value>Library shortcuts work in the main window. Standard Windows editing commands apply while typing. Ctrl+A selects the items visible in the current search.</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.AppNavigation.Text">
+    <value>App &amp; Navigation</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Nav.Library.Text">
+    <value>Library</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Nav.Search.Text">
+    <value>Search</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Nav.Settings.Text">
+    <value>Settings</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.SearchPage.Text">
+    <value>Search on the current page</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.RefreshPage.Text">
+    <value>Refresh the current page</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.Title.Text">
+    <value>Library</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.AddFile.Text">
+    <value>Add Torrent File…</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.AddMagnet.Text">
+    <value>Add Magnet Link…</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.AddMagnet.Description.Text">
+    <value>Opens the Add menu with the magnet field focused.</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.SelectAll.Text">
+    <value>Select all visible items</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.SelectAll.Description.Text">
+    <value>When the list has focus.</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.RemoveSelected.Text">
+    <value>Remove selected items</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.RemoveSelected.Description.Text">
+    <value>Asks for confirmation before removing.</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.CancelRemoval.Text">
+    <value>Cancel removal, then clear search text or selection</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.LibraryView.Title.Text">
+    <value>Library View</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.LibraryView.List.Text">
+    <value>List</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.LibraryView.Posters.Text">
+    <value>Posters</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.LibraryView.Cards.Text">
+    <value>Cards</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Footer.Text">
+    <value>Ctrl+F, Ctrl+R and F5 work on the Library and Search pages. Removing items always requires confirmation. The Search page is available when enabled in Settings.</value>
+  </data>
+
+
+  <data name="Notification.UpdateInstalled.Title">
+    <value>Update installed</value>
+  </data>
+  <data name="Notification.TorrServerUpdated.NoVersion">
+    <value>TorrServer was updated.</value>
+  </data>
+  <data name="Notification.TorrServerUpdated.Version">
+    <value>TorrServer {0} was installed.</value>
+  </data>
+  <data name="Notification.ServerStarted.Title">
+    <value>TorrServer started</value>
+  </data>
+  <data name="Notification.ServerStarted.Body">
+    <value>The server is ready.</value>
+  </data>
+  <data name="Notification.ServerStopped.Title">
+    <value>TorrServer stopped</value>
+  </data>
+  <data name="Notification.ServerStopped.Body">
+    <value>The server has stopped.</value>
+  </data>
+  <data name="Notification.ServerError.Title">
+    <value>TorrServer error</value>
+  </data>
+  <data name="Notification.ServerError.Body">
+    <value>TorrServer failed to start.</value>
+  </data>
+  <data name="Notification.OfflineCompleted.Title">
+    <value>Offline download completed</value>
+  </data>
+  <data name="Notification.OfflineFailed.Title">
+    <value>Offline download failed</value>
+  </data>
+  <data name="Update.Coordinator.RestoreFailed">
+    <value>The new TorrServer version failed: {0} The previous version was selected but could not be restored: {1}</value>
+  </data>
+  <data name="Update.Coordinator.StartFailed">
+    <value>The new TorrServer version failed to start. The previous version was restored: {0}</value>
+  </data>
+  <data name="Update.Coordinator.NotRunning">
+    <value>TorrServer did not remain running after start.</value>
+  </data>
+  <data name="Tray.TooltipPrefix">
+    <value>TorrServe — {0}</value>
+  </data>
+  <data name="UpdateActivity.Title.Complete">
+    <value>Complete</value>
+  </data>
+  <data name="UpdateActivity.Title.Updating">
+    <value>Updating</value>
+  </data>
+  <data name="UpdateActivity.Detail.Preparing">
+    <value>Preparing{0}…</value>
+  </data>
+  <data name="UpdateActivity.Detail.Downloading">
+    <value>Downloading{0} · {1}%</value>
+  </data>
+  <data name="UpdateActivity.Detail.Installing">
+    <value>Installing{0}…</value>
+  </data>
+  <data name="UpdateActivity.Detail.Restarting">
+    <value>Restarting TorrServer…</value>
+  </data>
+  <data name="UpdateActivity.Detail.Installed">
+    <value>TorrServer installed</value>
+  </data>
+  <data name="UpdateActivity.Detail.InstalledVersion">
+    <value>{0} installed</value>
+  </data>
+  <data name="ServerPlayer.DefaultSuffix">
+    <value>{0}, default player</value>
+  </data>
+  <data name="ServerPlayer.MakeDefault">
+    <value>Make {0} the default player</value>
+  </data>
+  <data name="Library.Activation.MissingMagnet">
+    <value>Activation error: missing magnet URI.</value>
+  </data>
+  <data name="OfflineDownload.Error.DestinationMismatch">
+    <value>Previous session ended unexpectedly; the destination file does not match the expected size.</value>
+  </data>
+  <data name="OfflineDownload.Error.PartialMissingPrevious">
+    <value>Previous session ended unexpectedly; the saved partial download is missing.</value>
+  </data>
+  <data name="OfflineDownload.Error.PartialLarger">
+    <value>Previous session ended unexpectedly; partial file is larger than the expected file.</value>
+  </data>
+  <data name="OfflineDownload.Error.PartialMissing">
+    <value>Partial file is missing on disk. Retry the download to start over.</value>
+  </data>
+  <data name="OfflineDownload.Error.CheckpointMismatch">
+    <value>Partial file size ({0}) does not match checkpoint ({1}). Retry the download to start over.</value>
+  </data>
+  <data name="OfflineDownload.Error.ConfiguredRootMissing" xml:space="preserve">
+    <value>the configured downloads folder does not exist.&#10;&#10;Path: {0}&#10;&#10;Open Settings → Downloads to choose a different folder, or click Reset to use the default location.</value>
+  </data>
+  <data name="OfflineDownload.Error.NotConfigured">
+    <value>(not configured)</value>
+  </data>
+  <data name="LibraryViewModel.Download.StartFailed.FolderMissing" xml:space="preserve">
+    <value>Failed to start download: the configured downloads folder does not exist.&#10;&#10;Path: {0}&#10;&#10;Open Settings → Downloads to choose a different folder, or click Reset to use the default location.</value>
+  </data>
+  <data name="LibraryViewModel.Download.StartFailed.FolderInvalid" xml:space="preserve">
+    <value>Failed to start download: the configured downloads folder path is invalid.&#10;&#10;Path: {0}&#10;&#10;{1}&#10;&#10;Open Settings → Downloads to choose a different folder, or click Reset to use the default location.</value>
+  </data>
+  <data name="LibraryViewModel.Download.StartFailed.NoStreamUri">
+    <value>Failed to start download: stream URI is unavailable for the selected file.</value>
+  </data>
+  <data name="LibraryViewModel.Download.StartFailed.CannotCreate">
+    <value>Failed to start download: cannot create {0}: {1}</value>
+  </data>
+  <data name="LibraryViewModel.Download.StartFailed.Generic">
+    <value>Failed to start download: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Download.CancelFailed">
+    <value>Failed to cancel download: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Download.RemoveFailed">
+    <value>Failed to remove downloaded file: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Download.PauseFailed">
+    <value>Failed to pause download: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Download.ResumeFailed">
+    <value>Failed to resume download: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Stream.NoPlayableFile">
+    <value>Cannot copy stream URL: no playable file in this torrent.</value>
+  </data>
+  <data name="LibraryViewModel.Stream.NoUri">
+    <value>Cannot copy stream URL: stream URI is unavailable.</value>
+  </data>
+  <data name="LibraryViewModel.Stream.Copied">
+    <value>Copied stream URL: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Stream.CopyFailed">
+    <value>Copy stream URL failed: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Open.NoSourceUrl">
+    <value>No source URL is available for this torrent.</value>
+  </data>
+  <data name="LibraryViewModel.Open.SourceFailed">
+    <value>Open source failed: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Metadata.NotConfigured">
+    <value>Metadata providers are not configured. Add an API key in Settings to refresh metadata.</value>
+  </data>
+  <data name="LibraryViewModel.Player.Choose">
+    <value>Choose player:</value>
+  </data>
+  <data name="OfflinePage.Group.DefaultTitle">
+    <value>Offline downloads</value>
+  </data>
+  <data name="OfflinePage.GroupRemove.Removed">
+    <value>Removed {0} file(s) from «{1}»</value>
+  </data>
+  <data name="OfflinePage.GroupRemove.RemovedMixed">
+    <value>Removed {0} from «{1}»; {2} failed (check logs)</value>
+  </data>
+  <data name="OfflinePage.GroupRemove.Failed">
+    <value>Failed to remove «{0}»: {1} file(s) failed</value>
+  </data>
+  <data name="OfflinePage.StaleRemove.Removed">
+    <value>Removed {0} stale record(s)</value>
+  </data>
+  <data name="OfflinePage.StaleRemove.RemovedMixed">
+    <value>Removed {0}; {1} failed (check logs)</value>
+  </data>
+  <data name="OfflinePage.StaleRemove.Failed">
+    <value>Failed to remove {0} stale record(s)</value>
+  </data>
+  <data name="OfflinePage.Reveal.NoFolder">
+    <value>Couldn't determine the file's folder.</value>
+  </data>
+  <data name="OfflinePage.Reveal.NoPath">
+    <value>Couldn't resolve the file path.</value>
+  </data>
+  <data name="OfflinePage.Reveal.Failed">
+    <value>Couldn't open the file location: {0}</value>
+  </data>
+  <data name="OfflinePage.Status.Queued">
+    <value>Queued</value>
+  </data>
+  <data name="OfflinePage.Status.Preparing">
+    <value>Preparing...</value>
+  </data>
+  <data name="OfflinePage.Status.Resuming">
+    <value>Resuming...</value>
+  </data>
+  <data name="OfflinePage.Status.Downloading0">
+    <value>Downloading 0%</value>
+  </data>
+  <data name="OfflinePage.Status.Pausing">
+    <value>Pausing...</value>
+  </data>
+  <data name="OfflinePage.Status.Paused">
+    <value>Paused</value>
+  </data>
+  <data name="OfflinePage.Status.Cancelling">
+    <value>Cancelling...</value>
+  </data>
+  <data name="OfflinePage.Status.Completed">
+    <value>Completed</value>
+  </data>
+  <data name="OfflinePage.Status.Cancelled">
+    <value>Cancelled</value>
+  </data>
+  <data name="OfflinePage.Status.Failed">
+    <value>Failed</value>
+  </data>
+  <data name="OfflinePage.Status.FailedWithError">
+    <value>Failed: {0}</value>
+  </data>
+  <data name="SearchViewModel.EnterQuery">
+    <value>Enter a search query.</value>
+  </data>
+  <data name="SearchViewModel.SourceStatus.Responded">
+    <value>Responded {0} of {1}</value>
+  </data>
+  <data name="SearchViewModel.NoResults">
+    <value>No results.</value>
+  </data>
+  <data name="SearchViewModel.FoundResults">
+    <value>Found {0} results.</value>
+  </data>
+  <data name="SearchViewModel.SearchFailed">
+    <value>Search failed: {0}</value>
+  </data>
+  <data name="SearchViewModel.Added">
+    <value>Added: {0}</value>
+  </data>
+  <data name="SearchViewModel.AddFailed">
+    <value>Add failed: {0}</value>
+  </data>
+  <data name="SearchViewModel.CannotRemove">
+    <value>Cannot remove: server hash not captured for this row.</value>
+  </data>
+  <data name="SearchViewModel.Removed">
+    <value>Removed: {0}</value>
+  </data>
+  <data name="SearchViewModel.RemoveFailed">
+    <value>Remove failed: {0}</value>
+  </data>
+  <data name="SearchViewModel.CannotWatch.NoServer">
+    <value>Cannot watch: TorrServer is not running.</value>
+  </data>
+  <data name="SearchViewModel.CannotWatch.NoLauncher">
+    <value>Watch is not available in this build (no player launcher).</value>
+  </data>
+  <data name="SearchViewModel.CannotWatch.NoMagnet">
+    <value>Cannot watch: this result has no magnet link.</value>
+  </data>
+  <data name="SearchViewModel.Watching">
+    <value>Watching: {0}</value>
+  </data>
+  <data name="SearchViewModel.WatchFailed.NoPlayableFile">
+    <value>Watch failed: no playable file in this torrent.</value>
+  </data>
+  <data name="SearchViewModel.WatchFailed.NoStreamUri">
+    <value>Watch failed: could not resolve the stream URI.</value>
+  </data>
+  <data name="SearchViewModel.WatchFailed.Outcome">
+    <value>Watch failed: {0}</value>
+  </data>
+  <data name="SearchViewModel.WatchFailed.Error">
+    <value>Watch failed: {0}</value>
+  </data>
+  <data name="SearchPage.Error">
+    <value>Error: {0}</value>
+  </data>
+  <data name="SearchPage.OpenSourceFailed">
+    <value>Open source failed: {0}</value>
+  </data>
+  <data name="LibraryPage.Drag.AddTorrent">
+    <value>Add torrent</value>
+  </data>
+  <data name="LibraryPage.Playback.Cancelled">
+    <value>Playback cancelled.</value>
+  </data>
+  <data name="LibraryPage.Playback.Failed">
+    <value>Playback failed.</value>
+  </data>
+  <data name="LibraryPage.RemoveConfirm.Title.Many">
+    <value>Remove selected items?</value>
+  </data>
+  <data name="LibraryPage.RemoveConfirm.Title.Single">
+    <value>Remove this item?</value>
+  </data>
+  <data name="LibraryPage.RemoveConfirm.Hint.Many">
+    <value>Selected items: {0}. They will be removed from the TorrServer library.</value>
+  </data>
+  <data name="LibraryPage.RemoveConfirm.Hint.Single">
+    <value>This item will be removed from the TorrServer library.</value>
+  </data>
+  <data name="LibraryPage.FileRow.Percent">
+    <value>{0} %</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Invalid.Title">
+    <value>Invalid</value>
+  </data>
+  <data name="SettingsPage.Endpoint.InvalidEndpoint.Message">
+    <value>Invalid endpoint.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Testing.Title">
+    <value>Testing...</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Checking.Message">
+    <value>Checking {0}.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Reachable.Title">
+    <value>Reachable</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Reachable.Message">
+    <value>TorrServer at {0} responded OK.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Unreachable.Title">
+    <value>Unreachable</value>
+  </data>
+  <data name="SettingsPage.Endpoint.HttpStatus.Message">
+    <value>HTTP {0} {1}.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Cancelled.Title">
+    <value>Cancelled</value>
+  </data>
+  <data name="SettingsPage.Endpoint.TestCancelled.Message">
+    <value>Test cancelled.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Saved.Title">
+    <value>Saved</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Saved.Message">
+    <value>Endpoint saved. Restart the app to apply.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.SaveFailed.Title">
+    <value>Save failed</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Empty.Message">
+    <value>Endpoint cannot be empty.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.InvalidUrl.Message">
+    <value>Not a valid URL.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.InvalidScheme.Message">
+    <value>Scheme must be http or https.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Caption.UsingYourKey">
+    <value>Using your key</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Caption.UsingBuiltIn">
+    <value>Using built-in key</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Caption.NotConfigured">
+    <value>No key configured</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Tmdb.Title">
+    <value>TMDB key</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Omdb.Title">
+    <value>OMDb key</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Kinopoisk.Title">
+    <value>Kinopoisk key</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Tmdb.PasteBeforeTest">
+    <value>Paste your TMDB v3 API key before testing.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Tmdb.PasteBeforeSave">
+    <value>Paste your TMDB v3 API key before saving.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Omdb.PasteBeforeTest">
+    <value>Paste your OMDb API key before testing.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Omdb.PasteBeforeSave">
+    <value>Paste your OMDb API key before saving.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Kinopoisk.PasteBeforeTest">
+    <value>Paste your Kinopoisk API key before testing.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Kinopoisk.PasteBeforeSave">
+    <value>Paste your Kinopoisk API key before saving.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Status.Valid">
+    <value>{0} key is valid.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Status.Invalid">
+    <value>{0} key is invalid.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Status.RateLimited">
+    <value>{0} rate limit reached. Try again later.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Status.Unreachable">
+    <value>{0} unreachable. Try again later.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Feedback.Saved">
+    <value>Saved.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Feedback.Cleared">
+    <value>Cleared.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Feedback.ValidateFailed">
+    <value>Could not validate {0} key.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Feedback.ProtectFailed">
+    <value>Could not protect {0} key (Windows DPAPI unavailable).</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Feedback.SaveFailed">
+    <value>Could not save {0} key.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Feedback.ClearFailed">
+    <value>Could not clear {0} key.</value>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Feedback.Title">
+    <value>Launch at sign-in</value>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Feedback.Failed">
+    <value>Windows did not accept the startup entry change.</value>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Feedback.Enabled">
+    <value>TorrServe NT will open when you sign in to Windows.</value>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Feedback.Disabled">
+    <value>The startup entry was removed.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.Enabled">
+    <value>Windows reports notifications are enabled for TorrServe NT. Banners may still be hidden by Do Not Disturb or Focus.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.DisabledForApp">
+    <value>Notifications are turned off for TorrServe NT in Windows Settings.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.DisabledForUser">
+    <value>Notifications are turned off for your Windows user in Windows Settings.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.DisabledByGroupPolicy">
+    <value>Notifications are disabled by group policy.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.DisabledByManifest">
+    <value>Notifications are disabled by the app manifest.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.Unsupported">
+    <value>This build cannot read Windows notification permission. Check Windows notification settings.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.Title">
+    <value>TorrServer updates</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.CheckNoExecutable">
+    <value>Choose a TorrServer executable in Settings &gt; Server before checking for updates.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.CheckNoVersion">
+    <value>The configured TorrServer executable did not report a MatriX version.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.CheckFailed">
+    <value>Could not check for updates: {0}</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.UpToDate">
+    <value>{0} is up to date.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.Available">
+    <value>Version {0} is available.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.InstallNoExecutable">
+    <value>Choose a TorrServer executable in Settings &gt; Server before installing an update.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.Updated.Title">
+    <value>TorrServer updated</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.Updated.Message">
+    <value>Installed {0} and restarted TorrServer.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.Updated.Standalone">
+    <value>Installed {0}.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.InstallFailed.Title">
+    <value>TorrServer update failed</value>
+  </data>
+  <data name="SettingsPage.Updates.Action.Installing">
+    <value>Installing TorrServer...</value>
+  </data>
+  <data name="SettingsPage.Updates.Action.Checking">
+    <value>Checking for updates...</value>
+  </data>
+  <data name="SettingsPage.Updates.Action.Available">
+    <value>Available: {0}</value>
+  </data>
+  <data name="SettingsPage.Updates.Action.Check">
+    <value>Check for updates</value>
+  </data>
+  <data name="SettingsPage.Updates.Progress.Preparing">
+    <value>Preparing...</value>
+  </data>
+  <data name="SettingsPage.Updates.Progress.Installing">
+    <value>Installing...</value>
+  </data>
+  <data name="SettingsPage.Updates.Progress.Downloading">
+    <value>Downloading {0}%</value>
+  </data>
+  <data name="SettingsPage.Storage.Feedback.RefreshFailed">
+    <value>Could not refresh storage metrics: {0}</value>
+  </data>
+  <data name="SettingsPage.Storage.Note.Unavailable">
+    <value>TorrServer unavailable: storage metrics could not be loaded.</value>
+  </data>
+  <data name="SettingsPage.Storage.Note.SettingsUnavailable">
+    <value>TorrServer settings unavailable: buffer capacity and disk cache are unknown.</value>
+  </data>
+  <data name="SettingsPage.Storage.Note.TorrentsUnavailable">
+    <value>Torrent list unavailable: buffer usage is incomplete.</value>
+  </data>
+  <data name="SettingsPage.Storage.Note.CacheStateFailures">
+    <value>{0} cache request(s) failed: buffer usage is incomplete.</value>
+  </data>
+  <data name="SettingsPage.Storage.State.Unavailable">
+    <value>Unavailable</value>
+  </data>
+  <data name="SettingsPage.Storage.State.Enabled">
+    <value>Enabled</value>
+  </data>
+  <data name="SettingsPage.Storage.State.Disabled">
+    <value>Disabled</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.Title">
+    <value>Cache cleared</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.PartialTitle">
+    <value>Cache partially cleared</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.FailedTitle">
+    <value>Clear cache failed</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.NoTorrents">
+    <value>no torrents to drop</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.HashesDropped">
+    <value>{0}/{1} torrent hashes dropped</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.FoldersRemoved">
+    <value>{0} on-disk cache folder(s) removed</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.HashesFailed">
+    <value>{0} hash drop(s) failed: {1}</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.FoldersFailed">
+    <value>{0} on-disk cache folder(s) failed: {1}</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.SettingsUnavailable">
+    <value>disk cache was not checked because TorrServer settings were unavailable</value>
+  </data>
+  <data name="SettingsPage.CacheAllocation.Bar">
+    <value>Behind {0}%  ·  Ahead {1}%  ·  Preload {2}%</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Feedback.BrowseFailed">
+    <value>Browse cache folder failed</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Feedback.LoadFailed">
+    <value>Could not load TorrServer settings: {0}</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Feedback.FolderMissing">
+    <value>Choose an existing cache folder.</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Feedback.Saved">
+    <value>Settings saved.</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Feedback.SaveFailed">
+    <value>Could not save TorrServer settings: {0}</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.BrowseFailed">
+    <value>Browse downloads folder failed</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.ResetFailed">
+    <value>Reset downloads folder failed</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.FolderMissing">
+    <value>Choose an existing folder. "{0}" does not exist.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.FolderNotWritable">
+    <value>"{0}" is not writable: {1}</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.Updated.Title">
+    <value>Downloads folder updated</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.Updated.Message">
+    <value>New downloads will be saved to {0}. Existing files stay where they were saved.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.Reset.Title">
+    <value>Downloads folder reset</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.Reset.Message">
+    <value>New downloads will use the default location.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.RecycleFailed">
+    <value>Could not move the file to the Recycle Bin. It may be open in another app - close it and try again.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.DeleteFailed.Title">
+    <value>Could not delete movie</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.OpenFailed.Title">
+    <value>Could not open movie</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.FileMissing">
+    <value>The downloaded file is no longer available at the saved location.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.NoPlayer">
+    <value>No video player is configured. Pick a player in Settings -&gt; Playback.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.PlayerFailed">
+    <value>The default video player could not open the downloaded file.</value>
+  </data>
+  <data name="SettingsPage.Handler.Status.NotRegistered">
+    <value>(not registered)</value>
+  </data>
+  <data name="SettingsPage.Handler.Status.ResolveExeFailed">
+    <value>(registration failed: could not resolve the EXE path)</value>
+  </data>
+  <data name="SettingsPage.Handler.Status.Registered">
+    <value>Registered as a handler candidate for: magnet:, .torrent -&gt; {0}</value>
+  </data>
+  <data name="SettingsPage.Handler.Status.RegisterFailed">
+    <value>Registration failed: {0}</value>
+  </data>
+  <data name="SettingsPage.Handler.Status.UnregisterFailed">
+    <value>Unregister failed: {0}</value>
+  </data>
+  <data name="SettingsPage.Handler.Feedback.ResolveFailed">
+    <value>Could not resolve the current EXE path. The handler was not registered.</value>
+  </data>
+  <data name="SettingsPage.Handler.Feedback.Registered">
+    <value>TorrServe NT is now a candidate handler for magnet: links and .torrent files. Open a magnet link or .torrent file once and pick 'TorrServe NT' from the 'Open with' dialog to make it the default.</value>
+  </data>
+  <data name="SettingsPage.Handler.Feedback.Unregistered">
+    <value>TorrServe NT handler registration removed. Existing default-app choices (UserChoice) for magnet: and .torrent are untouched, so any other app you had selected as default stays selected.</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.BrowseFailed">
+    <value>Browse player failed</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.ClearFailed">
+    <value>Clear player failed</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.PlayerNotSelected.Title">
+    <value>Player not selected</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.PlayerNotSelected.Message">
+    <value>Choose a player .exe.</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.PlayerSelectionFailed">
+    <value>Player selection failed</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.PlayerUnavailable.Title">
+    <value>Player unavailable</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.PlayerUnavailable.Message">
+    <value>The selected player is no longer on disk. Pick another app.</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Binary.Feedback.Title">
+    <value>TorrServer binary</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Binary.Feedback.NotValidExe">
+    <value>The selected file is not a valid Windows x64 executable.</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Binary.Feedback.NotTorrServer">
+    <value>The selected file is not a TorrServer executable. Expected a MatriX.NNN build.</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Binary.Feedback.BrowseFailed">
+    <value>Browse TorrServer binary failed</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Binary.Feedback.ClearFailed">
+    <value>Clear TorrServer binary failed</value>
+  </data>
+  <data name="SettingsPage.Server.Feedback.PowerActionFailed">
+    <value>TorrServer power action failed</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Status.Checking">
+    <value>Checking…</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Status.Healthy">
+    <value>Healthy</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Status.Issue">
+    <value>Issue</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Status.Failed">
+    <value>Failed</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Status.Idle">
+    <value>Idle</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Port.Ok">
+    <value>Port 8090 responds: TorrServer API is available.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Port.Failed">
+    <value>Port 8090 is not responding: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Executable.NotSelected">
+    <value>No TorrServer executable selected.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Executable.NotMatrixVersion">
+    <value>The executable was found but did not return a MatriX version. It may not be a TorrServer build.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Executable.Valid">
+    <value>Executable is valid: {0}.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Executable.InspectFailed">
+    <value>Could not inspect the executable: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.ApiKeys.NoKeysConfigured">
+    <value>No metadata API keys configured.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.ApiKeys.KeysValid">
+    <value>{0}/{1} keys valid</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.ApiKeys.Skipped" xml:space="preserve">
+    <value> (skipped: {0})</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.ApiKeys.Failed">
+    <value>; failed: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.ApiKeys.ValidateFailed">
+    <value>Could not validate API keys: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Processes.EnumerateFailed">
+    <value>Could not enumerate TorrServer processes on this system.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Processes.NoneFound">
+    <value>No external TorrServer copies found.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Processes.Found">
+    <value>External copies found: {0}.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Processes.InspectFailed">
+    <value>Could not inspect TorrServer processes: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Copied">
+    <value>Diagnostic report copied to clipboard.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ClipboardFailed">
+    <value>Could not write the report to the clipboard: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Saved">
+    <value>Diagnostic report saved: {0}.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.DefaultName">
+    <value>report</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Downloaded">
+    <value>Latest TorrServer downloaded and selected: {0}.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.DownloadFailed">
+    <value>Could not download the latest TorrServer: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.SaveFailedTitle">
+    <value>Save report failed</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Header">
+    <value>TorrServe GUI diagnostics</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Generated">
+    <value>Generated: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.OS">
+    <value>OS: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.AppPid">
+    <value>App PID: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Endpoint">
+    <value>Endpoint: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Executable">
+    <value>Executable: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ExecutableNotSelected">
+    <value>(not selected)</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.PortCheck">
+    <value>Port check: {0} — {1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ExecutableCheck">
+    <value>Executable check: {0} — {1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ApiKeysCheck">
+    <value>API keys check: {0} — {1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ProcessCheck">
+    <value>Process check: {0} - {1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ExternalDetails">
+    <value>External process details:</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.None">
+    <value>- none</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ProcessDetail">
+    <value>- PID {0}, started {1}, executable {2}, accessible {3}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.MemoryBuffer">
+    <value>Memory buffer: {0} / {1} bytes</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.DiskCache">
+    <value>Disk cache: {0} bytes at {1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.FreeDisk">
+    <value>Free disk: {0} bytes</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.LastDownloaded">
+    <value>Last downloaded TorrServer: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.LastDownloadedNone">
+    <value>(none)</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.RunFull.Failed">
+    <value>Run full TorrServer check failed: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.RunFull.Completed">
+    <value>Run full TorrServer check completed: port, processes, and executable are healthy.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.RunFull.ProblemPrefix" xml:space="preserve">
+    <value>Run full TorrServer check found a problem. </value>
+  </data>
+  <data name="SettingsPage.Diagnostics.RunFull.IssuePrefix" xml:space="preserve">
+    <value>Run full TorrServer check noted an issue. </value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.PathUnavailable">
+    <value>(path unavailable)</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.PendingDisplay">
+    <value>PID {0} — {1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.NotAccessible">
+    <value>Could not verify PID {0}: process metadata is not accessible (AccessDenied). No action taken.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.NotTorrServer">
+    <value>External copy PID {0} is no longer a TorrServer process. No action taken.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.AlreadyStopped">
+    <value>External copy PID {0} stopped. Active connections to this instance were terminated.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.StopFailed">
+    <value>Could not stop PID {0}: Win32 {1}: {2}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.StillRunning">
+    <value>Could not stop PID {0}: process is still running after 3s. Use taskkill /pid {0} /T /F.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.StopException">
+    <value>Could not stop the external process: {0}</value>
+  </data>
+
+
+
+  <data name="Library.Activation.MissingTorrentPath">
+    <value>Activation error: missing torrent path.</value>
+  </data>
+  <data name="Library.Activation.TorrentNotFound">
+    <value>Activation error: torrent file not found: {0}</value>
+  </data>
+  <data name="Library.Activation.TorrentPathUnavailable">
+    <value>Activation error: torrent path is unavailable: {0}</value>
+  </data>
+  <data name="Library.Activation.CannotReadTorrent">
+    <value>Activation error: cannot read torrent file: {0}</value>
+  </data>
+  <data name="Library.Activation.CannotOpenTorrent">
+    <value>Activation error: cannot open torrent file: {0}</value>
+  </data>
+  <data name="Update.Coordinator.ExitedDuringStartup">
+    <value>TorrServer exited during startup.</value>
+  </data>
+  <data name="Update.Coordinator.ExitedDuringHealthCheck">
+    <value>TorrServer exited during its health check.</value>
+  </data>
+  <data name="Update.Coordinator.HealthProbeTimedOut">
+    <value>TorrServer health probe timed out before readiness.</value>
+  </data>
+  <data name="Update.Coordinator.NoAnswer">
+    <value>TorrServer did not answer the health check after starting.</value>
+  </data>
+  <data name="SearchViewModel.Searching">
+    <value>Searching...</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.SaveReport.PlainText">
+    <value>Plain text</value>
+  </data>
+  <data name="SettingsPage.StoragePath.Unknown">
+    <value>(unknown)</value>
+  </data>
+  <data name="SettingsPage.Downloads.Folder.Input.AutomationName">
+    <value>Downloads folder path</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Footer.Disabled">
+    <value>New metadata is not fetched. Previously loaded cards are kept.</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Footer.BuiltIn">
+    <value>The app uses its built-in keys. Combined mode checks providers in the displayed order.</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Footer.Custom">
+    <value>Custom keys are stored locally and used only to fetch posters and descriptions.</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Anime.Title.Text">
+    <value>Anime</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Anime.Description.Text">
+    <value>AniList is checked separately and is not included in the general lookup order. The app requires an exact title match and, when present, the year as well, then falls back to regular providers when needed.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Title">
+    <value>Jackett</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Address.PlaceholderText">
+    <value>Jackett address</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Address.AutomationName">
+    <value>Jackett address</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.ApiKey.PlaceholderText">
+    <value>API key from Jackett</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.ApiKey.AutomationName">
+    <value>Jackett API key</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Hint.Text">
+    <value>The address and key are saved after a successful connection test.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.SaveButton.Content">
+    <value>Save &amp; Test</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.SaveButton.AutomationName">
+    <value>Save and test Jackett connection</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.OpenButton.Content">
+    <value>Open Jackett</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.OpenButton.AutomationName">
+    <value>Open Jackett in the browser</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.ClearButton.Content">
+    <value>Clear</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.ClearButton.AutomationName">
+    <value>Clear Jackett settings</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Caption.Configured">
+    <value>Saved</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Caption.NotConfigured">
+    <value>No server configured</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Message.Ready">
+    <value>Jackett is connected and ready.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.InvalidAddress">
+    <value>Enter a valid Jackett address.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.MissingKey">
+    <value>Enter the Jackett API key.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.Timeout">
+    <value>Jackett did not respond in time. Check the address and try again.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.Unreachable">
+    <value>Could not contact Jackett. Check the address and try again.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.SaveFailed">
+    <value>Could not save the Jackett server. Windows DPAPI unavailable.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.ClearFailed">
+    <value>Could not clear the Jackett server.</value>
+  </data>
+  <data name="SettingsPage.Jackett.AllowUnauthenticated.Header.Text">
+    <value>Allow unauthenticated access</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.AllowUnauthenticated.Description.Text">
+    <value>Use when Jackett allows access without an API key; no API key is sent.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.AllowUnauthenticated.Toggle.AutomationProperties.Name">
+    <value>Allow unauthenticated access</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.AllowHttp.Header.Text">
+    <value>Allow HTTP</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.AllowHttp.Description.Text">
+    <value>Accept plain http:// addresses as well as https://.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.AllowHttp.Toggle.AutomationProperties.Name">
+    <value>Allow HTTP</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.HttpsRequired">
+    <value>Jackett address must use HTTPS. Turn on Allow HTTP to use a plain address.</value>
+  </data>
+
+
+  <!-- W12 search-sources slice: mode picker, Search Sources flyout, setup overlay -->
+  <data name="SearchPage.Toolbar.ModeCombo.AutomationName">
+    <value>Search mode</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Title.Text">
+    <value>Search Sources</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.Text">
+    <value>Search mode</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.ModeCombo.AutomationName">
+    <value>Search mode</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.TorrentSearch.Title.Text">
+    <value>TorrentSearch</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.TorrentSearch.Detail.Text">
+    <value>Built-in search across public sources. No server address or API key required.</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.Jackett.Title.Text">
+    <value>Jackett</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.Jackett.Detail.Text">
+    <value>Search the indexers on your Jackett server.</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.Combined.Title.Text">
+    <value>All Sources</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.Combined.Detail.Text">
+    <value>TorrentSearch and Jackett in one list. Duplicate torrents are merged.</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.TorrentSearch.Title.Text">
+    <value>TorrentSearch</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Jackett.Title.Text">
+    <value>Jackett</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Provider.Knaben.Detail.Text">
+    <value>General search across multiple indexes</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Provider.TorrentsCsv.Detail.Text">
+    <value>Open torrent catalogue</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Provider.Rutor.Detail.Text">
+    <value>Russian-language releases</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Provider.Nyaa.Detail.Text">
+    <value>Anime and Asian series</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Provider.Yts.Detail.Text">
+    <value>Movies in multiple qualities</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.NoProvidersWarning.Text">
+    <value>Enable at least one TorrentSearch source.</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.CombinedJackettHint.Text">
+    <value>Jackett is not connected yet. Built-in search is already available.</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.About.Content">
+    <value>About TorrentSearch</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.DoneButton.Content">
+    <value>Done</value>
+  </data>
+  <data name="SearchPage.Setup.JackettBody.Text">
+    <value>Enter the address and API key from Jackett. Search will then work directly inside TorrServer.</value>
+  </data>
+  <data name="SearchPage.Setup.ConfigureButton.Content">
+    <value>Configure Search…</value>
+  </data>
+  <data name="SearchPage.Setup.UseTorrentSearchButton.Content">
+    <value>Use TorrentSearch</value>
+  </data>
+  <data name="SearchPage.NoResults.SourcesUnavailable.Title.Text">
+    <value>Sources Unavailable</value>
+  </data>
+  <data name="SearchPage.NoResults.UnavailableBody.Text">
+    <value>Try another query or different sources. Unavailable sources are listed above.</value>
+  </data>
+  <data name="SettingsPage.Metadata.ApiKeys.Header.Text">
+    <value>API keys</value>
+  </data>
+  <data name="SettingsPage.Metadata.ApiKeys.Description.Text">
+    <value>Built-in uses only the keys shipped with the app. Custom uses only the keys you save.</value>
+  </data>
+  <data name="SettingsPage.Metadata.ApiKeys.Combo.AutomationName">
+    <value>API keys mode</value>
+  </data>
+  <data name="SettingsPage.Metadata.ApiKeys.ComboBuiltIn.Text">
+    <value>Built-in</value>
+  </data>
+  <data name="SettingsPage.Metadata.ApiKeys.ComboCustom.Text">
+    <value>Custom</value>
+  </data>
+  <data name="SettingsPage.Metadata.OverviewTranslation.Header.Text">
+    <value>Overview translation</value>
+  </data>
+  <data name="SettingsPage.Metadata.OverviewTranslation.Description.Text">
+    <value>Automatic translates English overviews from OMDb and AniList in the Russian interface. Original always shows the provider text.</value>
+  </data>
+  <data name="SettingsPage.Metadata.OverviewTranslation.Combo.AutomationName">
+    <value>Overview translation</value>
+  </data>
+  <data name="SettingsPage.Metadata.OverviewTranslation.ComboAutomatic.Text">
+    <value>Automatic</value>
+  </data>
+  <data name="SettingsPage.Metadata.OverviewTranslation.ComboOriginal.Text">
+    <value>Original</value>
+  </data>
+  <data name="LibraryPage.Overview.TranslatedBy">
+    <value>{0} · Translated by MyMemory</value>
+  </data>
+  <data name="OfflineDownload.ConfirmClose.Title" xml:space="preserve">
+    <value>Close TorrServe?</value>
+    <comment>SP-57 / D2: tray-off close with an active offline download.</comment>
+  </data>
+  <data name="OfflineDownload.ConfirmClose.Message" xml:space="preserve">
+    <value>An offline download is still in progress. Pause and exit, or keep the window open?</value>
+  </data>
+  <data name="OfflineDownload.ConfirmClose.Stay" xml:space="preserve">
+    <value>Stay</value>
+  </data>
+  <data name="OfflineDownload.ConfirmClose.PauseAndExit" xml:space="preserve">
+    <value>Pause &amp; Exit</value>
+  </data>
+
+</root>

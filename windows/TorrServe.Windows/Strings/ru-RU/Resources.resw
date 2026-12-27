@@ -1,0 +1,3324 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- W10.28-rf5: Russian (ru-RU) strings for the tray popover. Keys not
+       listed here fall back to the default en-US Resources.resw. -->
+    <data name="MainWindow.Title" xml:space="preserve">
+    <value>TorrServe NT</value>
+  </data>
+  <data name="MainWindow.PaneToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Свернуть боковую панель</value>
+  </data>
+  <data name="NavigationViewItem.Settings.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="NavigationViewItem.Library.Content" xml:space="preserve">
+    <value>Медиатека</value>
+  </data>
+  <data name="NavigationViewItem.Search.Content" xml:space="preserve">
+    <value>Поиск</value>
+  </data>
+  <data name="NavigationViewItem.Offline.Content" xml:space="preserve">
+    <value>Офлайн</value>
+  </data>
+  <data name="LibraryPage.Toolbar.MagnetInput.PlaceholderText" xml:space="preserve">
+    <value>magnet:?xt=urn:btih:...</value>
+  </data>
+  <data name="LibraryPage.Toolbar.MagnetInput.AutomationName" xml:space="preserve">
+    <value>Магнет-ссылка</value>
+  </data>
+  <data name="LibraryPage.Toolbar.AddMagnetButton.Content" xml:space="preserve">
+    <value>Добавить магнет</value>
+  </data>
+  <data name="LibraryPage.Toolbar.AddMagnetButton.AutomationName" xml:space="preserve">
+    <value>Добавить магнет-ссылку</value>
+  </data>
+  <data name="LibraryPage.Toolbar.AddTorrentFileButton.Content" xml:space="preserve">
+    <value>Добавить .torrent-файл</value>
+  </data>
+  <data name="LibraryPage.Toolbar.AddTorrentFileButton.AutomationName" xml:space="preserve">
+    <value>Добавить торрент-файл</value>
+  </data>
+  <data name="LibraryPage.Toolbar.RefreshButton.Content" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="LibraryPage.Toolbar.RefreshButton.AutomationName" xml:space="preserve">
+    <value>Обновить медиатеку</value>
+  </data>
+  <data name="LibraryPage.Toolbar.AutomationName" xml:space="preserve">
+    <value>Панель инструментов медиатеки</value>
+  </data>
+  <data name="LibraryPage.Empty.Title.Text" xml:space="preserve">
+    <value>Медиатека пуста</value>
+  </data>
+  <data name="LibraryPage.Empty.Body.Text" xml:space="preserve">
+    <value>Добавьте магнет-ссылку или .torrent-файл, чтобы начать.</value>
+  </data>
+  <data name="LibraryPage.Empty.AutomationName" xml:space="preserve">
+    <value>Медиатека пуста</value>
+  </data>
+  <data name="LibraryPage.ServerUnavailable.Title.Text" xml:space="preserve">
+    <value>TorrServer недоступен</value>
+  </data>
+  <data name="LibraryPage.ServerUnavailable.Body.Text" xml:space="preserve">
+    <value>Запустите TorrServer (по умолчанию http://127.0.0.1:8090) и нажмите «Обновить».</value>
+  </data>
+  <data name="LibraryPage.ServerUnavailable.AutomationName" xml:space="preserve">
+    <value>TorrServer недоступен</value>
+  </data>
+  <data name="LibraryPage.Loading.AutomationName" xml:space="preserve">
+    <value>Загрузка медиатеки</value>
+  </data>
+  <data name="LibraryPage.List.AutomationName" xml:space="preserve">
+    <value>Торренты в медиатеке</value>
+  </data>
+  <data name="LibraryPage.Row.DeleteButton.AutomationName" xml:space="preserve">
+    <value>Удалить торрент</value>
+  </data>
+  <data name="LibraryPage.Row.ContextMenu.Remove.Text" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.Play.Text" xml:space="preserve">
+    <value>Воспроизвести</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.OpenInPlayer.Text" xml:space="preserve">
+    <value>Открыть в другом плеере</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.NoPlayersDetected.Text" xml:space="preserve">
+    <value>Плееры не найдены</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.Download.Text" xml:space="preserve">
+    <value>Скачать для офлайн-просмотра</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.CopyStreamURL.Text" xml:space="preserve">
+    <value>Скопировать URL потока</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.OpenSource.Text" xml:space="preserve">
+    <value>Открыть источник</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.ShowFiles.Text" xml:space="preserve">
+    <value>Показать файлы</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.RefreshMetadata.Text" xml:space="preserve">
+    <value>Обновить метаданные</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.Remove.Text" xml:space="preserve">
+    <value>Удалить из медиатеки</value>
+  </data>
+  <data name="LibraryPage.DetailPane.AutomationName" xml:space="preserve">
+    <value>Сведения о торренте</value>
+  </data>
+  <data name="LibraryPage.DetailPane.FilesHeader.Text" xml:space="preserve">
+    <value>Файлы</value>
+  </data>
+  <data name="LibraryPage.DetailPane.DownloadForOffline.Text" xml:space="preserve">
+    <value>Скачать для офлайн-просмотра</value>
+  </data>
+  <data name="LibraryPage.DetailPane.FilesSubtitle.Text" xml:space="preserve">
+    <value>Смотреть или скачать для офлайн-просмотра</value>
+  </data>
+  <data name="LibraryPage.DetailPane.FilesList.AutomationName" xml:space="preserve">
+    <value>Файлы торрента</value>
+  </data>
+  <data name="LibraryPage.DetailPane.NoSelection.Title.Text" xml:space="preserve">
+    <value>Выберите торрент</value>
+  </data>
+  <data name="LibraryPage.DetailPane.NoSelection.Description.Text" xml:space="preserve">
+    <value>Здесь появятся название, размер, сиды, пиры, статус и файлы.</value>
+  </data>
+  <data name="LibraryPage.DetailPane.FilesEmpty.Text" xml:space="preserve">
+    <value>Для этого торрента TorrServer не сообщил ни одного файла.</value>
+  </data>
+  <data name="LibraryPage.DetailPane.RemoveButton.AutomationName" xml:space="preserve">
+    <value>Удалить выбранный торрент</value>
+  </data>
+  <data name="LibraryPage.Master.Title.Text" xml:space="preserve">
+    <value>Медиатека</value>
+  </data>
+  <data name="LibraryPage.Master.RefreshButton.AutomationName" xml:space="preserve">
+    <value>Обновить медиатеку</value>
+  </data>
+  <data name="LibraryPage.Master.AddButton.AutomationName" xml:space="preserve">
+    <value>Добавить в медиатеку</value>
+  </data>
+  <data name="LibraryPage.AddFlyout.Title.Text" xml:space="preserve">
+    <value>Добавить в медиатеку</value>
+  </data>
+  <data name="LibraryPage.Master.SearchBox.PlaceholderText" xml:space="preserve">
+    <value>Поиск по медиатеке</value>
+  </data>
+  <data name="LibraryPage.Master.SearchBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Поиск по медиатеке</value>
+  </data>
+  <data name="LibraryPage.DetailPane.Files.PlayButton.Label.Text" xml:space="preserve">
+    <value>Смотреть</value>
+  </data>
+  <data name="LibraryPage.DetailPane.Files.PlayButton.AutomationName" xml:space="preserve">
+    <value>Воспроизвести файл</value>
+  </data>
+  <data name="LibraryPage.Grid.WatchButton.Label.Text" xml:space="preserve">
+    <value>Смотреть</value>
+  </data>
+  <data name="LibraryPage.Grid.WatchButton.AutomationName" xml:space="preserve">
+    <value>Смотреть торрент</value>
+  </data>
+  <data name="LibraryPage.ErrorBar.Title" xml:space="preserve">
+    <value>TorrServe</value>
+  </data>
+  <data name="LibraryPage.Footer.ItemCount.Text" xml:space="preserve">
+    <value>Элементов: {0}</value>
+  </data>
+  <data name="LibraryPage.Footer.ItemCount.AutomationName" xml:space="preserve">
+    <value>Количество элементов в медиатеке</value>
+  </data>
+  <data name="LibraryPage.Footer.DropHint.Text" xml:space="preserve">
+    <value>Перетащите .torrent-файлы сюда</value>
+  </data>
+  <data name="LibraryPage.Footer.DropHint.AutomationName" xml:space="preserve">
+    <value>Перетащите торрент-файлы в любое место медиатеки</value>
+  </data>
+  <data name="SearchPage.ResultsHeader.Title.Text" xml:space="preserve">
+    <value>Результаты</value>
+  </data>
+  <data name="SearchPage.Empty.Body.Text" xml:space="preserve">
+    <value>Введите название фильма, сериала или ключевое слово и нажмите «Поиск».</value>
+  </data>
+  <data name="SettingsPage.Category.MenuBar.Text" xml:space="preserve">
+    <value>Системный трей</value>
+  </data>
+  <data name="SettingsPage.Category.Updates.Text" xml:space="preserve">
+    <value>Обновления</value>
+  </data>
+  <data name="SettingsPage.Category.MenuBar.Title.Text" xml:space="preserve">
+    <value>Системный трей</value>
+  </data>
+  <data name="SettingsPage.Category.MenuBar.Subtitle.Text" xml:space="preserve">
+    <value>Поведение всплывающего окна статуса и быстрые действия системного трея.</value>
+  </data>
+  <data name="SettingsPage.Category.Updates.Title.Text" xml:space="preserve">
+    <value>Обновления</value>
+  </data>
+  <data name="SettingsPage.Category.Updates.Subtitle.Text" xml:space="preserve">
+    <value>Проверка и установка обновлений TorrServer MatriX.</value>
+  </data>
+  <data name="LibraryPage.Master.ViewModeList.AutomationName" xml:space="preserve">
+    <value>Вид списком</value>
+  </data>
+  <data name="LibraryPage.Master.ViewModePosters.AutomationName" xml:space="preserve">
+    <value>Вид постерами</value>
+  </data>
+  <data name="LibraryPage.Master.ViewModeCards.AutomationName" xml:space="preserve">
+    <value>Вид карточками</value>
+  </data>
+  <data name="LibraryPage.Cards.SeedsLabel.Text" xml:space="preserve">
+    <value>Сиды</value>
+  </data>
+  <data name="LibraryPage.Cards.PeersLabel.Text" xml:space="preserve">
+    <value>Пиры</value>
+  </data>
+  <data name="LibraryPage.Cards.BufferingLabel.Text" xml:space="preserve">
+    <value>Буферизация</value>
+  </data>
+  <data name="LibraryPage.Cards.RuntimeUnit.Text" xml:space="preserve">
+    <value>мин</value>
+  </data>
+  <data name="LibraryPage.Cards.DownloadedIcon.AutomationName" xml:space="preserve">
+    <value>Скачано</value>
+  </data>
+  <data name="LibraryPage.Cards.WatchButton.Label.Text" xml:space="preserve">
+    <value>Смотреть</value>
+  </data>
+  <data name="LibraryPage.Cards.WatchButton.AutomationName" xml:space="preserve">
+    <value>Смотреть торрент</value>
+  </data>
+  <data name="LibraryPage.Status.Added" xml:space="preserve">
+    <value>Добавлен</value>
+  </data>
+  <data name="LibraryPage.Status.FetchingMetadata" xml:space="preserve">
+    <value>Получение метаданных</value>
+  </data>
+  <data name="LibraryPage.Status.Buffering" xml:space="preserve">
+    <value>Буферизация</value>
+  </data>
+  <data name="LibraryPage.Status.Streaming" xml:space="preserve">
+    <value>Трансляция</value>
+  </data>
+  <data name="LibraryPage.Status.Closed" xml:space="preserve">
+    <value>Закрыт</value>
+  </data>
+  <data name="LibraryPage.Status.Ready" xml:space="preserve">
+    <value>Готов</value>
+  </data>
+  <data name="LibraryPage.Status.Unknown" xml:space="preserve">
+    <value>TorrServer</value>
+  </data>
+  <data name="LibraryPage.Metadata.Indicator.Loaded" xml:space="preserve">
+    <value>Метаданные: {0}</value>
+  </data>
+  <data name="LibraryPage.Metadata.Indicator.Missing" xml:space="preserve">
+    <value>Метаданные: нет</value>
+  </data>
+  <data name="LibraryPage.Metadata.Kind.Movie" xml:space="preserve">
+    <value>Фильм</value>
+  </data>
+  <data name="LibraryPage.Metadata.Kind.Tv" xml:space="preserve">
+    <value>Сериал</value>
+  </data>
+  <data name="LibraryViewModel.Validation.MagnetPrefix" xml:space="preserve">
+    <value>Ссылка должна начинаться с magnet:?</value>
+  </data>
+  <data name="LibraryViewModel.Validation.TorrentExtension" xml:space="preserve">
+    <value>Можно добавлять только .torrent-файлы.</value>
+  </data>
+  <data name="SearchPage.Header.Title.Text" xml:space="preserve">
+    <value>Поиск</value>
+  </data>
+  <data name="SearchPage.Header.Subtitle.Text" xml:space="preserve">
+    <value>Ищите торренты во всех источниках.</value>
+  </data>
+  <data name="SearchPage.Toolbar.AutomationName" xml:space="preserve">
+    <value>Панель поиска</value>
+  </data>
+  <data name="SearchPage.Toolbar.ProviderCombo.AutomationName" xml:space="preserve">
+    <value>Источник поиска</value>
+  </data>
+  <data name="SearchPage.Toolbar.QueryInput.PlaceholderText" xml:space="preserve">
+    <value>Название фильма или сериала</value>
+  </data>
+  <data name="SearchPage.Toolbar.QueryInput.AutomationName" xml:space="preserve">
+    <value>Поисковый запрос</value>
+  </data>
+  <data name="SearchPage.Toolbar.FindButton.Content" xml:space="preserve">
+    <value>Поиск</value>
+  </data>
+  <data name="SearchPage.Toolbar.FindButton.AutomationName" xml:space="preserve">
+    <value>Найти</value>
+  </data>
+  <data name="SearchPage.Toolbar.SettingsButton.AutomationName" xml:space="preserve">
+    <value>Настроить источники поиска</value>
+  </data>
+  <data name="SearchPage.SettingsDialog.Title" xml:space="preserve">
+    <value>Источники поиска</value>
+  </data>
+  <data name="SearchPage.SettingsDialog.Content" xml:space="preserve">
+    <value>Настройка источников поиска выполняется на странице «Настройки». Откройте «Настройки» и выберите источник или подключите Jackett, чтобы расширить результаты.</value>
+  </data>
+  <data name="SearchPage.SettingsDialog.CloseButton" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="SearchPage.SettingsDialog.OpenSettingsButton" xml:space="preserve">
+    <value>Открыть настройки</value>
+  </data>
+  <data name="SearchPage.StatusBar.StatusText.AutomationName" xml:space="preserve">
+    <value>Статус поиска</value>
+  </data>
+  <data name="SearchPage.ResultsList.AutomationName" xml:space="preserve">
+    <value>Результаты поиска</value>
+  </data>
+  <data name="SearchPage.Row.SeedersUnit.Text" xml:space="preserve">
+    <value>сидов</value>
+  </data>
+  <data name="SearchPage.Row.PeersUnit.Text" xml:space="preserve">
+    <value>пиров</value>
+  </data>
+  <data name="SearchPage.Row.AddedGlyph.AutomationName" xml:space="preserve">
+    <value>Добавлено в медиатеку</value>
+  </data>
+  <data name="SearchPage.DetailPane.AutomationName" xml:space="preserve">
+    <value>Сведения о результате</value>
+  </data>
+  <data name="SearchPage.DetailPane.NoSelection.Title.Text" xml:space="preserve">
+    <value>Выберите релиз</value>
+  </data>
+  <data name="SearchPage.DetailPane.NoSelection.Description.Text" xml:space="preserve">
+    <value>Здесь появятся название, размер, число сидов и кнопка добавления.</value>
+  </data>
+  <data name="SearchPage.DetailPane.Provider.Label.Text" xml:space="preserve">
+    <value>Источник</value>
+  </data>
+  <data name="SearchPage.DetailPane.Size.Label.Text" xml:space="preserve">
+    <value>Размер</value>
+  </data>
+  <data name="SearchPage.DetailPane.Seeders.Label.Text" xml:space="preserve">
+    <value>Сиды</value>
+  </data>
+  <data name="SearchPage.DetailPane.Peers.Label.Text" xml:space="preserve">
+    <value>Пиры</value>
+  </data>
+  <data name="SearchPage.DetailPane.Description.Label.Text" xml:space="preserve">
+    <value>Описание</value>
+  </data>
+  <data name="SearchPage.DetailPane.Description.Empty.Text" xml:space="preserve">
+    <value>Описание отсутствует.</value>
+  </data>
+  <data name="SearchPage.DetailPane.OpenSource.Content" xml:space="preserve">
+    <value>Открыть источник</value>
+  </data>
+  <data name="SearchPage.DetailPane.OpenSource.AutomationName" xml:space="preserve">
+    <value>Открыть страницу источника</value>
+  </data>
+  <data name="SearchPage.DetailPane.OpenSourceLabel.Text" xml:space="preserve">
+    <value>Открыть источник</value>
+  </data>
+  <data name="SearchPage.DetailPane.WatchButton.Content" xml:space="preserve">
+    <value>Смотреть</value>
+  </data>
+  <data name="SearchPage.DetailPane.WatchButton.AutomationName" xml:space="preserve">
+    <value>Смотреть этот релиз</value>
+  </data>
+  <data name="SearchPage.DetailPane.WatchButtonLabel.Text" xml:space="preserve">
+    <value>Смотреть</value>
+  </data>
+  <data name="SearchPage.SourceStatus.Caption.AutomationName" xml:space="preserve">
+    <value>Ответили источники</value>
+  </data>
+  <data name="SearchPage.SourceStatus.Unavailable.Text" xml:space="preserve">
+    <value>Недоступно</value>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortMenu.AutomationName" xml:space="preserve">
+    <value>Сортировка результатов</value>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortMenuLabel.Text" xml:space="preserve">
+    <value>Сортировка</value>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortBySeeds.Text" xml:space="preserve">
+    <value>По числу сидов</value>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortByPeers.Text" xml:space="preserve">
+    <value>По числу пиров</value>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortBySize.Text" xml:space="preserve">
+    <value>По размеру</value>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortAscending.Text" xml:space="preserve">
+    <value>По возрастанию</value>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortDescending.Text" xml:space="preserve">
+    <value>По убыванию</value>
+  </data>
+  <data name="SearchPage.DetailPane.RemoveButton.AutomationName" xml:space="preserve">
+    <value>Удалить из медиатеки</value>
+  </data>
+  <data name="SearchPage.DetailPane.RemoveButtonLabel.Text" xml:space="preserve">
+    <value>Удалить из медиатеки</value>
+  </data>
+  <data name="SearchPage.DetailPane.AddFailedInfoBar.Message" xml:space="preserve">
+    <value>Не удалось добавить в медиатеку: {0}</value>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortPlaceholder.Content" xml:space="preserve">
+    <value>Сортировка</value>
+  </data>
+  <data name="SearchPage.ResultsHeader.SortPlaceholder.AutomationName" xml:space="preserve">
+    <value>Сортировка результатов</value>
+  </data>
+  <data name="SearchPage.Row.Poster.AutomationName" xml:space="preserve">
+    <value>Постер результата</value>
+  </data>
+  <data name="SearchPage.DetailPane.Poster.AutomationName" xml:space="preserve">
+    <value>Выбранный постер</value>
+  </data>
+  <data name="SearchPage.DetailPane.AddButton.Text" xml:space="preserve">
+    <value>Добавить в медиатеку</value>
+  </data>
+  <data name="SearchPage.DetailPane.AddButton.AutomationName" xml:space="preserve">
+    <value>Добавить в медиатеку</value>
+  </data>
+  <data name="SearchPage.DetailPane.AddingButton.Text" xml:space="preserve">
+    <value>Добавление…</value>
+  </data>
+  <data name="SearchPage.DetailPane.AddedButton.Text" xml:space="preserve">
+    <value>Добавлено</value>
+  </data>
+  <data name="SearchPage.DetailPane.ServerOffline.Message" xml:space="preserve">
+    <value>Сначала запустите TorrServer в разделе «Настройки → Сервер».</value>
+  </data>
+  <data name="SearchPage.Empty.Title.Text" xml:space="preserve">
+    <value>Введите поисковый запрос.</value>
+  </data>
+  <data name="SearchPage.Loading.Title.Text" xml:space="preserve">
+    <value>Идёт поиск по источникам…</value>
+  </data>
+  <data name="SearchPage.NoResults.Title.Text" xml:space="preserve">
+    <value>Ничего не найдено</value>
+  </data>
+  <data name="SearchPage.NoResults.Body.Text" xml:space="preserve">
+    <value>Попробуйте другой запрос или другие источники.</value>
+  </data>
+  <data name="SearchPage.Setup.Title.Text" xml:space="preserve">
+    <value>Выберите источники</value>
+  </data>
+  <data name="SearchPage.Setup.Body.Text" xml:space="preserve">
+    <value>Включите хотя бы один источник или подключите Jackett.</value>
+  </data>
+  <data name="SearchPage.DetailPane.AddButtonLabel.Text" xml:space="preserve">
+    <value>Добавить в медиатеку</value>
+  </data>
+  <data name="LibraryPage.Header.Title.Text" xml:space="preserve">
+    <value>Медиатека</value>
+  </data>
+  <data name="LibraryPage.Header.Subtitle.Text" xml:space="preserve">
+    <value>Управляйте торрентами, уже добавленными в TorrServer.</value>
+  </data>
+  <data name="NavigationView.BrandTitle.Text" xml:space="preserve">
+    <value>TorrServe NT</value>
+  </data>
+  <data name="NavigationViewItem.Settings.Content" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="SettingsPage.Header.Title.Text" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="SettingsPage.Header.Subtitle.Text" xml:space="preserve">
+    <value>Изменения вступают в силу при следующем запуске.</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Title.Text" xml:space="preserve">
+    <value>Адрес TorrServer</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Description.Text" xml:space="preserve">
+    <value>HTTP или HTTPS-адрес API TorrServer. Сохраните и перезапустите приложение, чтобы применить.</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Endpoint.PlaceholderText" xml:space="preserve">
+    <value>http://127.0.0.1:8090/</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Endpoint.AutomationName" xml:space="preserve">
+    <value>Адрес TorrServer</value>
+  </data>
+  <data name="SettingsPage.TorrServer.TestButton.Content" xml:space="preserve">
+    <value>Проверить подключение</value>
+  </data>
+  <data name="SettingsPage.TorrServer.TestButton.AutomationName" xml:space="preserve">
+    <value>Проверить подключение к TorrServer</value>
+  </data>
+  <data name="SettingsPage.TorrServer.SaveButton.Content" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="SettingsPage.TorrServer.SaveButton.AutomationName" xml:space="preserve">
+    <value>Сохранить адрес</value>
+  </data>
+  <data name="SettingsPage.TorrServer.StoragePath.Text" xml:space="preserve">
+    <value>Файл настроек: {0}</value>
+  </data>
+  <data name="SettingsPage.Player.Title.Text" xml:space="preserve">
+    <value>Плеер видео по умолчанию</value>
+  </data>
+  <data name="SettingsPage.Handler.Title.Text" xml:space="preserve">
+    <value>Приложение-обработчик по умолчанию</value>
+  </data>
+  <data name="SettingsPage.Handler.Description.Text" xml:space="preserve">
+    <value>Зарегистрируйте TorrServe NT как кандидат-обработчик магнет-ссылок и .torrent-файлов (записываются только пользовательские ветки реестра). Регистрация не делает TorrServe NT приложением Windows по умолчанию для этих схем — после регистрации выберите «TorrServe NT» один раз в диалоге «Открыть с помощью» или в разделе «Параметры → Приложения → Приложения по умолчанию».</value>
+  </data>
+  <data name="SettingsPage.Handler.RegisterButton.Content" xml:space="preserve">
+    <value>Зарегистрировать как обработчик magnet/.torrent</value>
+  </data>
+  <data name="SettingsPage.Handler.UnregisterButton.Content" xml:space="preserve">
+    <value>Снять регистрацию TorrServe NT как обработчика</value>
+  </data>
+  <data name="SettingsPage.Player.Description.Text" xml:space="preserve">
+    <value>Выберите приложение, которым будут открываться потоки торрентов и скачанные файлы. «Системный по умолчанию» позволяет решить Windows; выбранный плеер или любой .exe открывает поток напрямую. Без выбора кнопка «Смотреть» покажет ошибку.</value>
+  </data>
+  <data name="SettingsPage.Playback.Description.Text" xml:space="preserve">
+    <value>Выберите, как TorrServe NT открывает потоки и скачанные файлы. Выбор применяется ко всем кнопкам «Смотреть» и к контекстному меню медиатеки.</value>
+  </data>
+  <data name="SettingsPage.Playback.Picker.Header.Text" xml:space="preserve">
+    <value>Плеер</value>
+  </data>
+  <data name="SettingsPage.Playback.Picker.Description.Text" xml:space="preserve">
+    <value>В списке только плееры, найденные на этом компьютере. «Системный по умолчанию» передаёт URL в Windows; «Другое приложение…» позволяет выбрать любой .exe.</value>
+  </data>
+  <data name="SettingsPage.Playback.SystemDefault.Text" xml:space="preserve">
+    <value>Системный по умолчанию (Windows)</value>
+  </data>
+  <data name="SettingsPage.Playback.OtherApp.Text" xml:space="preserve">
+    <value>Другое приложение…</value>
+  </data>
+  <data name="SettingsPage.Player.NoPlayerSelected.Text" xml:space="preserve">
+    <value>Плеер не выбран. Выберите видеоплеер.</value>
+  </data>
+  <data name="SettingsPage.Player.BrowseButton.Content" xml:space="preserve">
+    <value>Обзор…</value>
+  </data>
+  <data name="SettingsPage.Player.BrowseButton.AutomationName" xml:space="preserve">
+    <value>Выбрать плеер</value>
+  </data>
+  <data name="SettingsPage.Player.ClearButton.Content" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="SettingsPage.Player.ClearButton.AutomationName" xml:space="preserve">
+    <value>Очистить плеер</value>
+  </data>
+  <data name="SettingsPage.Storage.Title.Text" xml:space="preserve">
+    <value>Хранилище</value>
+  </data>
+  <data name="SettingsPage.Storage.Buffer.Header.Text" xml:space="preserve">
+    <value>Буфер памяти</value>
+  </data>
+  <data name="SettingsPage.Storage.DiskCache.Header.Text" xml:space="preserve">
+    <value>Дисковый кэш</value>
+  </data>
+  <data name="SettingsPage.Storage.FreeSpace.Header.Text" xml:space="preserve">
+    <value>Свободное место на диске</value>
+  </data>
+  <data name="SettingsPage.Storage.RefreshButton.Content" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="SettingsPage.Storage.ClearButton.Content" xml:space="preserve">
+    <value>Очистить кэш</value>
+  </data>
+  <data name="SettingsPage.Storage.ConfirmClearButton.Content" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="SettingsPage.Storage.CancelClearButton.Content" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="SettingsPage.Storage.ConfirmInfo.Title" xml:space="preserve">
+    <value>Очистить кэш TorrServer?</value>
+  </data>
+  <data name="SettingsPage.Storage.ConfirmInfo.Message" xml:space="preserve">
+    <value>Активные трансляции будут остановлены. Элементы медиатеки сохранятся.</value>
+  </data>
+  <data name="SettingsPage.Storage.ConfirmInfo.AutomationProperties.Name" xml:space="preserve">
+    <value>Подтверждение очистки кэша TorrServer</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Title.Text" xml:space="preserve">
+    <value>Параметры кэша</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.CacheSize.Header.Text" xml:space="preserve">
+    <value>Размер кэша</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.ReadAhead.Header.Text" xml:space="preserve">
+    <value>Упреждающее чтение кэша</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Preload.Header.Text" xml:space="preserve">
+    <value>Буфер предзагрузки</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.UseDisk.Toggle.Header" xml:space="preserve">
+    <value>Хранилище кэша</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.UseDisk.Toggle.OnContent" xml:space="preserve">
+    <value>Диск</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.UseDisk.Toggle.OffContent" xml:space="preserve">
+    <value>Память</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.CacheFolder.Header.Text" xml:space="preserve">
+    <value>Папка кэша</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.CacheFolder.Input.PlaceholderText" xml:space="preserve">
+    <value>C:\путь\к\кэшу</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.CacheFolder.BrowseButton.Content" xml:space="preserve">
+    <value>Обзор...</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.RemoveCacheOnDrop.Toggle.OnContent" xml:space="preserve">
+    <value>Удалять кэш при отмене</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.RemoveCacheOnDrop.Toggle.OffContent" xml:space="preserve">
+    <value>Сохранять кэш при отмене</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.LoadButton.Content" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.DefaultsButton.Content" xml:space="preserve">
+    <value>По умолчанию</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.SaveButton.Content" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Title.Text" xml:space="preserve">
+    <value>Диагностика и обслуживание</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.InnerTitle.Text" xml:space="preserve">
+    <value>Диагностика</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.RunFull.Button.Content" xml:space="preserve">
+    <value>Запустить полную проверку TorrServer</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.CheckPort.Button.Content" xml:space="preserve">
+    <value>Проверить порт 8090</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.CheckExecutable.Button.Content" xml:space="preserve">
+    <value>Проверить исполняемый файл</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.TestApiKeys.Button.Content" xml:space="preserve">
+    <value>Проверить все ключи API</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.FindProcesses.Button.Content" xml:space="preserve">
+    <value>Найти внешние копии TorrServer</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.CopyReport.Button.Content" xml:space="preserve">
+    <value>Скопировать отчёт</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.SaveReport.Button.Content" xml:space="preserve">
+    <value>Сохранить отчёт</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.DownloadLatest.Button.Content" xml:space="preserve">
+    <value>Скачать последний TorrServer</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.StopExternal.Button.Content" xml:space="preserve">
+    <value>Остановить</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.CancelStopExternal.Button.Content" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.ConfirmStopExternal.Button.Content" xml:space="preserve">
+    <value>Остановить</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.RunFull.Subtitle.Text" xml:space="preserve">
+    <value>Порт, процессы и исполняемый файл</value>
+  </data>
+  <data name="SettingsPage.Server.Players.Title.Text" xml:space="preserve">
+    <value>Приложения для воспроизведения</value>
+  </data>
+  <data name="SettingsPage.Server.Players.Footer.Text" xml:space="preserve">
+    <value>Выберите установленный плеер, чтобы сделать его основным. Полный список выбора доступен в категории «Воспроизведение».</value>
+  </data>
+  <data name="SettingsPage.Server.Players.Default.Text" xml:space="preserve">
+    <value>По умолчанию</value>
+  </data>
+  <data name="SettingsPage.Server.Players.Installed.Text" xml:space="preserve">
+    <value>Установлен</value>
+  </data>
+  <data name="SettingsPage.Server.Players.Available.Text" xml:space="preserve">
+    <value>Доступен</value>
+  </data>
+  <data name="SettingsPage.Tmdb.Title.Text" xml:space="preserve">
+    <value>TMDB</value>
+  </data>
+  <data name="SettingsPage.Tmdb.Description.Text" xml:space="preserve">
+    <value>The Movie Database обогащает названия, постеры и описания. Требуется ключ API v3; получите его на themoviedb.org/settings/api. Хранится локально через Windows DPAPI.</value>
+  </data>
+  <data name="SettingsPage.Tmdb.ApiKey.PlaceholderText" xml:space="preserve">
+    <value>Вставьте ваш ключ API TMDB v3</value>
+  </data>
+  <data name="SettingsPage.Tmdb.ApiKey.AutomationName" xml:space="preserve">
+    <value>Ключ API TMDB</value>
+  </data>
+  <data name="SettingsPage.Tmdb.TestButton.Content" xml:space="preserve">
+    <value>Проверить ключ</value>
+  </data>
+  <data name="SettingsPage.Tmdb.TestButton.AutomationName" xml:space="preserve">
+    <value>Проверить ключ API TMDB</value>
+  </data>
+  <data name="SettingsPage.Tmdb.SaveButton.Content" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="SettingsPage.Tmdb.SaveButton.AutomationName" xml:space="preserve">
+    <value>Сохранить ключ TMDB</value>
+  </data>
+  <data name="SettingsPage.Tmdb.ClearButton.Content" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="SettingsPage.Tmdb.ClearButton.AutomationName" xml:space="preserve">
+    <value>Очистить ключ TMDB</value>
+  </data>
+  <data name="SettingsPage.Tmdb.StatusNotConfigured.Text" xml:space="preserve">
+    <value>Не настроено</value>
+  </data>
+  <data name="SettingsPage.Tmdb.StatusValidating.Text" xml:space="preserve">
+    <value>Проверка…</value>
+  </data>
+  <data name="SettingsPage.Tmdb.StatusValid.Text" xml:space="preserve">
+    <value>Действителен</value>
+  </data>
+  <data name="SettingsPage.Tmdb.StatusInvalid.Text" xml:space="preserve">
+    <value>Недействительный ключ</value>
+  </data>
+  <data name="SettingsPage.Tmdb.StatusRateLimited.Text" xml:space="preserve">
+    <value>Превышен лимит запросов</value>
+  </data>
+  <data name="SettingsPage.Tmdb.StatusUnavailable.Text" xml:space="preserve">
+    <value>TMDB недоступен</value>
+  </data>
+  <data name="SettingsPage.Omdb.Title.Text" xml:space="preserve">
+    <value>OMDb</value>
+  </data>
+  <data name="SettingsPage.Omdb.Description.Text" xml:space="preserve">
+    <value>The Open Movie Database обогащает названия, постеры и описания. Требуется бесплатный ключ API; получите его на omdbapi.com/apikey.aspx. Хранится локально через Windows DPAPI.</value>
+  </data>
+  <data name="SettingsPage.Omdb.ApiKey.PlaceholderText" xml:space="preserve">
+    <value>Вставьте ваш ключ API OMDb</value>
+  </data>
+  <data name="SettingsPage.Omdb.ApiKey.AutomationName" xml:space="preserve">
+    <value>Ключ API OMDb</value>
+  </data>
+  <data name="SettingsPage.Omdb.TestButton.Content" xml:space="preserve">
+    <value>Проверить ключ</value>
+  </data>
+  <data name="SettingsPage.Omdb.TestButton.AutomationName" xml:space="preserve">
+    <value>Проверить ключ API OMDb</value>
+  </data>
+  <data name="SettingsPage.Omdb.SaveButton.Content" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="SettingsPage.Omdb.SaveButton.AutomationName" xml:space="preserve">
+    <value>Сохранить ключ OMDb</value>
+  </data>
+  <data name="SettingsPage.Omdb.ClearButton.Content" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="SettingsPage.Omdb.ClearButton.AutomationName" xml:space="preserve">
+    <value>Очистить ключ OMDb</value>
+  </data>
+  <data name="SettingsPage.Omdb.StatusValid.Text" xml:space="preserve">
+    <value>Действителен</value>
+  </data>
+  <data name="SettingsPage.Omdb.StatusInvalid.Text" xml:space="preserve">
+    <value>Недействительный ключ</value>
+  </data>
+  <data name="SettingsPage.Omdb.StatusRateLimited.Text" xml:space="preserve">
+    <value>Превышен лимит запросов</value>
+  </data>
+  <data name="SettingsPage.Omdb.StatusUnavailable.Text" xml:space="preserve">
+    <value>OMDb недоступен</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.Title.Text" xml:space="preserve">
+    <value>Kinopoisk</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.Description.Text" xml:space="preserve">
+    <value>Неофициальный API Кинопоиска. Требуется токен; получите его на kinopoiskapiunofficial.tech. Хранится локально через Windows DPAPI.</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.ApiKey.PlaceholderText" xml:space="preserve">
+    <value>Вставьте ваш токен Kinopoisk</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.ApiKey.AutomationName" xml:space="preserve">
+    <value>Токен API Kinopoisk</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.TestButton.Content" xml:space="preserve">
+    <value>Проверить ключ</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.TestButton.AutomationName" xml:space="preserve">
+    <value>Проверить токен Kinopoisk</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.SaveButton.Content" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.SaveButton.AutomationName" xml:space="preserve">
+    <value>Сохранить токен Kinopoisk</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.ClearButton.Content" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.ClearButton.AutomationName" xml:space="preserve">
+    <value>Очистить токен Kinopoisk</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.StatusValid.Text" xml:space="preserve">
+    <value>Действителен</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.StatusInvalid.Text" xml:space="preserve">
+    <value>Недействительный ключ</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.StatusRateLimited.Text" xml:space="preserve">
+    <value>Превышен лимит запросов</value>
+  </data>
+  <data name="SettingsPage.Kinopoisk.StatusUnavailable.Text" xml:space="preserve">
+    <value>Kinopoisk недоступен</value>
+  </data>
+  <data name="SettingsPage.Anilist.Title.Text" xml:space="preserve">
+    <value>AniList</value>
+  </data>
+  <data name="SettingsPage.Anilist.Description.Text" xml:space="preserve">
+    <value>Метаданные аниме через публичный API AniList.</value>
+  </data>
+  <data name="SettingsPage.Anilist.Body.Text" xml:space="preserve">
+    <value>Ключ API не требуется. Всегда включено, когда активен поиск метаданных.</value>
+  </data>
+  <data name="LibraryPage.DetailPane.PlayerPicker.AutomationName" xml:space="preserve">
+    <value>Выбор плеера</value>
+  </data>
+  <data name="LibraryPage.PlayerPicker.ChooseAnother.Text" xml:space="preserve">
+    <value>Выбрать другое приложение…</value>
+  </data>
+  <data name="LibraryPage.PlayerPicker.Reset.Text" xml:space="preserve">
+    <value>Сбросить на MPC-BE по умолчанию</value>
+  </data>
+  <data name="LibraryPage.PlayerPicker.NoPlayersDetected.Text" xml:space="preserve">
+    <value>Установленные плееры не найдены. Выберите другое приложение…</value>
+  </data>
+  <data name="LibraryPage.DetailPane.Files.PlayButton.DisabledTooltip" xml:space="preserve">
+    <value>Видеоплеер не настроен. Выберите его в списке выше.</value>
+  </data>
+  <data name="LibraryPage.PlayerPicker.DefaultText" xml:space="preserve">
+    <value>Выберите плеер…</value>
+  </data>
+  <data name="SettingsPage.Category.General.Text" xml:space="preserve">
+    <value>Общие</value>
+  </data>
+  <data name="SettingsPage.Category.Server.Text" xml:space="preserve">
+    <value>Сервер</value>
+  </data>
+  <data name="SettingsPage.Category.InterfaceSearch.Text" xml:space="preserve">
+    <value>Интерфейс и поиск</value>
+  </data>
+  <data name="SettingsPage.Category.Playback.Text" xml:space="preserve">
+    <value>Воспроизведение</value>
+  </data>
+  <data name="SettingsPage.Category.Downloads.Text" xml:space="preserve">
+    <value>Загрузки</value>
+  </data>
+  <data name="SettingsPage.Category.Metadata.Text" xml:space="preserve">
+    <value>Метаданные</value>
+  </data>
+  <data name="SettingsPage.Category.Keyboard.Text" xml:space="preserve">
+    <value>Клавиатура</value>
+  </data>
+  <data name="SettingsPage.Category.General.Title.Text" xml:space="preserve">
+    <value>Общие</value>
+  </data>
+  <data name="SettingsPage.Category.General.Subtitle.Text" xml:space="preserve">
+    <value>Общие параметры приложения: запуск и поведение, регистрация обработчика по умолчанию и уведомления.</value>
+  </data>
+  <data name="SettingsPage.Category.Server.Title.Text" xml:space="preserve">
+    <value>Параметры сервера</value>
+  </data>
+  <data name="SettingsPage.Category.Server.Subtitle.Text" xml:space="preserve">
+    <value>Управление сервером, исполняемым файлом, хранилищем и приложениями для воспроизведения.</value>
+  </data>
+  <data name="SettingsPage.CategorySearch.PlaceholderText" xml:space="preserve">
+    <value>Поиск по настройкам</value>
+  </data>
+  <data name="SettingsPage.CategorySearch.AutomationName" xml:space="preserve">
+    <value>Поиск по категориям настроек</value>
+  </data>
+  <data name="SettingsPage.Category.InterfaceSearch.Title.Text" xml:space="preserve">
+    <value>Интерфейс и поиск</value>
+  </data>
+  <data name="SettingsPage.Category.InterfaceSearch.Subtitle.Text" xml:space="preserve">
+    <value>Какие страницы остаются в боковой панели.</value>
+  </data>
+  <data name="SettingsPage.Category.Playback.Title.Text" xml:space="preserve">
+    <value>Воспроизведение</value>
+  </data>
+  <data name="SettingsPage.Category.Playback.Subtitle.Text" xml:space="preserve">
+    <value>Какое приложение открывает потоки и скачанные файлы.</value>
+  </data>
+  <data name="SettingsPage.Category.Downloads.Title.Text" xml:space="preserve">
+    <value>Загрузки</value>
+  </data>
+  <data name="SettingsPage.Category.Downloads.Subtitle.Text" xml:space="preserve">
+    <value>Очередь офлайн-загрузок, политика возобновления, путь сохранения и ограничения по диску.</value>
+  </data>
+  <data name="SettingsPage.Category.Metadata.Title.Text" xml:space="preserve">
+    <value>Метаданные</value>
+  </data>
+  <data name="SettingsPage.Category.Metadata.Subtitle.Text" xml:space="preserve">
+    <value>Настройка провайдеров метаданных фильмов, сериалов и аниме. Ключи хранятся локально через Windows DPAPI.</value>
+  </data>
+  <data name="SettingsPage.Category.Keyboard.Title.Text" xml:space="preserve">
+    <value>Клавиатура</value>
+  </data>
+  <data name="SettingsPage.Category.Keyboard.Subtitle.Text" xml:space="preserve">
+    <value>Глобальные клавиатурные сочетания и сочетания медиатеки, доступные в Windows-приложении.</value>
+  </data>
+  <data name="SettingsPage.Planned.Header.Text" xml:space="preserve">
+    <value>Запланировано</value>
+  </data>
+  <data name="SettingsPage.Planned.Body.Text" xml:space="preserve">
+    <value>Этот раздел запланирован для будущего выпуска. Пока здесь нет доступных параметров.</value>
+  </data>
+  <data name="SettingsPage.Metadata.General.Title.Text" xml:space="preserve">
+    <value>Общие</value>
+  </data>
+  <data name="SettingsPage.Metadata.General.Subtitle.Text" xml:space="preserve">
+    <value>Язык метаданных и охват AniList применяются ко всем провайдерам ниже.</value>
+  </data>
+  <data name="SettingsPage.Metadata.Language.Header.Text" xml:space="preserve">
+    <value>Язык метаданных</value>
+  </data>
+  <data name="SettingsPage.Metadata.Language.Description.Text" xml:space="preserve">
+    <value>Используется для запросов к TMDB, Kinopoisk и AniList. OMDb всегда возвращает английский.</value>
+  </data>
+  <data name="SettingsPage.Metadata.AniList.Header.Text" xml:space="preserve">
+    <value>Добавлять метаданные аниме из AniList</value>
+  </data>
+  <data name="SettingsPage.Metadata.AniList.Description.Text" xml:space="preserve">
+    <value>Отключите, чтобы исключить AniList из опроса провайдеров. AniList не требует ключа API.</value>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Header.Text" xml:space="preserve">
+    <value>Источник метаданных</value>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Description.Text" xml:space="preserve">
+    <value>Какой сервис ищет информацию о тайтлах. Источники без рабочего ключа API пропускаются. «Выкл.» останавливает все запросы и сохраняет уже имеющиеся метаданные.</value>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Disabled.Text" xml:space="preserve">
+    <value>Выкл.</value>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Omdb.Text" xml:space="preserve">
+    <value>OMDb</value>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Kinopoisk.Text" xml:space="preserve">
+    <value>КиноПоиск</value>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Tmdb.Text" xml:space="preserve">
+    <value>TMDB</value>
+  </data>
+  <data name="SettingsPage.Metadata.Source.Combined.Text" xml:space="preserve">
+    <value>Комбинированный</value>
+  </data>
+  <data name="SettingsPage.Metadata.Order.Header.Text" xml:space="preserve">
+    <value>Порядок поиска</value>
+  </data>
+  <data name="SettingsPage.Metadata.Order.Description.Text" xml:space="preserve">
+    <value>Если источник не найдёт материал, приложение автоматически перейдёт к следующему. Перетащите источники, чтобы изменить приоритет.</value>
+  </data>
+  <data name="SettingsPage.Metadata.Provider.Omdb.Text" xml:space="preserve">
+    <value>OMDb</value>
+  </data>
+  <data name="SettingsPage.Metadata.Provider.Kinopoisk.Text" xml:space="preserve">
+    <value>КиноПоиск</value>
+  </data>
+  <data name="SettingsPage.Metadata.Provider.Tmdb.Text" xml:space="preserve">
+    <value>TMDB</value>
+  </data>
+  <data name="SettingsPage.Metadata.Provider.Anilist.Text" xml:space="preserve">
+    <value>AniList</value>
+  </data>
+  <data name="OfflinePage.Header.Title.Text" xml:space="preserve">
+    <value>Офлайн</value>
+  </data>
+  <data name="OfflinePage.Header.Subtitle.Text" xml:space="preserve">
+    <value>Сохранённые файлы из загрузок — выберите материал слева, чтобы увидеть его файлы и действия.</value>
+  </data>
+  <data name="OfflinePage.StatusCard.Header.Text" xml:space="preserve">
+    <value>Статус TorrServer</value>
+  </data>
+  <data name="TorrServerStatusView.LifecycleButton.AutomationName" xml:space="preserve">
+    <value>Жизненный цикл TorrServer</value>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.Title.Text" xml:space="preserve">
+    <value>Исполняемый файл TorrServer</value>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.PathDisplay.Text" xml:space="preserve">
+    <value>(исполняемый файл TorrServer не выбран)</value>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.BrowseButton.Content" xml:space="preserve">
+    <value>Обзор...</value>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.BrowseButton.AutomationName" xml:space="preserve">
+    <value>Выбрать исполняемый файл TorrServer</value>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.ClearButton.Content" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.ClearButton.AutomationName" xml:space="preserve">
+    <value>Очистить выбор исполняемого файла TorrServer</value>
+  </data>
+  <data name="SettingsPage.TorrServer.BinarySection.NoBinarySelected" xml:space="preserve">
+    <value>(исполняемый файл TorrServer не выбран)</value>
+  </data>
+  <data name="LibraryPage.Master.AddButton.Content" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="LibraryPage.FileRow.CancelDownloadButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Отменить загрузку</value>
+  </data>
+  <data name="LibraryPage.DetailPane.Files.DownloadButton.AutomationName" xml:space="preserve">
+    <value>Скачать файл</value>
+  </data>
+  <data name="LibraryPage.DetailPane.Files.DownloadButton.Label.Text" xml:space="preserve">
+    <value>Скачать</value>
+  </data>
+  <data name="OfflinePage.Empty.Title.Text" xml:space="preserve">
+    <value>Пока нет офлайн-материалов</value>
+  </data>
+  <data name="OfflinePage.Empty.Body.Text" xml:space="preserve">
+    <value>Скачайте фильм или серию из медиатеки, чтобы смотреть без интернета.</value>
+  </data>
+  <data name="OfflinePage.Empty.PurgeStale.Content" xml:space="preserve">
+    <value>Удалить устаревшие записи</value>
+  </data>
+  <data name="OfflinePage.Row.CancelButton.Content" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="OfflinePage.Row.CancelButton.AutomationName" xml:space="preserve">
+    <value>Отменить загрузку</value>
+  </data>
+  <data name="OfflinePage.Row.RetryButton.Content" xml:space="preserve">
+    <value>Повторить</value>
+  </data>
+  <data name="OfflinePage.Row.RetryButton.AutomationName" xml:space="preserve">
+    <value>Повторить загрузку</value>
+  </data>
+  <data name="OfflinePage.Row.RemoveButton.Content" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="OfflinePage.Row.RemoveButton.AutomationName" xml:space="preserve">
+    <value>Удалить загрузку</value>
+  </data>
+  <data name="OfflinePage.Row.WatchButton.Content" xml:space="preserve">
+    <value>Смотреть</value>
+  </data>
+  <data name="OfflinePage.Row.WatchButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Смотреть</value>
+  </data>
+  <data name="OfflinePage.Row.ConfirmRemoveButton.Content" xml:space="preserve">
+    <value>Подтвердить удаление</value>
+  </data>
+  <data name="OfflinePage.Row.ConfirmRemoveButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Подтвердить удаление скачанного файла</value>
+  </data>
+  <data name="OfflinePage.Row.CancelRemoveButton.Content" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="OfflinePage.Row.CancelRemoveButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Отменить удаление</value>
+  </data>
+  <data name="OfflinePage.Completed.Section.Header.Text" xml:space="preserve">
+    <value>Сохранённые материалы</value>
+  </data>
+  <data name="OfflinePage.Completed.Empty.Title.Text" xml:space="preserve">
+    <value>Пока нет офлайн-загрузок</value>
+  </data>
+  <data name="OfflinePage.Completed.Empty.Body.Text" xml:space="preserve">
+    <value>Скачайте фильм или серию из медиатеки, чтобы смотреть без интернета.</value>
+  </data>
+  <data name="OfflinePage.Group.Files.Header.Text" xml:space="preserve">
+    <value>Файлы</value>
+  </data>
+  <data name="OfflinePage.Detail.Placeholder.Title.Text" xml:space="preserve">
+    <value>Выберите сохранённый материал</value>
+  </data>
+  <data name="OfflinePage.Detail.Placeholder.Body.Text" xml:space="preserve">
+    <value>Выберите фильм или сериал в списке слева, чтобы увидеть его файлы и действия.</value>
+  </data>
+  <data name="OfflinePage.Group.Kind.Series" xml:space="preserve">
+    <value>Сериал</value>
+  </data>
+  <data name="OfflinePage.Group.Kind.Movie" xml:space="preserve">
+    <value>Фильм</value>
+  </data>
+  <data name="OfflinePage.Group.FilesLabel" xml:space="preserve">
+    <value>Файлов: </value>
+  </data>
+  <data name="OfflinePage.Row.RevealButton.Content" xml:space="preserve">
+    <value>Показать</value>
+  </data>
+  <data name="OfflinePage.Row.RevealButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Показать скачанный файл в Проводнике</value>
+  </data>
+  <data name="OfflinePage.Row.RevealButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Показать в Проводнике</value>
+  </data>
+  <data name="OfflinePage.ErrorBar.Title" xml:space="preserve">
+    <value>Не удалось открыть файл</value>
+  </data>
+  <data name="OfflinePage.Error.NoHandler.Message" xml:space="preserve">
+    <value>Видеоплеер не настроен. Выберите плеер в разделе «Настройки → Воспроизведение».</value>
+  </data>
+  <data name="OfflinePage.Error.NoPlayer.Message" xml:space="preserve">
+    <value>Не удалось открыть скачанный файл в плеере по умолчанию.</value>
+  </data>
+  <data name="OfflinePage.DisplayMode.Picker.Compact.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Список</value>
+  </data>
+  <data name="OfflinePage.DisplayMode.Picker.Compact.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Список</value>
+  </data>
+  <data name="OfflinePage.DisplayMode.Picker.Posters.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Постеры</value>
+  </data>
+  <data name="OfflinePage.DisplayMode.Picker.Posters.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Постеры</value>
+  </data>
+  <data name="OfflinePage.DisplayMode.Picker.Cards.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Карточки</value>
+  </data>
+  <data name="OfflinePage.DisplayMode.Picker.Cards.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Карточки</value>
+  </data>
+  <data name="SettingsPage.Executable.Footer.Text" xml:space="preserve">
+    <value>Исполняемый файл TorrServer, используемый для запуска сервера.</value>
+  </data>
+  <data name="SettingsPage.Storage.Footer.Text" xml:space="preserve">
+    <value>Буфер TorrServer, дисковый кэш и свободное место.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Footer.Text" xml:space="preserve">
+    <value>Проверка сервера, порта, исполняемого файла, внешних процессов и ключей API метаданных.</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.MemoryOnly.Caption.Text" xml:space="preserve">
+    <value>Кэш хранится только в памяти.</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Storage.Subtitle.Text" xml:space="preserve">
+    <value>Память быстрее; диск сохраняет данные кэша между запусками.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Title.Text" xml:space="preserve">
+    <value>Загрузки</value>
+  </data>
+  <data name="SettingsPage.Downloads.Folder.Header.Text" xml:space="preserve">
+    <value>Папка загрузок</value>
+  </data>
+  <data name="SettingsPage.Downloads.Folder.BrowseButton.Content" xml:space="preserve">
+    <value>Выбрать...</value>
+  </data>
+  <data name="SettingsPage.Downloads.Folder.ClearButton.Content" xml:space="preserve">
+    <value>Сбросить</value>
+  </data>
+  <data name="SettingsPage.Downloads.Folder.Footer.Text" xml:space="preserve">
+    <value>Новые загрузки используют эту папку. Уже скачанные файлы остаются на месте. Смена папки не перемещает активные загрузки.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.Title.Text" xml:space="preserve">
+    <value>Скачанные фильмы</value>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.Empty.Text" xml:space="preserve">
+    <value>Скачанных фильмов пока нет</value>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.Footer.Empty.Text" xml:space="preserve">
+    <value>Здесь появятся завершённые офлайн-загрузки.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.Footer.TotalLabel.Text" xml:space="preserve">
+    <value>Всего файлов:</value>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.WatchLabel.Text" xml:space="preserve">
+    <value>Смотреть</value>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.DeleteLabel.Text" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.DeleteConfirm.Header.Text" xml:space="preserve">
+    <value>Удалить скачанный фильм?</value>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.DeleteConfirm.ConfirmButton.Content" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="SettingsPage.Downloads.Completed.DeleteConfirm.CancelButton.Content" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="SettingsPage.Startup.Title.Text" xml:space="preserve">
+    <value>Запуск и поведение</value>
+  </data>
+  <data name="SettingsPage.Startup.Description.Text" xml:space="preserve">
+    <value>Управляйте тем, что происходит при входе в Windows и при открытии TorrServe NT.</value>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Header.Text" xml:space="preserve">
+    <value>Открывать при входе</value>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Description.Text" xml:space="preserve">
+    <value>Добавляет запись автозапуска для текущего пользователя, чтобы TorrServe NT запускался при входе в Windows.</value>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Toggle.AutomationProperties.Name" xml:space="preserve">
+    <value>Открывать TorrServe NT при входе в Windows</value>
+  </data>
+  <data name="SettingsPage.Startup.AutoStartServer.Header.Text" xml:space="preserve">
+    <value>Запускать TorrServer при открытии приложения</value>
+  </data>
+  <data name="SettingsPage.Startup.AutoStartServer.Description.Text" xml:space="preserve">
+    <value>Запускает настроенный исполняемый файл TorrServer при старте. Игнорируется, если исполняемый файл не задан или внешний TorrServer уже обслуживает адрес.</value>
+  </data>
+  <data name="SettingsPage.Startup.AutoStartServer.Toggle.AutomationProperties.Name" xml:space="preserve">
+    <value>Запускать TorrServer при открытии TorrServe NT</value>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Interface.Title.Text" xml:space="preserve">
+    <value>Интерфейс</value>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Interface.Description.Text" xml:space="preserve">
+    <value>Язык приложения и страницы, у которых останется запись в боковой панели.</value>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Language.Header.Text" xml:space="preserve">
+    <value>Язык</value>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Language.Description.Text" xml:space="preserve">
+    <value>Применяется сразу ко всему приложению.</value>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Language.Picker.AutomationName" xml:space="preserve">
+    <value>Язык интерфейса</value>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.ShowOffline.Header.Text" xml:space="preserve">
+    <value>Показывать «Офлайн» в боковой панели</value>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.ShowOffline.Description.Text" xml:space="preserve">
+    <value>Добавляет пункт «Офлайн» в боковую панель. Сама страница и сохранённые файлы при этом не меняются.</value>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Search.Title.Text" xml:space="preserve">
+    <value>Поиск торрентов</value>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.Search.Description.Text" xml:space="preserve">
+    <value>Поиск опрашивает TorrServer и подключённый индекс TorrentSearch.</value>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.ShowSearch.Header.Text" xml:space="preserve">
+    <value>Показывать «Поиск» в боковой панели</value>
+  </data>
+  <data name="SettingsPage.InterfaceSearch.ShowSearch.Description.Text" xml:space="preserve">
+    <value>Добавляет пункт «Поиск» в боковую панель. У медиатеки остаётся собственная строка поиска, остальное не меняется.</value>
+  </data>
+  <data name="Tray.Updates.Check" xml:space="preserve">
+    <value>Проверить обновления</value>
+  </data>
+  <data name="Tray.Updates.Checking" xml:space="preserve">
+    <value>Проверка обновлений…</value>
+  </data>
+  <data name="Tray.Updates.Installing" xml:space="preserve">
+    <value>Установка обновления…</value>
+  </data>
+  <data name="Tray.Updates.Available" xml:space="preserve">
+    <value>Доступно обновление: {0}</value>
+  </data>
+  <data name="Tray.CopyAddress" xml:space="preserve">
+    <value>Скопировать адрес сервера</value>
+  </data>
+  <data name="Tray.AddressCopied" xml:space="preserve">
+    <value>Адрес скопирован</value>
+  </data>
+  <data name="Tray.Material.NowStreaming" xml:space="preserve">
+    <value>Сейчас транслируется</value>
+  </data>
+  <data name="Tray.Material.Latest" xml:space="preserve">
+    <value>Последний материал</value>
+  </data>
+  <data name="Tray.Material.NoStream.Text" xml:space="preserve">
+    <value>Нет активной трансляции</value>
+  </data>
+  <data name="Tray.Buffer.Text" xml:space="preserve">
+    <value>Буфер</value>
+  </data>
+  <data name="Tray.Seeds" xml:space="preserve">
+    <value>Сиды {0}</value>
+  </data>
+  <data name="Tray.Peers" xml:space="preserve">
+    <value>Пиры {0}</value>
+  </data>
+  <data name="Tray.ActiveTorrents.Text" xml:space="preserve">
+    <value>Активные торренты</value>
+  </data>
+  <data name="Tray.Cache.Text" xml:space="preserve">
+    <value>Кэш</value>
+  </data>
+  <data name="Tray.Cache.Stopped" xml:space="preserve">
+    <value>Сервер остановлен</value>
+  </data>
+  <data name="Tray.Cache.Unavailable" xml:space="preserve">
+    <value>Нет данных</value>
+  </data>
+  <data name="Tray.Cache.Empty" xml:space="preserve">
+    <value>Пуст</value>
+  </data>
+  <data name="Tray.Cache.Tooltip" xml:space="preserve">
+    <value>Суммарный буфер активных торрентов. Это не объём памяти всего приложения.</value>
+  </data>
+  <data name="Tray.SpeedHeader.Text" xml:space="preserve">
+    <value>Скорость за 60 секунд</value>
+  </data>
+  <data name="Tray.Start" xml:space="preserve">
+    <value>Запустить</value>
+  </data>
+  <data name="Tray.Stop" xml:space="preserve">
+    <value>Стоп</value>
+  </data>
+  <data name="Tray.WebUI.Text" xml:space="preserve">
+    <value>Web UI</value>
+  </data>
+  <data name="Tray.Window.Text" xml:space="preserve">
+    <value>Окно</value>
+  </data>
+  <data name="Tray.Restart.Text" xml:space="preserve">
+    <value>Перезапустить сервер</value>
+  </data>
+  <data name="Tray.Restart.Tooltip" xml:space="preserve">
+    <value>Перезапуск прервёт текущую трансляцию.</value>
+  </data>
+  <data name="Tray.ShowQr" xml:space="preserve">
+    <value>Показать QR-код</value>
+  </data>
+  <data name="Tray.HideQr" xml:space="preserve">
+    <value>Скрыть QR-код</value>
+  </data>
+  <data name="Tray.LocalWebUI.Text" xml:space="preserve">
+    <value>Web UI в локальной сети</value>
+  </data>
+  <data name="Tray.Settings.Text" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="Tray.Download.Text" xml:space="preserve">
+    <value>Скачать x64</value>
+  </data>
+  <data name="Tray.Download.Progress" xml:space="preserve">
+    <value>Скачивается… {0}%</value>
+  </data>
+  <data name="Tray.Download.Downloading" xml:space="preserve">
+    <value>Скачивается TorrServer…</value>
+  </data>
+  <data name="Tray.Download.Done" xml:space="preserve">
+    <value>TorrServer скачан</value>
+  </data>
+  <data name="Tray.Download.Failed" xml:space="preserve">
+    <value>Не удалось скачать TorrServer</value>
+  </data>
+  <data name="Tray.Download.Tooltip" xml:space="preserve">
+    <value>Скачать последний TorrServer (x64)</value>
+  </data>
+  <data name="Tray.Download.StopServer" xml:space="preserve">
+    <value>Остановите сервер, чтобы скачать TorrServer</value>
+  </data>
+  <data name="Tray.Quit.Text" xml:space="preserve">
+    <value>Выйти</value>
+  </data>
+  <data name="Tray.OpenWindow" xml:space="preserve">
+    <value>Открыть приложение</value>
+  </data>
+  <data name="MenuBar.Section.serverVersion.Text" xml:space="preserve">
+    <value>MatriX и обновления</value>
+  </data>
+  <data name="MenuBar.Section.serverAddress.Text" xml:space="preserve">
+    <value>Адрес сервера</value>
+  </data>
+  <data name="MenuBar.Section.recentMaterial.Text" xml:space="preserve">
+    <value>Последний материал</value>
+  </data>
+  <data name="MenuBar.Section.activeTorrents.Text" xml:space="preserve">
+    <value>Активные торренты</value>
+  </data>
+  <data name="MenuBar.Section.cache.Text" xml:space="preserve">
+    <value>Занятость кэша</value>
+  </data>
+  <data name="MenuBar.Section.speed.Text" xml:space="preserve">
+    <value>Скорость</value>
+  </data>
+  <data name="MenuBar.Section.quickActions.Text" xml:space="preserve">
+    <value>Быстрые действия</value>
+  </data>
+  <data name="MenuBar.Section.restart.Text" xml:space="preserve">
+    <value>Перезапуск сервера</value>
+  </data>
+  <data name="MenuBar.Section.qrCode.Text" xml:space="preserve">
+    <value>QR-код</value>
+  </data>
+  <data name="MenuBar.Section.settings.Text" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="SettingsPage.MenuBar.OrderHint.Text" xml:space="preserve">
+    <value>Перетаскивайте элементы, чтобы изменить их порядок. Отключённые элементы показаны бледнее.</value>
+  </data>
+  <data name="SettingsPage.MenuBar.DefaultButton.Content" xml:space="preserve">
+    <value>По умолчанию</value>
+  </data>
+  <data name="SettingsPage.Notifications.Title.Text" xml:space="preserve">
+    <value>Уведомления</value>
+  </data>
+  <data name="SettingsPage.Notifications.Description.Text" xml:space="preserve">
+    <value>Уведомления также должны быть разрешены в Windows: Параметры &gt; Система &gt; Уведомления, а режим «Не беспокоить» должен быть выключен.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Master.Header" xml:space="preserve">
+    <value>Уведомления приложения</value>
+  </data>
+  <data name="SettingsPage.Notifications.Master.Description" xml:space="preserve">
+    <value>Загрузки, состояние сервера и обновления.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Sound.Header" xml:space="preserve">
+    <value>Звук уведомлений</value>
+  </data>
+  <data name="SettingsPage.Notifications.Sound.Description" xml:space="preserve">
+    <value>Проигрывать системный звук уведомлений.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.Header.Text" xml:space="preserve">
+    <value>Разрешение Windows на уведомления</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.OpenSettingsButton.Content" xml:space="preserve">
+    <value>Открыть параметры уведомлений Windows</value>
+  </data>
+  <data name="SettingsPage.Events.Title.Text" xml:space="preserve">
+    <value>События</value>
+  </data>
+  <data name="SettingsPage.Events.DownloadCompleted.Header" xml:space="preserve">
+    <value>Загрузка завершена</value>
+  </data>
+  <data name="SettingsPage.Events.DownloadCompleted.Description" xml:space="preserve">
+    <value>Уведомлять, когда офлайн-загрузка завершится.</value>
+  </data>
+  <data name="SettingsPage.Events.DownloadFailed.Header" xml:space="preserve">
+    <value>Сбой загрузки</value>
+  </data>
+  <data name="SettingsPage.Events.DownloadFailed.Description" xml:space="preserve">
+    <value>Уведомлять, когда офлайн-загрузку не удалось завершить.</value>
+  </data>
+  <data name="SettingsPage.Events.ServerStarted.Header" xml:space="preserve">
+    <value>Сервер запущен</value>
+  </data>
+  <data name="SettingsPage.Events.ServerStarted.Description" xml:space="preserve">
+    <value>Уведомлять, когда сервер готов к работе.</value>
+  </data>
+  <data name="SettingsPage.Events.ServerStopped.Header" xml:space="preserve">
+    <value>Сервер остановлен</value>
+  </data>
+  <data name="SettingsPage.Events.ServerStopped.Description" xml:space="preserve">
+    <value>Уведомлять при штатной остановке сервера.</value>
+  </data>
+  <data name="SettingsPage.Events.CriticalError.Header" xml:space="preserve">
+    <value>Критическая ошибка</value>
+  </data>
+  <data name="SettingsPage.Events.CriticalError.Description" xml:space="preserve">
+    <value>Сбои при запуске сервера и установке обновлений.</value>
+  </data>
+  <data name="SettingsPage.Events.TorrServerUpdated.Header" xml:space="preserve">
+    <value>TorrServer обновлён</value>
+  </data>
+  <data name="SettingsPage.Events.TorrServerUpdated.Description" xml:space="preserve">
+    <value>Уведомлять после установки или обновления движка.</value>
+  </data>
+  <data name="OfflinePage.Toolbar.SavedDownloads.Text" xml:space="preserve">
+    <value>Сохранённые материалы</value>
+  </data>
+  <data name="OfflinePage.Toolbar.AllDownloads.Text" xml:space="preserve">
+    <value>Все материалы</value>
+  </data>
+  <data name="OfflinePage.Toolbar.OpenLibrary.Content" xml:space="preserve">
+    <value>Открыть медиатеку</value>
+  </data>
+  <data name="OfflinePage.Group.Section.Files" xml:space="preserve">
+    <value>Файлы</value>
+  </data>
+  <data name="OfflinePage.Group.Section.SeasonFormat" xml:space="preserve">
+    <value>Сезон {0}</value>
+  </data>
+  <data name="OfflinePage.Row.FileUnavailable" xml:space="preserve">
+    <value>Файл недоступен — проверьте папку или подключите диск</value>
+  </data>
+  <data name="OfflinePage.Row.WatchButton.Label.Text" xml:space="preserve">
+    <value>Смотреть</value>
+  </data>
+  <data name="OfflinePage.Row.WatchButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Смотреть</value>
+  </data>
+  <data name="OfflinePage.Row.CancelButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Отменить загрузку</value>
+  </data>
+  <data name="OfflinePage.Row.RetryButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Повторить загрузку</value>
+  </data>
+  <data name="OfflinePage.Row.RemoveButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Удалить скачанный файл</value>
+  </data>
+  <data name="OfflinePage.Group.RemoveButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Удалить группу</value>
+  </data>
+  <data name="OfflinePage.Group.RemoveButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Удалить группу</value>
+  </data>
+  <data name="OfflinePage.Group.ConfirmRemoveButton.Content" xml:space="preserve">
+    <value>Удалить всё</value>
+  </data>
+  <data name="OfflinePage.Group.ConfirmRemoveButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Подтвердить удаление группы</value>
+  </data>
+  <data name="OfflinePage.Group.CancelRemoveButton.Content" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="OfflinePage.Group.CancelRemoveButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Отменить удаление группы</value>
+  </data>
+  <data name="OfflinePage.Group.OpenFiles" xml:space="preserve">
+    <value>Открыть файлы</value>
+  </data>
+  <data name="OfflinePage.Footer.SummaryFormat" xml:space="preserve">
+    <value>Материалов: {0} · Файлов: {1}</value>
+  </data>
+  <data name="TorrServerStatusView.Status.Running" xml:space="preserve">
+    <value>Работает</value>
+  </data>
+  <data name="TorrServerStatusView.Status.Stopped" xml:space="preserve">
+    <value>Остановлен</value>
+  </data>
+  <data name="TorrServerStatusView.Status.Working" xml:space="preserve">
+    <value>Выполняется</value>
+  </data>
+  <data name="TorrServerStatusView.Status.Error" xml:space="preserve">
+    <value>Ошибка</value>
+  </data>
+  <data name="TorrServerStatusView.Status.NoConnection" xml:space="preserve">
+    <value>Нет соединения</value>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.Start" xml:space="preserve">
+    <value>Запустить TorrServer</value>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.Stop" xml:space="preserve">
+    <value>Остановить TorrServer</value>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.ExternalRunning" xml:space="preserve">
+    <value>TorrServer запущен извне — приложение не управляет этим процессом</value>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.NoBinary" xml:space="preserve">
+    <value>Исполняемый файл TorrServer не выбран — укажите его в настройках</value>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.Error" xml:space="preserve">
+    <value>Ошибка TorrServer</value>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.InstallUpdate" xml:space="preserve">
+    <value>Установить обновление TorrServer</value>
+  </data>
+  <data name="TorrServerStatusView.Lifecycle.InstallUpdateFormat" xml:space="preserve">
+    <value>Установить {0}</value>
+  </data>
+  <data name="TorrServerStatusView.MaterialsTooltip" xml:space="preserve">
+    <value>Материалов на сервере: {0}</value>
+  </data>
+  <data name="TorrServerStatusView.Speed.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Текущая скорость загрузки</value>
+  </data>
+  <data name="LibraryPage.Cards.DownloadedLocally.AutomationName" xml:space="preserve">
+    <value>Скачано локально</value>
+  </data>
+  <data name="LibraryPage.Cards.DownloadedLocally.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Скачано локально</value>
+  </data>
+  <data name="SidebarUpdateNotice.DetailsButton.ToolTipService.ToolTip">
+    <value>Подробнее об обновлении</value>
+  </data>
+
+  <data name="SidebarUpdateNotice.Badge.Text">
+    <value>Обновление MatriX</value>
+  </data>
+
+  <data name="SidebarUpdateNotice.InstallButton.AutomationName">
+    <value>Установить обновление TorrServer</value>
+  </data>
+
+  <data name="LibraryPage.RemoveConfirm.CancelButton.Content">
+    <value>Отмена</value>
+  </data>
+
+  <data name="LibraryPage.RemoveConfirm.CancelButton.AutomationName">
+    <value>Отменить удаление</value>
+  </data>
+
+  <data name="LibraryPage.RemoveConfirm.RemoveButton.Content">
+    <value>Удалить</value>
+  </data>
+
+  <data name="LibraryPage.RemoveConfirm.RemoveButton.AutomationName">
+    <value>Удалить выбранные элементы</value>
+  </data>
+
+  <data name="LibraryPage.DetailPane.CancelDownloadButton.AutomationName">
+    <value>Отменить загрузку</value>
+  </data>
+
+  <data name="LibraryPage.DetailPane.CancelDownloadButton.ToolTipService.ToolTip">
+    <value>Отменить загрузку</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.CancelDownloadButton.ToolTipService.ToolTip">
+    <value>Отменить загрузку</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.PauseDownloadButton.AutomationName">
+    <value>Приостановить загрузку</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.PauseDownloadButton.ToolTipService.ToolTip">
+    <value>Приостановить загрузку</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.ResumeDownloadButton.AutomationName">
+    <value>Возобновить загрузку</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.ResumeDownloadButton.ToolTipService.ToolTip">
+    <value>Возобновить загрузку</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.RemoveFileButton.AutomationName">
+    <value>Удалить скачанный файл</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.RemoveFileButton.ToolTipService.ToolTip">
+    <value>Удалить скачанный файл</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.RemoveFileButton.Label.Text">
+    <value>Удалить</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.ConfirmRemoveButton.Content">
+    <value>Удалить</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.ConfirmRemoveButton.AutomationName">
+    <value>Подтвердить удаление скачанного файла</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.CancelRemoveButton.Content">
+    <value>Отмена</value>
+  </data>
+
+  <data name="LibraryPage.FileRow.CancelRemoveButton.AutomationName">
+    <value>Отменить удаление</value>
+  </data>
+
+  <data name="OfflinePage.SavedDownloads.List.AutomationName">
+    <value>Сохранённые загрузки</value>
+  </data>
+
+  <data name="OfflinePage.SavedDownloads.PostersList.AutomationName">
+    <value>Сохранённые загрузки — вид постерами</value>
+  </data>
+
+  <data name="SearchPage.Toolbar.SettingsButton.ToolTipService.ToolTip">
+    <value>Настроить источники поиска</value>
+  </data>
+
+  <data name="SearchPage.DetailPane.RetryAdd.Text">
+    <value>Повторить добавление</value>
+  </data>
+
+  <data name="SearchPage.Row.AddedGlyph.ToolTipService.ToolTip">
+    <value>Добавлено в медиатеку</value>
+  </data>
+
+  <data name="LibraryPage.Master.ViewModeList.ToolTipService.ToolTip">
+    <value>Список</value>
+  </data>
+
+  <data name="LibraryPage.Master.ViewModePosters.ToolTipService.ToolTip">
+    <value>Постеры</value>
+  </data>
+
+  <data name="LibraryPage.Master.ViewModeCards.ToolTipService.ToolTip">
+    <value>Карточки</value>
+  </data>
+
+  <data name="SettingsPage.Handler.UnregisterButton.AutomationName">
+    <value>Снять регистрацию TorrServe NT как обработчика</value>
+  </data>
+
+  <data name="SettingsPage.Handler.RegisterButton.AutomationName">
+    <value>Зарегистрировать TorrServe NT как обработчик magnet/.torrent</value>
+  </data>
+
+  <data name="SettingsPage.Notifications.Permission.OpenSettingsButton.AutomationName">
+    <value>Открыть параметры уведомлений Windows</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.UseDisk.Toggle.Description">
+    <value>Память быстрее; диск сохраняет данные кэша между запусками.</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.CacheFolder.Input.AutomationName">
+    <value>Путь к папке кэша TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.CacheFolder.BrowseButton.AutomationName">
+    <value>Выбрать папку кэша TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.LoadButton.AutomationName">
+    <value>Обновить настройки кэша TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.DefaultsButton.AutomationName">
+    <value>Сбросить настройки кэша по умолчанию</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.SaveButton.AutomationName">
+    <value>Сохранить настройки кэша TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Storage.RefreshButton.AutomationName">
+    <value>Обновить метрики хранилища</value>
+  </data>
+
+  <data name="SettingsPage.Storage.ClearButton.AutomationName">
+    <value>Очистить кэш TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Storage.CancelClearButton.AutomationName">
+    <value>Отменить очистку кэша</value>
+  </data>
+
+  <data name="SettingsPage.Storage.ConfirmClearButton.AutomationName">
+    <value>Подтвердить очистку кэша TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.RunFull.Button.AutomationName">
+    <value>Запустить полную проверку TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.CheckPort.Button.AutomationName">
+    <value>Проверить порт TorrServer 8090</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.CheckExecutable.Button.AutomationName">
+    <value>Проверить исполняемый файл TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.TestApiKeys.Button.AutomationName">
+    <value>Проверить все ключи API метаданных</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.FindProcesses.Button.AutomationName">
+    <value>Найти внешние копии TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.StopExternal.Button.AutomationName">
+    <value>Остановить эту внешнюю копию TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.CancelStopExternal.Button.AutomationName">
+    <value>Отменить остановку внешнего TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ConfirmStopExternal.Button.AutomationName">
+    <value>Подтвердить остановку внешнего TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.CopyReport.Button.AutomationName">
+    <value>Скопировать диагностический отчёт в буфер обмена</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.SaveReport.Button.AutomationName">
+    <value>Сохранить диагностический отчёт в файл</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.DownloadLatest.Button.AutomationName">
+    <value>Скачать последнюю версию TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Downloads.Folder.BrowseButton.AutomationName">
+    <value>Выбрать папку загрузок</value>
+  </data>
+
+  <data name="SettingsPage.Downloads.Folder.ClearButton.AutomationName">
+    <value>Сбросить папку загрузок по умолчанию</value>
+  </data>
+
+  <data name="SettingsPage.Downloads.Completed.DeleteConfirm.ConfirmButton.AutomationName">
+    <value>Подтвердить удаление скачанного фильма</value>
+  </data>
+
+  <data name="SettingsPage.Downloads.Completed.DeleteConfirm.CancelButton.AutomationName">
+    <value>Отменить удаление скачанного фильма</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.StatusLabel.Text">
+    <value>Статус</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.StartLabel.Text">
+    <value>Запустить</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.StopLabel.Text">
+    <value>Остановить</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.AddressLabel.Text">
+    <value>Адрес</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.WebUiButton.AutomationName">
+    <value>Открыть веб-интерфейс TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.WebUiButton.ToolTipService.ToolTip">
+    <value>Открыть веб-интерфейс TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.WebUiLabel.Text">
+    <value>Web UI</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.VersionLabel.Text">
+    <value>Версия</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.EndpointExpander.AutomationName">
+    <value>Изменить адрес TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.EndpointExpander.Header.Text">
+    <value>Изменить адрес…</value>
+  </data>
+
+  <data name="SettingsPage.ServerCard.EndpointCaption.Text">
+    <value>URL-адрес TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Executable.Title.Text">
+    <value>Исполняемый файл</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.CacheSize.Slider.AutomationName">
+    <value>Размер кэша в мегабайтах</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.ReadAhead.Slider.AutomationName">
+    <value>Процент упреждающего кэша</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.Preload.Slider.AutomationName">
+    <value>Процент буфера предзагрузки</value>
+  </data>
+
+  <data name="SettingsPage.CacheSettings.UnsavedFooter.Text">
+    <value>Сохраните настройки, чтобы применить изменения.</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.Expander.AutomationName">
+    <value>Диагностика и обслуживание</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ExternalProcess.StartedLabel.Text" xml:space="preserve">
+    <value>Запущен: </value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ExternalProcess.PathLabel.Text" xml:space="preserve">
+    <value>Путь: </value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ConfirmStopExternal.InfoBar.Title">
+    <value>Остановить эту внешнюю копию TorrServer?</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ConfirmStopExternal.InfoBar.AutomationName">
+    <value>Подтверждение остановки внешнего TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ConfirmStopExternal.BodyPrefix.Text" xml:space="preserve">
+    <value>Это завершит процесс </value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ConfirmStopExternal.BodySuffix.Text">
+    <value>. Активные подключения к этому экземпляру будут прерваны.</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.ResultInfoBar.AutomationName">
+    <value>Результат последней диагностики</value>
+  </data>
+
+  <data name="SettingsPage.Diagnostics.DownloadedPath.Label.Text">
+    <value>Путь к скачанному TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Playback.PickerCombo.AutomationName">
+    <value>Выбор видеоплеера по умолчанию</value>
+  </data>
+
+  <data name="SettingsPage.Downloads.Completed.WatchButton.AutomationName">
+    <value>Смотреть скачанный фильм</value>
+  </data>
+
+  <data name="SettingsPage.Downloads.Completed.DeleteButton.AutomationName">
+    <value>Удалить скачанный фильм</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Language.Combo.AutomationName">
+    <value>Предпочитаемый язык метаданных</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.AnilistToggle.Header">
+    <value>Включить AniList</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.AnilistToggle.Description">
+    <value>Если включено, для аниме-тайтлов дополнительно запрашиваются метаданные из AniList помимо основного провайдера.</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Source.Combo.AutomationName">
+    <value>Выбор источника метаданных</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.Title.Text">
+    <value>Системный трей</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.Description.Text">
+    <value>Значок в системном трее открывает компактный виджет со статусом и быстрыми действиями.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowInTray.Toggle.Header">
+    <value>Показывать TorrServe в системном трее</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowInTray.Toggle.Description">
+    <value>Добавляет значок в трее. Нажмите на него, чтобы открыть виджет; при включённой опции закрытие главного окна оставляет TorrServe NT работать в трее.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.WidgetSections.Text">
+    <value>Разделы виджета</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowDownloadSpeed.Toggle.Header">
+    <value>Показывать скорость загрузки</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowDownloadSpeed.Toggle.Description">
+    <value>Текст скорости в заголовке виджета, пока сервер доступен.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowMaterialCount.Toggle.Header">
+    <value>Показывать количество материалов</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowMaterialCount.Toggle.Description">
+    <value>Количество материалов на сервере (в macOS: раздел последнего материала).</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowQuickActions.Toggle.Header">
+    <value>Показывать быстрые действия</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowQuickActions.Toggle.Description">
+    <value>Кнопки «Запустить/Остановить», «Web UI» и «Окно».</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowTorrServerVersion.Toggle.Header">
+    <value>Показывать версию TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowTorrServerVersion.Toggle.Description">
+    <value>Строка установленной версии MatriX.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowUpdateStatus.Toggle.Header">
+    <value>Показывать статус обновлений</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowUpdateStatus.Toggle.Description">
+    <value>Строка доступности обновлений; нажатие открывает «Настройки → Обновления».</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowActiveTorrents.Toggle.Header">
+    <value>Показывать активные торренты</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowActiveTorrents.Toggle.Description">
+    <value>Количество активных торрентов, измеряется при открытии виджета.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowRestartServer.Toggle.Header">
+    <value>Показывать кнопку перезапуска сервера</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowRestartServer.Toggle.Description">
+    <value>Перезапускает сервер, только пока им управляет это приложение; для внешнего процесса недоступна.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowSettingsButton.Toggle.Header">
+    <value>Показывать кнопку настроек</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowSettingsButton.Toggle.Description">
+    <value>Открывает «Настройки → Системный трей» из виджета.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowServerAddress.Toggle.Header">
+    <value>Показывать адрес сервера</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowServerAddress.Toggle.Description">
+    <value>Адрес Web UI в локальной сети, как строка адреса сервера в macOS.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowCopyAddress.Toggle.Header">
+    <value>Показывать кнопку копирования адреса</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowCopyAddress.Toggle.Description">
+    <value>Копирует адрес Web UI в буфер обмена.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowQRCode.Toggle.Header">
+    <value>Показывать QR-код</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowQRCode.Toggle.Description">
+    <value>QR-код для открытия Web UI на телефоне в той же сети.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ExpandQRCodeOnOpen.Toggle.Header">
+    <value>Разворачивать QR-код при открытии</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ExpandQRCodeOnOpen.Toggle.Description">
+    <value>Показывать QR-код развёрнутым при каждом открытии виджета. Также требует включённого «Показывать QR-код».</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowCacheUsage.Toggle.Header">
+    <value>Показывать занятость кэша</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.ShowCacheUsage.Toggle.Description">
+    <value>Заполнение кэша активных торрентов; запрашивается через API TorrServer при открытии виджета.</value>
+  </data>
+
+  <data name="SettingsPage.SystemTray.SectionOrder.Text">
+    <value>Порядок разделов</value>
+  </data>
+
+  <data name="SettingsPage.MenuBar.OrderCloud.AutomationName">
+    <value>Порядок элементов системного трея</value>
+  </data>
+
+  <data name="SettingsPage.Updates.InstalledVersion.Text">
+    <value>Установленная версия</value>
+  </data>
+
+  <data name="SettingsPage.Updates.ProgressBar.AutomationName">
+    <value>Ход обновления TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Updates.CheckNowButton.Content">
+    <value>Проверить</value>
+  </data>
+
+  <data name="SettingsPage.Updates.CheckNowButton.AutomationName">
+    <value>Проверить обновления TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Updates.InstallButton.Content">
+    <value>Установить</value>
+  </data>
+
+  <data name="SettingsPage.Updates.InstallButton.AutomationName">
+    <value>Установить обновление TorrServer</value>
+  </data>
+
+  <data name="SettingsPage.Updates.AutoUpdate.Toggle.Header">
+    <value>Автоматические обновления MatriX</value>
+  </data>
+
+  <data name="SettingsPage.Updates.AutoUpdate.Toggle.Description">
+    <value>Устанавливает новую версию TorrServer при обнаружении обновления. Рабочая версия сохраняется для отката.</value>
+  </data>
+
+  <data name="SettingsPage.Updates.RollbackNote.Text">
+    <value>Рабочая версия сохраняется. Если обновление не запускается, приложение восстанавливает предыдущую версию.</value>
+  </data>
+
+  <data name="SettingsPage.Updates.SiliconUpdates.Title.Text">
+    <value>Обновления TorrServe NT</value>
+  </data>
+
+  <data name="SettingsPage.Updates.SiliconUpdates.Unavailable.Text">
+    <value>Недоступно в этой сборке</value>
+  </data>
+
+  <data name="SettingsPage.Updates.SiliconUpdates.Description.Text">
+    <value>Самообновление приложения поставляется в пакетном конвейере релизов (W11) и не входит в эту dev-сборку.</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Intro.Text">
+    <value>Сочетания медиатеки работают в главном окне. При вводе текста действуют стандартные команды Windows. Ctrl+A выделяет элементы, видимые в текущем поиске.</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.AppNavigation.Text">
+    <value>Приложение и навигация</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Nav.Library.Text">
+    <value>Медиатека</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Nav.Search.Text">
+    <value>Поиск</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Nav.Settings.Text">
+    <value>Настройки</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.SearchPage.Text">
+    <value>Поиск на текущей странице</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.RefreshPage.Text">
+    <value>Обновить текущую страницу</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.Title.Text">
+    <value>Медиатека</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.AddFile.Text">
+    <value>Добавить торрент-файл…</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.AddMagnet.Text">
+    <value>Добавить magnet-ссылку…</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.AddMagnet.Description.Text">
+    <value>Открывает меню «Добавить» с фокусом на поле magnet-ссылки.</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.SelectAll.Text">
+    <value>Выделить все видимые элементы</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.SelectAll.Description.Text">
+    <value>Когда фокус в списке.</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.RemoveSelected.Text">
+    <value>Удалить выбранные элементы</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.RemoveSelected.Description.Text">
+    <value>Запрашивает подтверждение перед удалением.</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Library.CancelRemoval.Text">
+    <value>Отменить удаление, затем очистить поиск или выделение</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.LibraryView.Title.Text">
+    <value>Вид медиатеки</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.LibraryView.List.Text">
+    <value>Список</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.LibraryView.Posters.Text">
+    <value>Постеры</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.LibraryView.Cards.Text">
+    <value>Карточки</value>
+  </data>
+
+  <data name="SettingsPage.Keyboard.Footer.Text">
+    <value>Ctrl+F, Ctrl+R и F5 работают на страницах «Медиатека» и «Поиск». Удаление элементов всегда требует подтверждения. Страница «Поиск» доступна, если включена в настройках.</value>
+  </data>
+
+
+  <data name="Notification.UpdateInstalled.Title">
+    <value>Обновление установлено</value>
+  </data>
+  <data name="Notification.TorrServerUpdated.NoVersion">
+    <value>TorrServer обновлён.</value>
+  </data>
+  <data name="Notification.TorrServerUpdated.Version">
+    <value>Установлена версия TorrServer {0}.</value>
+  </data>
+  <data name="Notification.ServerStarted.Title">
+    <value>TorrServer запущен</value>
+  </data>
+  <data name="Notification.ServerStarted.Body">
+    <value>Сервер готов.</value>
+  </data>
+  <data name="Notification.ServerStopped.Title">
+    <value>TorrServer остановлен</value>
+  </data>
+  <data name="Notification.ServerStopped.Body">
+    <value>Сервер остановлен.</value>
+  </data>
+  <data name="Notification.ServerError.Title">
+    <value>Ошибка TorrServer</value>
+  </data>
+  <data name="Notification.ServerError.Body">
+    <value>Не удалось запустить TorrServer.</value>
+  </data>
+  <data name="Notification.OfflineCompleted.Title">
+    <value>Офлайн-загрузка завершена</value>
+  </data>
+  <data name="Notification.OfflineFailed.Title">
+    <value>Офлайн-загрузка не удалась</value>
+  </data>
+  <data name="Update.Coordinator.RestoreFailed">
+    <value>Новая версия TorrServer не запустилась: {0}. Выбрана предыдущая версия, но восстановить её не удалось: {1}</value>
+  </data>
+  <data name="Update.Coordinator.StartFailed">
+    <value>Новая версия TorrServer не запустилась. Предыдущая версия восстановлена: {0}</value>
+  </data>
+  <data name="Update.Coordinator.NotRunning">
+    <value>TorrServer не остался запущенным после старта.</value>
+  </data>
+  <data name="Tray.TooltipPrefix">
+    <value>TorrServe — {0}</value>
+  </data>
+  <data name="UpdateActivity.Title.Complete">
+    <value>Готово</value>
+  </data>
+  <data name="UpdateActivity.Title.Updating">
+    <value>Обновление</value>
+  </data>
+  <data name="UpdateActivity.Detail.Preparing">
+    <value>Подготовка{0}…</value>
+  </data>
+  <data name="UpdateActivity.Detail.Downloading">
+    <value>Загрузка{0} · {1}%</value>
+  </data>
+  <data name="UpdateActivity.Detail.Installing">
+    <value>Установка{0}…</value>
+  </data>
+  <data name="UpdateActivity.Detail.Restarting">
+    <value>Перезапуск TorrServer…</value>
+  </data>
+  <data name="UpdateActivity.Detail.Installed">
+    <value>TorrServer установлен</value>
+  </data>
+  <data name="UpdateActivity.Detail.InstalledVersion">
+    <value>{0} установлена</value>
+  </data>
+  <data name="ServerPlayer.DefaultSuffix">
+    <value>{0}, проигрыватель по умолчанию</value>
+  </data>
+  <data name="ServerPlayer.MakeDefault">
+    <value>Сделать {0} проигрывателем по умолчанию</value>
+  </data>
+  <data name="Library.Activation.MissingMagnet">
+    <value>Ошибка активации: отсутствует magnet-ссылка.</value>
+  </data>
+  <data name="OfflineDownload.Error.DestinationMismatch">
+    <value>Предыдущий сеанс завершился неожиданно; файл назначения не совпадает с ожидаемым размером.</value>
+  </data>
+  <data name="OfflineDownload.Error.PartialMissingPrevious">
+    <value>Предыдущий сеанс завершился неожиданно; сохранённая часть загрузки отсутствует.</value>
+  </data>
+  <data name="OfflineDownload.Error.PartialLarger">
+    <value>Предыдущий сеанс завершился неожиданно; часть файла больше ожидаемого файла.</value>
+  </data>
+  <data name="OfflineDownload.Error.PartialMissing">
+    <value>Часть файла отсутствует на диске. Повторите загрузку, чтобы начать заново.</value>
+  </data>
+  <data name="OfflineDownload.Error.CheckpointMismatch">
+    <value>Размер части файла ({0}) не совпадает с контрольной точкой ({1}). Повторите загрузку, чтобы начать заново.</value>
+  </data>
+  <data name="OfflineDownload.Error.ConfiguredRootMissing" xml:space="preserve">
+    <value>настроенная папка загрузок не существует.&#10;&#10;Путь: {0}&#10;&#10;Откройте «Настройки → Загрузки», чтобы выбрать другую папку, или нажмите «Сбросить», чтобы использовать папку по умолчанию.</value>
+  </data>
+  <data name="OfflineDownload.Error.NotConfigured">
+    <value>(не задано)</value>
+  </data>
+  <data name="LibraryViewModel.Download.StartFailed.FolderMissing" xml:space="preserve">
+    <value>Не удалось начать загрузку: настроенная папка загрузок не существует.&#10;&#10;Путь: {0}&#10;&#10;Откройте «Настройки → Загрузки», чтобы выбрать другую папку, или нажмите «Сбросить», чтобы использовать папку по умолчанию.</value>
+  </data>
+  <data name="LibraryViewModel.Download.StartFailed.FolderInvalid" xml:space="preserve">
+    <value>Не удалось начать загрузку: недопустимый путь к настроенной папке загрузок.&#10;&#10;Путь: {0}&#10;&#10;{1}&#10;&#10;Откройте «Настройки → Загрузки», чтобы выбрать другую папку, или нажмите «Сбросить», чтобы использовать папку по умолчанию.</value>
+  </data>
+  <data name="LibraryViewModel.Download.StartFailed.NoStreamUri">
+    <value>Не удалось начать загрузку: поток недоступен для выбранного файла.</value>
+  </data>
+  <data name="LibraryViewModel.Download.StartFailed.CannotCreate">
+    <value>Не удалось начать загрузку: не удаётся создать {0}: {1}</value>
+  </data>
+  <data name="LibraryViewModel.Download.StartFailed.Generic">
+    <value>Не удалось начать загрузку: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Download.CancelFailed">
+    <value>Не удалось отменить загрузку: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Download.RemoveFailed">
+    <value>Не удалось удалить загруженный файл: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Download.PauseFailed">
+    <value>Не удалось приостановить загрузку: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Download.ResumeFailed">
+    <value>Не удалось возобновить загрузку: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Stream.NoPlayableFile">
+    <value>Не удаётся скопировать URL потока: в этом торренте нет воспроизводимого файла.</value>
+  </data>
+  <data name="LibraryViewModel.Stream.NoUri">
+    <value>Не удаётся скопировать URL потока: URI потока недоступен.</value>
+  </data>
+  <data name="LibraryViewModel.Stream.Copied">
+    <value>URL потока скопирован: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Stream.CopyFailed">
+    <value>Не удалось скопировать URL потока: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Open.NoSourceUrl">
+    <value>Для этого торрента нет URL источника.</value>
+  </data>
+  <data name="LibraryViewModel.Open.SourceFailed">
+    <value>Не удалось открыть источник: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Metadata.NotConfigured">
+    <value>Поставщики метаданных не настроены. Добавьте API-ключ в настройках, чтобы обновлять метаданные.</value>
+  </data>
+  <data name="LibraryViewModel.Player.Choose">
+    <value>Выберите проигрыватель:</value>
+  </data>
+  <data name="OfflinePage.Group.DefaultTitle">
+    <value>Офлайн-загрузки</value>
+  </data>
+  <data name="OfflinePage.GroupRemove.Removed">
+    <value>Удалено файлов: {0} из «{1}»</value>
+  </data>
+  <data name="OfflinePage.GroupRemove.RemovedMixed">
+    <value>Удалено: {0} из «{1}»; не удалось: {2} (см. журнал)</value>
+  </data>
+  <data name="OfflinePage.GroupRemove.Failed">
+    <value>Не удалось удалить «{0}»: не удалось файлов: {1}</value>
+  </data>
+  <data name="OfflinePage.StaleRemove.Removed">
+    <value>Удалено устаревших записей: {0}</value>
+  </data>
+  <data name="OfflinePage.StaleRemove.RemovedMixed">
+    <value>Удалено: {0}; не удалось: {1} (см. журнал)</value>
+  </data>
+  <data name="OfflinePage.StaleRemove.Failed">
+    <value>Не удалось удалить устаревшие записи: {0}</value>
+  </data>
+  <data name="OfflinePage.Reveal.NoFolder">
+    <value>Не удалось определить папку файла.</value>
+  </data>
+  <data name="OfflinePage.Reveal.NoPath">
+    <value>Не удалось определить путь к файлу.</value>
+  </data>
+  <data name="OfflinePage.Reveal.Failed">
+    <value>Не удалось открыть расположение файла: {0}</value>
+  </data>
+  <data name="OfflinePage.Status.Queued">
+    <value>В очереди</value>
+  </data>
+  <data name="OfflinePage.Status.Preparing">
+    <value>Подготовка...</value>
+  </data>
+  <data name="OfflinePage.Status.Resuming">
+    <value>Возобновление...</value>
+  </data>
+  <data name="OfflinePage.Status.Downloading0">
+    <value>Загрузка 0%</value>
+  </data>
+  <data name="OfflinePage.Status.Pausing">
+    <value>Приостановка...</value>
+  </data>
+  <data name="OfflinePage.Status.Paused">
+    <value>Приостановлено</value>
+  </data>
+  <data name="OfflinePage.Status.Cancelling">
+    <value>Отмена...</value>
+  </data>
+  <data name="OfflinePage.Status.Completed">
+    <value>Завершено</value>
+  </data>
+  <data name="OfflinePage.Status.Cancelled">
+    <value>Отменено</value>
+  </data>
+  <data name="OfflinePage.Status.Failed">
+    <value>Ошибка</value>
+  </data>
+  <data name="OfflinePage.Status.FailedWithError">
+    <value>Ошибка: {0}</value>
+  </data>
+  <data name="SearchViewModel.EnterQuery">
+    <value>Введите поисковый запрос.</value>
+  </data>
+  <data name="SearchViewModel.SourceStatus.Responded">
+    <value>Ответили {0} из {1}</value>
+  </data>
+  <data name="SearchViewModel.NoResults">
+    <value>Ничего не найдено.</value>
+  </data>
+  <data name="SearchViewModel.FoundResults">
+    <value>Найдено результатов: {0}</value>
+  </data>
+  <data name="SearchViewModel.SearchFailed">
+    <value>Поиск не удался: {0}</value>
+  </data>
+  <data name="SearchViewModel.Added">
+    <value>Добавлено: {0}</value>
+  </data>
+  <data name="SearchViewModel.AddFailed">
+    <value>Не удалось добавить: {0}</value>
+  </data>
+  <data name="SearchViewModel.CannotRemove">
+    <value>Нельзя удалить: хеш сервера для этой строки не сохранён.</value>
+  </data>
+  <data name="SearchViewModel.Removed">
+    <value>Удалено: {0}</value>
+  </data>
+  <data name="SearchViewModel.RemoveFailed">
+    <value>Не удалось удалить: {0}</value>
+  </data>
+  <data name="SearchViewModel.CannotWatch.NoServer">
+    <value>Нельзя смотреть: TorrServer не запущен.</value>
+  </data>
+  <data name="SearchViewModel.CannotWatch.NoLauncher">
+    <value>Просмотр недоступен в этой сборке (нет средства запуска проигрывателя).</value>
+  </data>
+  <data name="SearchViewModel.CannotWatch.NoMagnet">
+    <value>Нельзя смотреть: у этого результата нет magnet-ссылки.</value>
+  </data>
+  <data name="SearchViewModel.Watching">
+    <value>Просмотр: {0}</value>
+  </data>
+  <data name="SearchViewModel.WatchFailed.NoPlayableFile">
+    <value>Не удалось смотреть: в этом торренте нет воспроизводимого файла.</value>
+  </data>
+  <data name="SearchViewModel.WatchFailed.NoStreamUri">
+    <value>Не удалось смотреть: не удаётся определить URI потока.</value>
+  </data>
+  <data name="SearchViewModel.WatchFailed.Outcome">
+    <value>Не удалось смотреть: {0}</value>
+  </data>
+  <data name="SearchViewModel.WatchFailed.Error">
+    <value>Не удалось смотреть: {0}</value>
+  </data>
+  <data name="SearchPage.Error">
+    <value>Ошибка: {0}</value>
+  </data>
+  <data name="SearchPage.OpenSourceFailed">
+    <value>Не удалось открыть источник: {0}</value>
+  </data>
+  <data name="LibraryPage.Drag.AddTorrent">
+    <value>Добавить торрент</value>
+  </data>
+  <data name="LibraryPage.Playback.Cancelled">
+    <value>Воспроизведение отменено.</value>
+  </data>
+  <data name="LibraryPage.Playback.Failed">
+    <value>Не удалось воспроизвести.</value>
+  </data>
+  <data name="LibraryPage.RemoveConfirm.Title.Many">
+    <value>Удалить выбранные элементы?</value>
+  </data>
+  <data name="LibraryPage.RemoveConfirm.Title.Single">
+    <value>Удалить этот элемент?</value>
+  </data>
+  <data name="LibraryPage.RemoveConfirm.Hint.Many">
+    <value>Выбрано элементов: {0}. Они будут удалены из медиатеки TorrServer.</value>
+  </data>
+  <data name="LibraryPage.RemoveConfirm.Hint.Single">
+    <value>Этот элемент будет удалён из медиатеки TorrServer.</value>
+  </data>
+  <data name="LibraryPage.FileRow.Percent">
+    <value>{0} %</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Invalid.Title">
+    <value>Некорректно</value>
+  </data>
+  <data name="SettingsPage.Endpoint.InvalidEndpoint.Message">
+    <value>Некорректный адрес сервера.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Testing.Title">
+    <value>Проверка...</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Checking.Message">
+    <value>Проверка {0}.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Reachable.Title">
+    <value>Доступен</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Reachable.Message">
+    <value>TorrServer по адресу {0} ответил успешно.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Unreachable.Title">
+    <value>Недоступен</value>
+  </data>
+  <data name="SettingsPage.Endpoint.HttpStatus.Message">
+    <value>HTTP {0} {1}.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Cancelled.Title">
+    <value>Отменено</value>
+  </data>
+  <data name="SettingsPage.Endpoint.TestCancelled.Message">
+    <value>Проверка отменена.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Saved.Title">
+    <value>Сохранено</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Saved.Message">
+    <value>Адрес сервера сохранён. Перезапустите приложение, чтобы применить.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.SaveFailed.Title">
+    <value>Ошибка сохранения</value>
+  </data>
+  <data name="SettingsPage.Endpoint.Empty.Message">
+    <value>Адрес сервера не может быть пустым.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.InvalidUrl.Message">
+    <value>Недопустимый URL.</value>
+  </data>
+  <data name="SettingsPage.Endpoint.InvalidScheme.Message">
+    <value>Схема должна быть http или https.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Caption.UsingYourKey">
+    <value>Используется ваш ключ</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Caption.UsingBuiltIn">
+    <value>Используется встроенный ключ</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Caption.NotConfigured">
+    <value>Ключ не настроен</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Tmdb.Title">
+    <value>Ключ TMDB</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Omdb.Title">
+    <value>Ключ OMDb</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Kinopoisk.Title">
+    <value>Ключ Kinopoisk</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Tmdb.PasteBeforeTest">
+    <value>Вставьте свой API-ключ TMDB v3 перед проверкой.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Tmdb.PasteBeforeSave">
+    <value>Вставьте свой API-ключ TMDB v3 перед сохранением.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Omdb.PasteBeforeTest">
+    <value>Вставьте свой API-ключ OMDb перед проверкой.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Omdb.PasteBeforeSave">
+    <value>Вставьте свой API-ключ OMDb перед сохранением.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Kinopoisk.PasteBeforeTest">
+    <value>Вставьте свой API-ключ Kinopoisk перед проверкой.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Kinopoisk.PasteBeforeSave">
+    <value>Вставьте свой API-ключ Kinopoisk перед сохранением.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Status.Valid">
+    <value>Ключ {0} действителен.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Status.Invalid">
+    <value>Ключ {0} недействителен.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Status.RateLimited">
+    <value>Для {0} достигнут лимит запросов. Попробуйте позже.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Status.Unreachable">
+    <value>{0} недоступен. Попробуйте позже.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Feedback.Saved">
+    <value>Сохранено.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Feedback.Cleared">
+    <value>Очищено.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Feedback.ValidateFailed">
+    <value>Не удалось проверить ключ {0}.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Feedback.ProtectFailed">
+    <value>Не удалось защитить ключ {0} (Windows DPAPI недоступен).</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Feedback.SaveFailed">
+    <value>Не удалось сохранить ключ {0}.</value>
+  </data>
+  <data name="SettingsPage.ApiKey.Feedback.ClearFailed">
+    <value>Не удалось очистить ключ {0}.</value>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Feedback.Title">
+    <value>Запуск при входе</value>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Feedback.Failed">
+    <value>Windows не принял изменение автозапуска.</value>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Feedback.Enabled">
+    <value>TorrServe NT будет открываться при входе в Windows.</value>
+  </data>
+  <data name="SettingsPage.Startup.LaunchAtLogin.Feedback.Disabled">
+    <value>Запись автозапуска удалена.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.Enabled">
+    <value>Windows сообщает, что уведомления для TorrServe NT включены. Баннеры всё равно могут скрываться режимом «Не беспокоить» или «Фокус».</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.DisabledForApp">
+    <value>Уведомления для TorrServe NT отключены в настройках Windows.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.DisabledForUser">
+    <value>Уведомления для вашей учётной записи Windows отключены в настройках Windows.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.DisabledByGroupPolicy">
+    <value>Уведомления отключены групповой политикой.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.DisabledByManifest">
+    <value>Уведомления отключены манифестом приложения.</value>
+  </data>
+  <data name="SettingsPage.Notifications.Permission.Unsupported">
+    <value>Эта сборка не может прочитать разрешение Windows на уведомления. Проверьте параметры уведомлений Windows.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.Title">
+    <value>Обновления TorrServer</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.CheckNoExecutable">
+    <value>Выберите исполняемый файл TorrServer в разделе «Настройки &gt; Сервер» перед проверкой обновлений.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.CheckNoVersion">
+    <value>Настроенный исполняемый файл TorrServer не сообщил версию MatriX.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.CheckFailed">
+    <value>Не удалось проверить обновления: {0}</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.UpToDate">
+    <value>{0} — последняя версия.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.Available">
+    <value>Доступна версия {0}.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.InstallNoExecutable">
+    <value>Выберите исполняемый файл TorrServer в разделе «Настройки &gt; Сервер» перед установкой обновления.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.Updated.Title">
+    <value>TorrServer обновлён</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.Updated.Message">
+    <value>Установлена версия {0}, TorrServer перезапущен.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.Updated.Standalone">
+    <value>Установлена версия {0}.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.InstallFailed.Title">
+    <value>Не удалось обновить TorrServer</value>
+  </data>
+  <data name="SettingsPage.Updates.Action.Installing">
+    <value>Установка TorrServer...</value>
+  </data>
+  <data name="SettingsPage.Updates.Action.Checking">
+    <value>Проверка обновлений...</value>
+  </data>
+  <data name="SettingsPage.Updates.Action.Available">
+    <value>Доступно: {0}</value>
+  </data>
+  <data name="SettingsPage.Updates.Action.Check">
+    <value>Проверить обновления</value>
+  </data>
+  <data name="SettingsPage.Updates.Progress.Preparing">
+    <value>Подготовка...</value>
+  </data>
+  <data name="SettingsPage.Updates.Progress.Installing">
+    <value>Установка...</value>
+  </data>
+  <data name="SettingsPage.Updates.Progress.Downloading">
+    <value>Загрузка {0}%</value>
+  </data>
+  <data name="SettingsPage.Storage.Feedback.RefreshFailed">
+    <value>Не удалось обновить метрики хранилища: {0}</value>
+  </data>
+  <data name="SettingsPage.Storage.Note.Unavailable">
+    <value>TorrServer недоступен: не удалось загрузить метрики хранилища.</value>
+  </data>
+  <data name="SettingsPage.Storage.Note.SettingsUnavailable">
+    <value>Настройки TorrServer недоступны: объём буфера и дисковый кеш неизвестны.</value>
+  </data>
+  <data name="SettingsPage.Storage.Note.TorrentsUnavailable">
+    <value>Список торрентов недоступен: использование буфера неполное.</value>
+  </data>
+  <data name="SettingsPage.Storage.Note.CacheStateFailures">
+    <value>Не удалось выполнить запросы кеша: {0} — использование буфера неполное.</value>
+  </data>
+  <data name="SettingsPage.Storage.State.Unavailable">
+    <value>Недоступно</value>
+  </data>
+  <data name="SettingsPage.Storage.State.Enabled">
+    <value>Включён</value>
+  </data>
+  <data name="SettingsPage.Storage.State.Disabled">
+    <value>Отключён</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.Title">
+    <value>Кеш очищен</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.PartialTitle">
+    <value>Кеш очищен частично</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.FailedTitle">
+    <value>Не удалось очистить кеш</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.NoTorrents">
+    <value>нет торрентов для сброса</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.HashesDropped">
+    <value>Сброшено хешей торрентов: {0}/{1}</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.FoldersRemoved">
+    <value>Удалено папок кеша на диске: {0}</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.HashesFailed">
+    <value>Не удалось сбросить хеши: {0} ({1})</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.FoldersFailed">
+    <value>Не удалось удалить папки кеша на диске: {0} ({1})</value>
+  </data>
+  <data name="SettingsPage.Storage.Clear.SettingsUnavailable">
+    <value>дисковый кеш не проверялся, так как настройки TorrServer недоступны</value>
+  </data>
+  <data name="SettingsPage.CacheAllocation.Bar">
+    <value>Позади {0}%  ·  Вперёд {1}%  ·  Предзагрузка {2}%</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Feedback.BrowseFailed">
+    <value>Не удалось выбрать папку кеша</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Feedback.LoadFailed">
+    <value>Не удалось загрузить настройки TorrServer: {0}</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Feedback.FolderMissing">
+    <value>Выберите существующую папку кеша.</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Feedback.Saved">
+    <value>Настройки сохранены.</value>
+  </data>
+  <data name="SettingsPage.CacheSettings.Feedback.SaveFailed">
+    <value>Не удалось сохранить настройки TorrServer: {0}</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.BrowseFailed">
+    <value>Не удалось выбрать папку загрузок</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.ResetFailed">
+    <value>Не удалось сбросить папку загрузок</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.FolderMissing">
+    <value>Выберите существующую папку. Папка «{0}» не существует.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.FolderNotWritable">
+    <value>Папка "{0}" недоступна для записи: {1}</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.Updated.Title">
+    <value>Папка загрузок обновлена</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.Updated.Message">
+    <value>Новые загрузки будут сохраняться в {0}. Существующие файлы останутся на своих местах.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.Reset.Title">
+    <value>Папка загрузок сброшена</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.Reset.Message">
+    <value>Новые загрузки будут использовать расположение по умолчанию.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.RecycleFailed">
+    <value>Не удалось переместить файл в корзину. Возможно, он открыт в другом приложении — закройте его и повторите попытку.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.DeleteFailed.Title">
+    <value>Не удалось удалить фильм</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.OpenFailed.Title">
+    <value>Не удалось открыть фильм</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.FileMissing">
+    <value>Загруженный файл больше не находится в сохранённом месте.</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.NoPlayer">
+    <value>Видеопроигрыватель не настроен. Выберите проигрыватель в разделе «Настройки -&gt; Воспроизведение».</value>
+  </data>
+  <data name="SettingsPage.Downloads.Feedback.PlayerFailed">
+    <value>Проигрыватель по умолчанию не смог открыть загруженный файл.</value>
+  </data>
+  <data name="SettingsPage.Handler.Status.NotRegistered">
+    <value>(не зарегистрирован)</value>
+  </data>
+  <data name="SettingsPage.Handler.Status.ResolveExeFailed">
+    <value>(ошибка регистрации: не удалось определить путь к EXE-файлу)</value>
+  </data>
+  <data name="SettingsPage.Handler.Status.Registered">
+    <value>Зарегистрировано как кандидат обработчика для magnet:, .torrent -&gt; {0}</value>
+  </data>
+  <data name="SettingsPage.Handler.Status.RegisterFailed">
+    <value>Ошибка регистрации: {0}</value>
+  </data>
+  <data name="SettingsPage.Handler.Status.UnregisterFailed">
+    <value>Ошибка отмены регистрации: {0}</value>
+  </data>
+  <data name="SettingsPage.Handler.Feedback.ResolveFailed">
+    <value>Не удалось определить путь к текущему EXE-файлу. Обработчик не зарегистрирован.</value>
+  </data>
+  <data name="SettingsPage.Handler.Feedback.Registered">
+    <value>TorrServe NT теперь является кандидатом-обработчиком для magnet-ссылок и файлов .torrent. Откройте magnet-ссылку или файл .torrent один раз и выберите «TorrServe NT» в диалоге «Открыть с помощью», чтобы сделать его обработчиком по умолчанию.</value>
+  </data>
+  <data name="SettingsPage.Handler.Feedback.Unregistered">
+    <value>Регистрация обработчика TorrServe NT удалена. Существующие выборы приложений по умолчанию (UserChoice) для magnet: и .torrent не затронуты, поэтому любое другое выбранное вами приложение останется приложением по умолчанию.</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.BrowseFailed">
+    <value>Не удалось выбрать проигрыватель</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.ClearFailed">
+    <value>Не удалось очистить проигрыватель</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.PlayerNotSelected.Title">
+    <value>Проигрыватель не выбран</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.PlayerNotSelected.Message">
+    <value>Выберите .exe-файл проигрывателя.</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.PlayerSelectionFailed">
+    <value>Не удалось выбрать проигрыватель</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.PlayerUnavailable.Title">
+    <value>Проигрыватель недоступен</value>
+  </data>
+  <data name="SettingsPage.Playback.Feedback.PlayerUnavailable.Message">
+    <value>Выбранного проигрывателя больше нет на диске. Выберите другое приложение.</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Binary.Feedback.Title">
+    <value>Исполняемый файл TorrServer</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Binary.Feedback.NotValidExe">
+    <value>Выбранный файл не является допустимым исполняемым файлом Windows x64.</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Binary.Feedback.NotTorrServer">
+    <value>Выбранный файл не является исполняемым файлом TorrServer. Ожидалась сборка MatriX.NNN.</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Binary.Feedback.BrowseFailed">
+    <value>Не удалось выбрать файл TorrServer</value>
+  </data>
+  <data name="SettingsPage.TorrServer.Binary.Feedback.ClearFailed">
+    <value>Не удалось очистить файл TorrServer</value>
+  </data>
+  <data name="SettingsPage.Server.Feedback.PowerActionFailed">
+    <value>Не удалось выполнить действие питания TorrServer</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Status.Checking">
+    <value>Проверка…</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Status.Healthy">
+    <value>В норме</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Status.Issue">
+    <value>Есть замечания</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Status.Failed">
+    <value>Ошибка</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Status.Idle">
+    <value>Ожидание</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Port.Ok">
+    <value>Порт 8090 отвечает: API TorrServer доступен.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Port.Failed">
+    <value>Порт 8090 не отвечает: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Executable.NotSelected">
+    <value>Исполняемый файл TorrServer не выбран.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Executable.NotMatrixVersion">
+    <value>Исполняемый файл найден, но не вернул версию MatriX. Возможно, это не сборка TorrServer.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Executable.Valid">
+    <value>Исполняемый файл корректен: {0}.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Executable.InspectFailed">
+    <value>Не удалось проверить исполняемый файл: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.ApiKeys.NoKeysConfigured">
+    <value>API-ключи метаданных не настроены.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.ApiKeys.KeysValid">
+    <value>Действительных ключей: {0}/{1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.ApiKeys.Skipped" xml:space="preserve">
+    <value> (пропущено: {0})</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.ApiKeys.Failed">
+    <value>; не пройдено: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.ApiKeys.ValidateFailed">
+    <value>Не удалось проверить API-ключи: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Processes.EnumerateFailed">
+    <value>Не удалось перечислить процессы TorrServer в этой системе.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Processes.NoneFound">
+    <value>Внешние копии TorrServer не найдены.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Processes.Found">
+    <value>Найдены внешние копии: {0}.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Processes.InspectFailed">
+    <value>Не удалось проверить процессы TorrServer: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Copied">
+    <value>Диагностический отчёт скопирован в буфер обмена.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ClipboardFailed">
+    <value>Не удалось записать отчёт в буфер обмена: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Saved">
+    <value>Диагностический отчёт сохранён: {0}.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.DefaultName">
+    <value>отчёт</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Downloaded">
+    <value>Последняя версия TorrServer загружена и выбрана: {0}.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.DownloadFailed">
+    <value>Не удалось загрузить последнюю версию TorrServer: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.SaveFailedTitle">
+    <value>Не удалось сохранить отчёт</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Header">
+    <value>Диагностика TorrServe GUI</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Generated">
+    <value>Создано: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.OS">
+    <value>ОС: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.AppPid">
+    <value>PID приложения: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Endpoint">
+    <value>Адрес сервера: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.Executable">
+    <value>Исполняемый файл: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ExecutableNotSelected">
+    <value>(не выбран)</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.PortCheck">
+    <value>Проверка порта: {0} — {1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ExecutableCheck">
+    <value>Проверка исполняемого файла: {0} — {1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ApiKeysCheck">
+    <value>Проверка API-ключей: {0} — {1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ProcessCheck">
+    <value>Проверка процессов: {0} - {1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ExternalDetails">
+    <value>Подробности внешних процессов:</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.None">
+    <value>- нет</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.ProcessDetail">
+    <value>- PID {0}, запущен {1}, исполняемый файл {2}, доступен {3}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.MemoryBuffer">
+    <value>Буфер памяти: {0} / {1} байт</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.DiskCache">
+    <value>Дисковый кеш: {0} байт в {1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.FreeDisk">
+    <value>Свободно на диске: {0} байт</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.LastDownloaded">
+    <value>Последний загруженный TorrServer: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.Report.LastDownloadedNone">
+    <value>(нет)</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.RunFull.Failed">
+    <value>Полная проверка TorrServer не удалась: {0}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.RunFull.Completed">
+    <value>Полная проверка TorrServer завершена: порт, процессы и исполняемый файл в норме.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.RunFull.ProblemPrefix" xml:space="preserve">
+    <value>Полная проверка TorrServer выявила проблему. </value>
+  </data>
+  <data name="SettingsPage.Diagnostics.RunFull.IssuePrefix" xml:space="preserve">
+    <value>Полная проверка TorrServer отметила замечание. </value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.PathUnavailable">
+    <value>(путь недоступен)</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.PendingDisplay">
+    <value>PID {0} — {1}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.NotAccessible">
+    <value>Не удалось проверить PID {0}: метаданные процесса недоступны (AccessDenied). Действий не предпринято.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.NotTorrServer">
+    <value>Внешняя копия PID {0} больше не является процессом TorrServer. Действий не предпринято.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.AlreadyStopped">
+    <value>Внешняя копия PID {0} остановлена. Активные подключения к этому экземпляру были завершены.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.StopFailed">
+    <value>Не удалось остановить PID {0}: Win32 {1}: {2}</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.StillRunning">
+    <value>Не удалось остановить PID {0}: процесс всё ещё работает через 3 с. Используйте taskkill /pid {0} /T /F.</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.External.StopException">
+    <value>Не удалось остановить внешний процесс: {0}</value>
+  </data>
+
+
+
+  <data name="Library.Activation.MissingTorrentPath">
+    <value>Ошибка активации: отсутствует путь к торрент-файлу.</value>
+  </data>
+  <data name="Library.Activation.TorrentNotFound">
+    <value>Ошибка активации: торрент-файл не найден: {0}</value>
+  </data>
+  <data name="Library.Activation.TorrentPathUnavailable">
+    <value>Ошибка активации: путь к торрент-файлу недоступен: {0}</value>
+  </data>
+  <data name="Library.Activation.CannotReadTorrent">
+    <value>Ошибка активации: не удаётся прочитать торрент-файл: {0}</value>
+  </data>
+  <data name="Library.Activation.CannotOpenTorrent">
+    <value>Ошибка активации: не удаётся открыть торрент-файл: {0}</value>
+  </data>
+  <data name="Update.Coordinator.ExitedDuringStartup">
+    <value>TorrServer завершился во время запуска.</value>
+  </data>
+  <data name="Update.Coordinator.ExitedDuringHealthCheck">
+    <value>TorrServer завершился во время проверки состояния.</value>
+  </data>
+  <data name="Update.Coordinator.HealthProbeTimedOut">
+    <value>Проверка состояния TorrServer завершилась по таймауту до готовности.</value>
+  </data>
+  <data name="Update.Coordinator.NoAnswer">
+    <value>TorrServer не ответил на проверку состояния после запуска.</value>
+  </data>
+  <data name="SearchViewModel.Searching">
+    <value>Поиск...</value>
+  </data>
+  <data name="SettingsPage.Diagnostics.SaveReport.PlainText">
+    <value>Текстовый файл</value>
+  </data>
+  <data name="SettingsPage.StoragePath.Unknown">
+    <value>(неизвестно)</value>
+  </data>
+  <data name="SettingsPage.Downloads.Folder.Input.AutomationName">
+    <value>Путь к папке загрузок</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Footer.Disabled">
+    <value>Новые метаданные не загружаются. Уже полученные карточки сохраняются.</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Footer.BuiltIn">
+    <value>Приложение использует встроенные ключи. В комбинированном режиме источники проверяются по указанному порядку.</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Footer.Custom">
+    <value>Собственные ключи хранятся локально и используются только для получения постеров и описаний.</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Anime.Title.Text">
+    <value>Аниме</value>
+  </data>
+
+  <data name="SettingsPage.Metadata.Anime.Description.Text">
+    <value>AniList проверяется отдельно и не входит в общий порядок поиска. Приложение принимает точное совпадение названия, а при наличии года — также и года. Затем при необходимости используются обычные источники.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Title">
+    <value>Jackett</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Address.PlaceholderText">
+    <value>Адрес Jackett</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Address.AutomationName">
+    <value>Адрес Jackett</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.ApiKey.PlaceholderText">
+    <value>API-ключ из Jackett</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.ApiKey.AutomationName">
+    <value>API-ключ Jackett</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Hint.Text">
+    <value>Адрес и ключ сохраняются после успешной проверки.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.SaveButton.Content">
+    <value>Сохранить и проверить</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.SaveButton.AutomationName">
+    <value>Сохранить и проверить подключение Jackett</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.OpenButton.Content">
+    <value>Открыть Jackett</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.OpenButton.AutomationName">
+    <value>Открыть Jackett в браузере</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.ClearButton.Content">
+    <value>Очистить</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.ClearButton.AutomationName">
+    <value>Очистить настройки Jackett</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Caption.Configured">
+    <value>Сохранено</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Caption.NotConfigured">
+    <value>Сервер не настроен</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Message.Ready">
+    <value>Jackett подключён и готов к поиску.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.InvalidAddress">
+    <value>Укажите корректный адрес Jackett.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.MissingKey">
+    <value>Укажите API-ключ Jackett.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.Timeout">
+    <value>Jackett не ответил вовремя. Проверьте адрес и повторите попытку.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.Unreachable">
+    <value>Не удалось связаться с Jackett. Проверьте адрес и повторите попытку.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.SaveFailed">
+    <value>Не удалось сохранить сервер Jackett. Windows DPAPI недоступен.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.ClearFailed">
+    <value>Не удалось очистить сервер Jackett.</value>
+  </data>
+  <data name="SettingsPage.Jackett.AllowUnauthenticated.Header.Text">
+    <value>Разрешить доступ без API-ключа</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.AllowUnauthenticated.Description.Text">
+    <value>Включайте, если в Jackett разрешён доступ без аутентификации; API-ключ не отправляется.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.AllowUnauthenticated.Toggle.AutomationProperties.Name">
+    <value>Разрешить доступ без API-ключа</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.AllowHttp.Header.Text">
+    <value>Разрешить HTTP</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.AllowHttp.Description.Text">
+    <value>Принимать обычные адреса http:// наравне с https://.</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.AllowHttp.Toggle.AutomationProperties.Name">
+    <value>Разрешить HTTP</value>
+  </data>
+
+  <data name="SettingsPage.Jackett.Error.HttpsRequired">
+    <value>Адрес Jackett должен использовать HTTPS. Включите «Разрешить HTTP», чтобы использовать обычный адрес.</value>
+  </data>
+
+
+  <!-- W12 search-sources slice: mode picker, Search Sources flyout, setup overlay -->
+  <data name="SearchPage.Toolbar.ModeCombo.AutomationName">
+    <value>Режим поиска</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Title.Text">
+    <value>Источники поиска</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.Text">
+    <value>Режим поиска</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.ModeCombo.AutomationName">
+    <value>Режим поиска</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.TorrentSearch.Title.Text">
+    <value>TorrentSearch</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.TorrentSearch.Detail.Text">
+    <value>Встроенный поиск по открытым источникам. Адрес сервера и API-ключ не нужны.</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.Jackett.Title.Text">
+    <value>Jackett</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.Jackett.Detail.Text">
+    <value>Поиск по индексаторам вашего сервера Jackett.</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.Combined.Title.Text">
+    <value>Все источники</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Mode.Combined.Detail.Text">
+    <value>TorrentSearch и Jackett в одном списке. Одинаковые раздачи объединяются.</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.TorrentSearch.Title.Text">
+    <value>TorrentSearch</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Jackett.Title.Text">
+    <value>Jackett</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Provider.Knaben.Detail.Text">
+    <value>Общий поиск по нескольким индексам</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Provider.TorrentsCsv.Detail.Text">
+    <value>Открытый каталог раздач</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Provider.Rutor.Detail.Text">
+    <value>Русскоязычные раздачи</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Provider.Nyaa.Detail.Text">
+    <value>Аниме и азиатские сериалы</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.Provider.Yts.Detail.Text">
+    <value>Фильмы с вариантами качества</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.NoProvidersWarning.Text">
+    <value>Включите хотя бы один источник TorrentSearch.</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.CombinedJackettHint.Text">
+    <value>Jackett пока не подключён. Встроенный поиск уже доступен.</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.About.Content">
+    <value>О TorrentSearch</value>
+  </data>
+  <data name="SearchPage.SourcesDialog.DoneButton.Content">
+    <value>Готово</value>
+  </data>
+  <data name="SearchPage.Setup.JackettBody.Text">
+    <value>Введите адрес и API-ключ из Jackett. После этого поиск будет работать прямо внутри TorrServer.</value>
+  </data>
+  <data name="SearchPage.Setup.ConfigureButton.Content">
+    <value>Настроить поиск…</value>
+  </data>
+  <data name="SearchPage.Setup.UseTorrentSearchButton.Content">
+    <value>Использовать TorrentSearch</value>
+  </data>
+  <data name="SearchPage.NoResults.SourcesUnavailable.Title.Text">
+    <value>Источники недоступны</value>
+  </data>
+  <data name="SearchPage.NoResults.UnavailableBody.Text">
+    <value>Попробуйте другой запрос или другие источники. Недоступные источники перечислены выше.</value>
+  </data>
+  <data name="SettingsPage.Metadata.ApiKeys.Header.Text">
+    <value>Ключи API</value>
+  </data>
+  <data name="SettingsPage.Metadata.ApiKeys.Description.Text">
+    <value>Встроенные — только ключи, поставляемые с приложением. Свои — только ключи, которые вы сохранили.</value>
+  </data>
+  <data name="SettingsPage.Metadata.ApiKeys.Combo.AutomationName">
+    <value>Режим ключей API</value>
+  </data>
+  <data name="SettingsPage.Metadata.ApiKeys.ComboBuiltIn.Text">
+    <value>Встроенные</value>
+  </data>
+  <data name="SettingsPage.Metadata.ApiKeys.ComboCustom.Text">
+    <value>Свои</value>
+  </data>
+  <data name="SettingsPage.Metadata.OverviewTranslation.Header.Text">
+    <value>Перевод описаний</value>
+  </data>
+  <data name="SettingsPage.Metadata.OverviewTranslation.Description.Text">
+    <value>Автоматически переводит английские описания из OMDb и AniList в русском интерфейсе. Оригинал всегда показывает текст провайдера.</value>
+  </data>
+  <data name="SettingsPage.Metadata.OverviewTranslation.Combo.AutomationName">
+    <value>Перевод описаний</value>
+  </data>
+  <data name="SettingsPage.Metadata.OverviewTranslation.ComboAutomatic.Text">
+    <value>Автоматически</value>
+  </data>
+  <data name="SettingsPage.Metadata.OverviewTranslation.ComboOriginal.Text">
+    <value>Оригинал</value>
+  </data>
+  <data name="LibraryPage.Overview.TranslatedBy">
+    <value>{0} · Переведено MyMemory</value>
+  </data>
+  <data name="OfflineDownload.ConfirmClose.Title" xml:space="preserve">
+    <value>Закрыть TorrServe?</value>
+    <comment>SP-57 / D2: tray-off close with an active offline download.</comment>
+  </data>
+  <data name="OfflineDownload.ConfirmClose.Message" xml:space="preserve">
+    <value>Идёт офлайн-загрузка. Поставить на паузу и выйти или оставить окно открытым?</value>
+  </data>
+  <data name="OfflineDownload.ConfirmClose.Stay" xml:space="preserve">
+    <value>Остаться</value>
+  </data>
+  <data name="OfflineDownload.ConfirmClose.PauseAndExit" xml:space="preserve">
+    <value>Пауза и выход</value>
+  </data>
+
+</root>

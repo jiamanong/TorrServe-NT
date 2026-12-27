@@ -1,0 +1,50 @@
+# Build output
+**/bin/
+**/obj/
+windows/**/publish/
+publish-out/
+dist/
+*.pdb
+*.tmp
+
+# Visual Studio / IDE
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local reports and generated output
+artifacts/
+reports/
+backups/
+
+# Developer-only optional metadata keys
+Config/MetadataKeys.json
+
+# Local settings, user data and secrets
+.env
+.env.*
+*.env
+*.vault
+*.vault-password*
+*.pfx
+*.p12
+*.key
+*.pem
+id_rsa
+id_ed25519
+settings.json
+offline-history.json
+offline-queue.json
+offline-checkpoint.json
+config.db
+*.torrserve-part
+
+# Downloaded binaries and archives
+TorrServer-windows-amd64.exe
+*.dll
+*.exe
+*.zip
+*.nupkg

@@ -1,0 +1,1107 @@
+<Application
+    x:Class="TorrServe.Windows.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:primitives="using:Microsoft.UI.Xaml.Controls.Primitives">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <controls:XamlControlsResources />
+                <ResourceDictionary Source="ms-appx:///Styles/Icons.xaml" />
+                <ResourceDictionary>
+                    <!--
+                        W10.7 review-fix #1: opaque palette + active-nav background
+                        theme override. The WinUI Layer/Card/Subtle brushes are
+                        translucent on Mica; replacing them with opaque surfaces
+                        gives the Settings cards and file rows consistent reads
+                        in light and dark. The NavigationViewItemPresenterBackground
+                        override paints the selected nav item with the Fluent
+                        accent rounded fill so the active page is visible at a
+                        glance. Mica is removed in MainWindow.xaml (the palette
+                        hides it).
+                    -->
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Light">
+                            <SolidColorBrush x:Key="SurfaceWindowBrush" Color="#E8E8EA"/>
+                            <!-- Window acrylic: translucent grey veils tinted to the macOS light
+                                 window base #E5E4E4 (not white). W12-acrylic-tune: the acrylic
+                                 itself is 85% opaque (TintOpacity 0.85 / LuminosityOpacity 0.85 in
+                                 MainWindow.ApplyWindowBackdrop), so these layers are ~10% veils
+                                 that keep the Settings rail at ~86% opaque on acrylic and
+                                 composite to ~#E7E7E8 over solid SurfaceWindowBrush (#E8E8EA). -->
+                            <SolidColorBrush x:Key="WindowSidebarLayerBrush" Color="#1AE6E5E5"/>
+                            <SolidColorBrush x:Key="WindowContentLayerBrush" Color="#1AE2E1E1"/>
+                            <!-- W10.29-rf6: Library secondary labels ("Ready", "Metadata: none",
+                                 sizes, footer hint). Light keeps the stock #9E000000 opacity;
+                                 Dark is opaque so the labels stay readable on the dark
+                                 content layer (stock TextFillColorSecondary is #C5FFFFFF). -->
+                            <SolidColorBrush x:Key="LibrarySecondaryTextBrush" Color="#9E000000"/>
+                            <!-- W10.29-rf5: accent-tinted title row over DesktopAcrylicBackdrop
+                                 (30% accent in Light). MainWindow code refreshes the live
+                                 Windows accent on ColorValuesChanged; this token is the
+                                 theme-aware fallback. -->
+                            <!-- W12-titlebar-frost: lighter accent wash so the DesktopAcrylicBackdrop
+                                 reads through (frosted glass over the acrylic, no gradient). -->
+                            <SolidColorBrush x:Key="TitleBarAccentBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.18"/>
+                            <SolidColorBrush x:Key="TitleBarForegroundBrush" Color="#000000"/>
+                            <SolidColorBrush x:Key="TitleBarInactiveForegroundBrush" Color="#99000000"/>
+                            <SolidColorBrush x:Key="TitleBarButtonHoverBackgroundBrush" Color="#09000000"/>
+                            <SolidColorBrush x:Key="TitleBarButtonPressedBackgroundBrush" Color="#06000000"/>
+                            <SolidColorBrush x:Key="TitleBarButtonHoverForegroundBrush" Color="#000000"/>
+                            <SolidColorBrush x:Key="TitleBarButtonPressedForegroundBrush" Color="#000000"/>
+                            <SolidColorBrush x:Key="WindowBorderBrush" Color="#D4D4D6"/>
+                            <!-- W10.28-rf3: tray popover surface is transparent so
+                                 DesktopAcrylicBackdrop provides the actual fill;
+                                 HighContrast falls back to opaque SystemColorWindow. -->
+                            <SolidColorBrush x:Key="TrayPopoverSurfaceBrush" Color="Transparent"/>
+                            <SolidColorBrush x:Key="SurfaceCardBrush" Color="#DEDEDF"/>
+                            <SolidColorBrush x:Key="SurfaceFieldBrush" Color="#F4F4F5"/>
+                            <!-- W12-system-accent: selection accent = macOS Color.accentColor, i.e. the live Windows accent (taskbar/title bar), not a pinned blue. -->
+                            <SolidColorBrush x:Key="SurfaceSelectedBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.20"/>
+                            <SolidColorBrush x:Key="OfflineCompactSelectedBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.20"/>
+                            <SolidColorBrush x:Key="AccentNavActiveBrush" Color="{ThemeResource SystemAccentColor}"/>
+                            <SolidColorBrush x:Key="SidebarAccentBrush" Color="{ThemeResource SystemAccentColor}"/>
+                            <SolidColorBrush x:Key="AccentNavActiveForegroundBrush" Color="#FFFFFF"/>
+                            <!-- Visual parity: LibraryDisplayModePicker active segment (LibraryControls.swift:117-125 accentColor.opacity(0.72)). -->
+                            <SolidColorBrush x:Key="DisplayModeActiveFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.72"/>
+                            <!-- Visual polish (search selection): WinUI paints selected text white and exposes no
+                                 selection-foreground API (microsoft/microsoft-ui-xaml#9755), so the search selection
+                                 reuses the selected-sidebar accent (blue fill, white text, 4.63:1 on #4A75BA).
+                                 The unfocused brush keeps the highlight visible after the field loses focus. -->
+                            <StaticResource x:Key="SearchSelectionHighlightBrush" ResourceKey="AccentNavActiveBrush"/>
+                            <StaticResource x:Key="SearchSelectionHighlightInactiveBrush" ResourceKey="AccentNavActiveBrush"/>
+                            <!--
+                                V-08 (B5): shared Watch button palette. One
+                                source for the brand-green button that was
+                                duplicated in LibraryPage.xaml and
+                                OfflinePage.xaml.
+                            -->
+                            <SolidColorBrush x:Key="WatchButtonBackgroundBrush" Color="#FF28CD41"/>
+                            <SolidColorBrush x:Key="WatchButtonBackgroundPointerOverBrush" Color="#FF1FAA36"/>
+                            <SolidColorBrush x:Key="WatchButtonBackgroundPressedBrush" Color="#FF1A8F2E"/>
+                            <SolidColorBrush x:Key="WatchButtonBackgroundDisabledBrush" Color="#FF6F6F6F"/>
+                            <SolidColorBrush x:Key="WatchButtonForegroundBrush" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="WatchButtonForegroundPointerOverBrush" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="WatchButtonForegroundPressedBrush" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="WatchButtonForegroundDisabledBrush" Color="#FFBFBFBF"/>
+                            <SolidColorBrush x:Key="DividerBrush" Color="#CECECF"/>
+                            <!--
+                                W10.22: destructive-action menu brush.
+                                macOS uses Button(role: .destructive) which
+                                paints label + glyph in the system red
+                                (#FF3B30 family); WinUI 3 has no role,
+                                so code-behind context-menu builders read
+                                this key. Light red chosen to read as
+                                destructive without bleeding into the
+                                red Server-stop / pink Playback chip slots
+                                already assigned above (#FF28CD41,
+                                #FFE84A5F). The key MUST be declared as
+                                SolidColorBrush (not looked up via a
+                                ThemeResource) because Application.Current.
+                                Resources indexer in code does not resolve
+                                ThemeDictionaries and crashes on open.
+                            -->
+                            <SolidColorBrush x:Key="DestructiveMenuBrush" Color="#C42B1C"/>
+                            <!--
+                                W10.13: Settings category-selection brush. Matches the
+                                macOS reference's UNFOCUSED look (grey pill on the
+                                Active row per Snapzy 16-53-07_689 / 16-53-25_298) and
+                                preserves the deliberate "grey, not blue" decision
+                                documented in W10.13-designer-final.md:1 and :17. The
+                                WinUI Selector automatically paints the active
+                                ListViewItem row background, so consuming this brush
+                                inside SettingsPage.xaml keeps the visual contract
+                                explicit and theme-aware.
+                            -->
+                            <SolidColorBrush x:Key="CategoryActiveBrush" Color="#D9D9DB"/>
+                            <!-- W10.13: per-category chip tints mirroring
+                                 TorrServe-Silicon/Sources/Features/Settings/Views/SettingsWindowView.swift:104-116.
+                                 Server=green, Metadata=indigo, Downloads=cyan,
+                                 Updates=orange. Each chip is 24x24 CornerRadius=4
+                                 in SettingsPage.xaml. -->
+                            <SolidColorBrush x:Key="CategoryChipServerBrush" Color="#FF28CD41"/>
+                            <SolidColorBrush x:Key="CategoryChipMetadataBrush" Color="#FF5856D6"/>
+                            <SolidColorBrush x:Key="CategoryChipInterfaceBrush" Color="#FFAF52DE"/>
+                            <SolidColorBrush x:Key="CategoryChipMenuBarBrush" Color="#FF1E90FF"/>
+                            <SolidColorBrush x:Key="CategoryChipUpdatesBrush" Color="#FFFF8C00"/>
+                            <SolidColorBrush x:Key="CategoryChipDownloadsBrush" Color="#FF2AA8A0"/>
+                            <SolidColorBrush x:Key="CategoryChipGeneralBrush" Color="#FF8A8A8E"/>
+                            <SolidColorBrush x:Key="CategoryChipKeyboardBrush" Color="#FF8A8A8E"/>
+                            <!--
+                                W10.13 r5: Playback chip tint. macOS
+                                TorrServe-Silicon has no Playback
+                                Settings category (SettingsWindowView.swift:3-13
+                                lists general/server/interface/menuBar/updates/downloads/metadata/keyboard/developer),
+                                so there is no canonical SF Symbol + tint.
+                                The closest semantic match is the SF
+                                Symbol `play.fill` used for every
+                                playback-related button across the macOS
+                                app (LibraryCards.swift:98/203/283,
+                                TorrentDetailView.swift:461/464/524/550,
+                                LibraryControls.swift:146/231/255,
+                                AppSidebarView.swift:304,
+                                OfflineDownloadsView.swift:224,
+                                SettingsView.swift:443). Use the
+                                W10.13-designer-final.md chip tint pink
+                                (#FFE84A5F) so Playback reads as a
+                                distinct category against the
+                                already-assigned red/orange/yellow slots.
+                                Segoe Fluent glyph E768 is the
+                                Material/Play glyph and is the closest
+                                1:1 visual analogue to SF `play.fill`.
+                            -->
+                            <SolidColorBrush x:Key="CategoryChipPlaybackBrush" Color="#FFE84A5F"/>
+                            <!-- W10.8: real theme keys consumed by the WinUI 3 NavigationViewItemPresenter
+                                 (MUX_NavigationViewItemPresenterStyleWhenOnLeftPane). The W10.7
+                                 NavigationViewItemPresenterBackground was a UWP-era alias that the WinUI 3
+                                 template no longer reads; the Selected state's LayoutRoot.Background is
+                                 bound to NavigationViewItemBackgroundSelected. Override that key AND the
+                                 PointerOver/Pressed variants so hovering/pressing a selected item does not
+                                 revert to the Fluent accent. -->
+                            <StaticResource x:Key="NavigationViewItemBackgroundSelected" ResourceKey="SidebarAccentBrush" />
+                            <StaticResource x:Key="NavigationViewItemForegroundSelected" ResourceKey="AccentNavActiveForegroundBrush" />
+                            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="SidebarAccentBrush" />
+                            <StaticResource x:Key="NavigationViewItemForegroundSelectedPointerOver" ResourceKey="AccentNavActiveForegroundBrush" />
+                            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="SidebarAccentBrush" />
+                            <StaticResource x:Key="NavigationViewItemForegroundSelectedPressed" ResourceKey="AccentNavActiveForegroundBrush" />
+                            <!--
+                                V-01 review-fix #6 (rf6): NavigationViewItemOnLeftIconBoxMargin /
+                                NavigationViewItemContentPresenterMargin Thickness overrides were
+                                placed here to tighten the icon-to-label gap. V-01 review-fix #8
+                                (rf8) superseded them with the app-owned SidebarNavItemStyle
+                                template (see below) which sets IconColumn.Width=28 and
+                                ContentPresenter Margin=0,0,12,0 directly. The rf6 Thickness
+                                keys are no longer consulted by any template in this dictionary;
+                                git history preserves the rf6 journey.
+                            -->
+                            <!-- W10.8: pane + content paint via these three theme keys. WinUI 3 NavigationView
+                                 has no PaneBackground/ContentBackground DP; the chrome falls through to
+                                 LayerFillColorDefaultBrush (#FFFFFF light) without these. -->
+                            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="WindowSidebarLayerBrush" />
+                            <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="WindowSidebarLayerBrush" />
+                            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="WindowContentLayerBrush" />
+                            <!-- Window acrylic: NavigationView reads NavigationViewBorderThickness
+                                 as a ThemeResource for RootSplitView.BorderThickness, so the
+                                 element's BorderThickness="0" never reached it. -->
+                            <Thickness x:Key="NavigationViewBorderThickness">0</Thickness>
+                            <!-- Window acrylic: stock 1,1,0,0 border added a second 1 px
+                                 line beside the 1 DIP divider and a line under the title
+                                 row; the divider is painted by MainWindow.xaml. -->
+                            <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>
+                            <!-- W10.29-rf5: square ContentGrid corners; the stock 8-DIP top-left
+                                 arc exposed raw backdrop as a bright wedge at the hairline/divider
+                                 junction. The matching SplitView pane corners are squared in
+                                 MainWindow.xaml.cs. -->
+                            <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
+                            <!-- W10.8: Library master list selected row uses ListViewItemBackgroundSelected family.
+                                 Row already shows SurfaceCardBrush via LibraryPage.xaml:585 file rows; the master
+                                 row at LibraryPage.xaml:203 has no Background, so the selected state paints through. -->
+                            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="SurfaceSelectedBrush" />
+                            <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="SurfaceSelectedBrush" />
+                            <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="SurfaceSelectedBrush" />
+                            <StaticResource x:Key="ListViewItemForegroundSelected" ResourceKey="TextFillColorPrimaryBrush" />
+                            <!--
+                                W10.18 review-fix #4: override the
+                                ListViewItem theme-key backgrounds so
+                                every state (Normal, PointerOver,
+                                Pressed, Disabled, Selected + their
+                                PointerOver/Pressed variants) uses
+                                SurfaceFieldBrush / SurfaceSelectedBrush.
+                                The previous override set only the
+                                three Selected* keys, which left the
+                                Normal state painting the Fluent
+                                default chrome behind the corner
+                                radius the rf3 Setter requested; the
+                                resulting row looked rectangular even
+                                though CornerRadius=11 was set on the
+                                control.
+                            -->
+                            <StaticResource x:Key="ListViewItemBackground" ResourceKey="SurfaceFieldBrush" />
+                            <StaticResource x:Key="ListViewItemBackgroundPointerOver" ResourceKey="SurfaceFieldBrush" />
+                            <StaticResource x:Key="ListViewItemBackgroundPressed" ResourceKey="SurfaceFieldBrush" />
+                            <StaticResource x:Key="ListViewItemBackgroundDisabled" ResourceKey="SurfaceFieldBrush" />
+                            <!--
+                                V-01 review-fix #8 (rf8): Normal / PointerOver /
+                                Pressed theme keys for NavigationViewItem.
+                                SidebarNavItemStyle in this ThemeDictionary binds
+                                these via {ThemeResource NavigationViewItemBackground*}
+                                setters. Normal background is transparent so the
+                                row does not paint behind the 28-DIP IconColumn
+                                (only Selected draws a pill, matching the rf7 spec).
+                            -->
+                            <!-- W12-hover: unselected hover/press use the same translucent
+                                 grey as the Settings sidebar rows (ListViewItemBackgroundPointerOver
+                                 #09 / Pressed #14) instead of the near-white SurfaceFieldBrush. -->
+                            <SolidColorBrush x:Key="NavigationViewItemBackground" Color="#00000000" />
+                            <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#09000000" />
+                            <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#14000000" />
+                            <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="TextFillColorPrimaryBrush" />
+                            <StaticResource x:Key="NavigationViewItemForegroundPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
+                            <StaticResource x:Key="NavigationViewItemForegroundPressed" ResourceKey="TextFillColorPrimaryBrush" />
+                            <!--
+                                W10.18 review-fix #4: override the
+                                ListViewItem implicit style so the
+                                ControlTemplate uses a ListViewItemPresenter
+                                with explicit CornerRadius (templated
+                                from the control's CornerRadius property)
+                                and BackgroundSizing="InnerBorderEdge".
+                                Without this the Fluent default template
+                                drew a rectangular chrome even though
+                                CornerRadius=11 was set on the control.
+                                ListViewItemPresenter is a real WinAppSDK
+                                primitive (Microsoft.UI.Xaml.Controls.Primitives)
+                                that knows about all visual states
+                                (PointerOver, Pressed, Selected, Disabled).
+                                Replaces the default template only when
+                                this resource dictionary is active.
+                            -->
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="BackgroundSizing" Value="InnerBorderEdge" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListViewItem">
+                                            <primitives:ListViewItemPresenter
+                                                Background="{TemplateBinding Background}"
+                                                BackgroundSizing="InnerBorderEdge"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                CornerRadius="{TemplateBinding CornerRadius}"
+                                                ContentMargin="{TemplateBinding Padding}"
+                                                ContentTransitions="{TemplateBinding ContentTransitions}"
+                                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <!--
+                                V-01 review-fix #8 (rf8): app-owned NavigationViewItem template.
+                                One named Style consumed by both
+                                NavigationView.MenuItemContainerStyle (MUX applies this
+                                to every realized MenuItem NavigationViewItem's Style DP
+                                via ApplyCustomMenuItemContainerStyling) and the
+                                PaneFooter SettingsNavItem's explicit Style= (which
+                                bypasses MUX because PaneFooter items do not pass
+                                through ApplyCustomMenuItemContainerStyling). Single
+                                source of truth.
+
+                                Replaces the sealed MUX_NavigationViewItemPresenter
+                                style. rf6's NavigationViewItemOnLeftIconBoxMargin /
+                                NavigationViewItemContentPresenterMargin Thickness
+                                keys above are superseded by this template but kept
+                                as rf6 documentation. Oracle review confirmed rf8
+                                Variant B (named Style + BasedOn wrapper in
+                                MainWindow.xaml) is the safe path.
+                            -->
+                            <Style x:Key="SidebarNavItemStyle" TargetType="NavigationViewItem">
+                                <Setter Property="MinHeight" Value="48" />
+                                <Setter Property="FontSize" Value="16" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter Property="CornerRadius" Value="8" />
+                                <Setter Property="Padding" Value="8,8" />
+                                <Setter Property="BackgroundSizing" Value="InnerBorderEdge" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="NavigationViewItem">
+                                            <Grid x:Name="LayoutRoot"
+                                                  HorizontalAlignment="Stretch"
+                                                  VerticalAlignment="Stretch"
+                                                  Background="{TemplateBinding Background}"
+                                                  BackgroundSizing="InnerBorderEdge"
+                                                  Control.IsTemplateFocusTarget="True"
+                                                  MinHeight="{TemplateBinding MinHeight}">
+                                                <!--
+                                                    W10.29-rf10: the root Padding stays off this
+                                                    Grid so the Background pill spans the full
+                                                    48-DIP MinHeight like macOS
+                                                    AppSidebarView.swift:173. The 8-DIP side
+                                                    inset moved to the Border Margin and the
+                                                    padding sits on ContentGrid below, keeping
+                                                    the pre-rf10 Windows layout (8 + 8 DIP,
+                                                    tied to the brand-title alignment); the
+                                                    root padding had shrunk the pill to 32 DIP.
+                                                -->
+                                                <Border x:Name="Background"
+                                                        Margin="8,0"
+                                                        CornerRadius="{TemplateBinding CornerRadius}"
+                                                        Background="{ThemeResource NavigationViewItemBackground}"
+                                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                                        BackgroundSizing="InnerBorderEdge" />
+                                                <Grid x:Name="ContentGrid" Padding="{TemplateBinding Padding}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition x:Name="IconColumn" Width="28" />
+                                                    <ColumnDefinition x:Name="ContentColumn" Width="*" MinWidth="0" />
+                                                </Grid.ColumnDefinitions>
+                                                <Viewbox x:Name="IconBox"
+                                                         Grid.Column="0"
+                                                         Width="16"
+                                                         Height="16"
+                                                         HorizontalAlignment="Center"
+                                                         VerticalAlignment="Center"
+                                                         AutomationProperties.AccessibilityView="Raw">
+                                                    <ContentPresenter x:Name="Icon"
+                                                                      Content="{TemplateBinding Icon}"
+                                                                      Foreground="{TemplateBinding Foreground}"
+                                                                      AutomationProperties.AccessibilityView="Raw" />
+                                                </Viewbox>
+                                                <ContentPresenter x:Name="ContentPresenter"
+                                                                  Grid.Column="1"
+                                                                  ContentTransitions="{TemplateBinding ContentTransitions}"
+                                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                                  ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
+                                                                  Content="{TemplateBinding Content}"
+                                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                                  HorizontalContentAlignment="Stretch"
+                                                                  VerticalContentAlignment="Stretch"
+                                                                  Margin="0,0,12,0"
+                                                                  Foreground="{TemplateBinding Foreground}"
+                                                                  FontSize="{TemplateBinding FontSize}"
+                                                                  FontWeight="{TemplateBinding FontWeight}"
+                                                                  AutomationProperties.AccessibilityView="Raw" />
+                                                </Grid>
+                                                <VisualStateManager.VisualStateGroups>
+                                                    <VisualStateGroup x:Name="PointerStates">
+                                                        <VisualState x:Name="Normal">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackground}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="PointerOver">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundPointerOver}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundPointerOver}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundPointerOver}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="Pressed">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundPressed}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundPressed}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundPressed}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="Selected">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundSelected}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundSelected}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundSelected}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="PointerOverSelected">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundSelectedPointerOver}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundSelectedPointerOver}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundSelectedPointerOver}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="PressedSelected">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundSelectedPressed}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundSelectedPressed}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundSelectedPressed}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                    </VisualStateGroup>
+                                                    <VisualStateGroup x:Name="DisabledStates">
+                                                        <VisualState x:Name="Enabled" />
+                                                        <VisualState x:Name="Disabled">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="LayoutRoot.Opacity" Value="0.5" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                    </VisualStateGroup>
+                                                    <VisualStateGroup x:Name="PaneAndTopLevelItemStates">
+                                                        <VisualState x:Name="NotClosedCompactAndTopLevelItem">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="IconBox.Visibility"        Value="Visible" />
+                                                                <Setter Target="ContentPresenter.Visibility" Value="Visible" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="ClosedCompactAndTopLevelItem">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="IconColumn.Width"     Value="*" />
+                                                                <Setter Target="ContentColumn.Width"  Value="0" />
+                                                                <Setter Target="ContentPresenter.Visibility" Value="Collapsed" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                    </VisualStateGroup>
+                                                </VisualStateManager.VisualStateGroups>
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <!--
+                                W10.29-rf11 + G7e (C-N-4 / S7.9-F-09): stock WinUI 3
+                                ToggleSwitch on-state aliases, theme-scoped at app
+                                level so SearchPage and every other page match the
+                                accent track. Previously these lived only in
+                                Styles/Settings.xaml, which SettingsPage and
+                                OfflinePage merge per page. Values match the old
+                                page aliases: live system accent full / 0.95 / 0.85 /
+                                0.50, white knob.
+                            -->
+                            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="{ThemeResource SystemAccentColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{ThemeResource SystemAccentColor}" Opacity="0.95" />
+                            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{ThemeResource SystemAccentColor}" Opacity="0.85" />
+                            <SolidColorBrush x:Key="ToggleSwitchFillOnDisabled" Color="{ThemeResource SystemAccentColor}" Opacity="0.50" />
+                            <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="{ThemeResource SystemAccentColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="{ThemeResource SystemAccentColor}" Opacity="0.95" />
+                            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="{ThemeResource SystemAccentColor}" Opacity="0.85" />
+                            <SolidColorBrush x:Key="ToggleSwitchStrokeOnDisabled" Color="{ThemeResource SystemAccentColor}" Opacity="0.50" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#FFFFFF" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#FFFFFF" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#FFFFFF" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnDisabled" Color="#B3FFFFFF" />
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Dark">
+                            <SolidColorBrush x:Key="SurfaceWindowBrush" Color="#1A1A1C"/>
+                            <!-- Window acrylic: same role as the Light tokens above. W12-acrylic-tune:
+                                 dark neutral ~10% veils over the 85% opaque dark acrylic
+                                 (TintOpacity 0.85 / LuminosityOpacity 0.85, TintColor #1F1F22);
+                                 ~#202024 over solid SurfaceWindowBrush (#1A1A1C). -->
+                            <SolidColorBrush x:Key="WindowSidebarLayerBrush" Color="#1A404044"/>
+                            <SolidColorBrush x:Key="WindowContentLayerBrush" Color="#1A3A3A3A"/>
+                            <!-- W10.29-rf6: opaque secondary for Library labels on the dark content layer. -->
+                            <SolidColorBrush x:Key="LibrarySecondaryTextBrush" Color="#D6D6D6"/>
+                            <!-- W10.29-rf5: same accent tint role as Light, denser over the dark
+                                 acrylic base (45% accent). -->
+                            <!-- W12-titlebar-frost: see Light; lighter accent wash over the acrylic, no gradient. -->
+                            <SolidColorBrush x:Key="TitleBarAccentBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.30"/>
+                            <SolidColorBrush x:Key="TitleBarForegroundBrush" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="TitleBarInactiveForegroundBrush" Color="#99FFFFFF"/>
+                            <SolidColorBrush x:Key="TitleBarButtonHoverBackgroundBrush" Color="#0FFFFFFF"/>
+                            <SolidColorBrush x:Key="TitleBarButtonPressedBackgroundBrush" Color="#0AFFFFFF"/>
+                            <SolidColorBrush x:Key="TitleBarButtonHoverForegroundBrush" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="TitleBarButtonPressedForegroundBrush" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="WindowBorderBrush" Color="#3A3A3C"/>
+                            <!-- W10.28-rf3: tray popover surface is transparent so
+                                 DesktopAcrylicBackdrop provides the actual fill;
+                                 HighContrast falls back to opaque SystemColorWindow. -->
+                            <SolidColorBrush x:Key="TrayPopoverSurfaceBrush" Color="Transparent"/>
+                            <SolidColorBrush x:Key="SurfaceCardBrush" Color="#262629"/>
+                            <SolidColorBrush x:Key="SurfaceFieldBrush" Color="#2F2F33"/>
+                            <!-- W12-system-accent: see Light theme; selection tracks the live Windows accent. -->
+                            <SolidColorBrush x:Key="SurfaceSelectedBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.30"/>
+                            <SolidColorBrush x:Key="OfflineCompactSelectedBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.20"/>
+                            <SolidColorBrush x:Key="AccentNavActiveBrush" Color="{ThemeResource SystemAccentColor}"/>
+                            <SolidColorBrush x:Key="AccentNavActiveForegroundBrush" Color="#FFFFFF"/>
+                            <!-- Visual parity: LibraryDisplayModePicker active segment (LibraryControls.swift:117-125 accentColor.opacity(0.72)). -->
+                            <SolidColorBrush x:Key="DisplayModeActiveFillBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.72"/>
+                            <!-- Visual polish (search selection): see Light theme. -->
+                            <StaticResource x:Key="SearchSelectionHighlightBrush" ResourceKey="AccentNavActiveBrush"/>
+                            <StaticResource x:Key="SearchSelectionHighlightInactiveBrush" ResourceKey="AccentNavActiveBrush"/>
+                            <!-- V-08 (B5): same Watch button palette as Light. -->
+                            <SolidColorBrush x:Key="WatchButtonBackgroundBrush" Color="#FF28CD41"/>
+                            <SolidColorBrush x:Key="WatchButtonBackgroundPointerOverBrush" Color="#FF1FAA36"/>
+                            <SolidColorBrush x:Key="WatchButtonBackgroundPressedBrush" Color="#FF1A8F2E"/>
+                            <SolidColorBrush x:Key="WatchButtonBackgroundDisabledBrush" Color="#FF6F6F6F"/>
+                            <SolidColorBrush x:Key="WatchButtonForegroundBrush" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="WatchButtonForegroundPointerOverBrush" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="WatchButtonForegroundPressedBrush" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="WatchButtonForegroundDisabledBrush" Color="#FFBFBFBF"/>
+                            <SolidColorBrush x:Key="DividerBrush" Color="#3A3A3D"/>
+                            <SolidColorBrush x:Key="DestructiveMenuBrush" Color="#FF6B6B"/>
+                            <!-- W10.13 Dark: same chip tints as Light. macOS
+                                 uses the same hex per category regardless of
+                                 theme; we mirror that to keep visual identity
+                                 across the dark sidebar. -->
+                            <SolidColorBrush x:Key="CategoryActiveBrush" Color="#3A3A3D"/>
+                            <SolidColorBrush x:Key="CategoryChipServerBrush" Color="#FF28CD41"/>
+                            <SolidColorBrush x:Key="CategoryChipMetadataBrush" Color="#FF5856D6"/>
+                            <SolidColorBrush x:Key="CategoryChipInterfaceBrush" Color="#FFAF52DE"/>
+                            <SolidColorBrush x:Key="CategoryChipMenuBarBrush" Color="#FF1E90FF"/>
+                            <SolidColorBrush x:Key="CategoryChipUpdatesBrush" Color="#FFFF8C00"/>
+                            <SolidColorBrush x:Key="CategoryChipDownloadsBrush" Color="#FF2AA8A0"/>
+                            <SolidColorBrush x:Key="CategoryChipGeneralBrush" Color="#FF8A8A8E"/>
+                            <SolidColorBrush x:Key="CategoryChipKeyboardBrush" Color="#FF8A8A8E"/>
+                            <!-- W10.13 r5 Dark: Playback chip uses the same
+                                 pink as Light - macOS keeps the same
+                                 per-category tint across themes. -->
+                            <SolidColorBrush x:Key="CategoryChipPlaybackBrush" Color="#FFE84A5F"/>
+                            <StaticResource x:Key="NavigationViewItemBackgroundSelected" ResourceKey="AccentNavActiveBrush" />
+                            <StaticResource x:Key="NavigationViewItemForegroundSelected" ResourceKey="AccentNavActiveForegroundBrush" />
+                            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="AccentNavActiveBrush" />
+                            <StaticResource x:Key="NavigationViewItemForegroundSelectedPointerOver" ResourceKey="AccentNavActiveForegroundBrush" />
+                            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="AccentNavActiveBrush" />
+                            <StaticResource x:Key="NavigationViewItemForegroundSelectedPressed" ResourceKey="AccentNavActiveForegroundBrush" />
+                            <!--
+                                V-01 review-fix #6 (rf6): see Light theme for the rf6 rationale.
+                                rf8 superseded the Thickness overrides with the app-owned
+                                SidebarNavItemStyle template; the keys are no longer consulted
+                                here. See git history for the rf6 journey.
+                            -->
+                            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="WindowSidebarLayerBrush" />
+                            <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="WindowSidebarLayerBrush" />
+                            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="WindowContentLayerBrush" />
+                            <!-- Window acrylic: NavigationView reads NavigationViewBorderThickness
+                                 as a ThemeResource for RootSplitView.BorderThickness, so the
+                                 element's BorderThickness="0" never reached it. -->
+                            <Thickness x:Key="NavigationViewBorderThickness">0</Thickness>
+                            <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>
+                            <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
+                            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="SurfaceSelectedBrush" />
+                            <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="SurfaceSelectedBrush" />
+                            <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="SurfaceSelectedBrush" />
+                            <StaticResource x:Key="ListViewItemForegroundSelected" ResourceKey="TextFillColorPrimaryBrush" />
+                            <!--
+                                W10.18 review-fix #4: override the
+                                ListViewItem theme-key backgrounds so
+                                every state (Normal, PointerOver,
+                                Pressed, Disabled, Selected + their
+                                PointerOver/Pressed variants) uses
+                                SurfaceFieldBrush / SurfaceSelectedBrush.
+                                The previous override set only the
+                                three Selected* keys, which left the
+                                Normal state painting the Fluent
+                                default chrome behind the corner
+                                radius the rf3 Setter requested; the
+                                resulting row looked rectangular even
+                                though CornerRadius=11 was set on the
+                                control.
+                            -->
+                            <StaticResource x:Key="ListViewItemBackground" ResourceKey="SurfaceFieldBrush" />
+                            <StaticResource x:Key="ListViewItemBackgroundPointerOver" ResourceKey="SurfaceFieldBrush" />
+                            <StaticResource x:Key="ListViewItemBackgroundPressed" ResourceKey="SurfaceFieldBrush" />
+                            <StaticResource x:Key="ListViewItemBackgroundDisabled" ResourceKey="SurfaceFieldBrush" />
+                            <!--
+                                V-01 review-fix #8 (rf8): Normal / PointerOver /
+                                Pressed theme keys for NavigationViewItem.
+                                See Light theme for the rationale. Dark Normal
+                                stays transparent; PointerOver / Pressed match the
+                                Settings sidebar rows (0.035 / 0.08 white).
+                            -->
+                            <SolidColorBrush x:Key="NavigationViewItemBackground" Color="#00000000" />
+                            <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#09FFFFFF" />
+                            <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#14FFFFFF" />
+                            <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="TextFillColorPrimaryBrush" />
+                            <StaticResource x:Key="NavigationViewItemForegroundPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
+                            <StaticResource x:Key="NavigationViewItemForegroundPressed" ResourceKey="TextFillColorPrimaryBrush" />
+                            <!--
+                                W10.18 review-fix #4: see Light theme
+                                for the template override rationale.
+                            -->
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="BackgroundSizing" Value="InnerBorderEdge" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListViewItem">
+                                            <primitives:ListViewItemPresenter
+                                                Background="{TemplateBinding Background}"
+                                                BackgroundSizing="InnerBorderEdge"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                CornerRadius="{TemplateBinding CornerRadius}"
+                                                ContentMargin="{TemplateBinding Padding}"
+                                                ContentTransitions="{TemplateBinding ContentTransitions}"
+                                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <!--
+                                V-01 review-fix #8 (rf8): app-owned NavigationViewItem template.
+                                See Light theme for the rationale. Same template,
+                                same VisualStates, same setters; only the theme-key
+                                colors above differ. Named style + BasedOn wrapper
+                                in MainWindow.xaml gives SettingsNavItem the same
+                                template via Style= while MenuItems consume it
+                                through NavigationView.MenuItemContainerStyle.
+                            -->
+                            <Style x:Key="SidebarNavItemStyle" TargetType="NavigationViewItem">
+                                <Setter Property="MinHeight" Value="48" />
+                                <Setter Property="FontSize" Value="16" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter Property="CornerRadius" Value="8" />
+                                <Setter Property="Padding" Value="8,8" />
+                                <Setter Property="BackgroundSizing" Value="InnerBorderEdge" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="NavigationViewItem">
+                                            <Grid x:Name="LayoutRoot"
+                                                  HorizontalAlignment="Stretch"
+                                                  VerticalAlignment="Stretch"
+                                                  Background="{TemplateBinding Background}"
+                                                  BackgroundSizing="InnerBorderEdge"
+                                                  Control.IsTemplateFocusTarget="True"
+                                                  MinHeight="{TemplateBinding MinHeight}">
+                                                <!--
+                                                    W10.29-rf10: the root Padding stays off this
+                                                    Grid so the Background pill spans the full
+                                                    48-DIP MinHeight like macOS
+                                                    AppSidebarView.swift:173. The 8-DIP side
+                                                    inset moved to the Border Margin and the
+                                                    padding sits on ContentGrid below, keeping
+                                                    the pre-rf10 Windows layout (8 + 8 DIP,
+                                                    tied to the brand-title alignment); the
+                                                    root padding had shrunk the pill to 32 DIP.
+                                                -->
+                                                <Border x:Name="Background"
+                                                        Margin="8,0"
+                                                        CornerRadius="{TemplateBinding CornerRadius}"
+                                                        Background="{ThemeResource NavigationViewItemBackground}"
+                                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                                        BackgroundSizing="InnerBorderEdge" />
+                                                <Grid x:Name="ContentGrid" Padding="{TemplateBinding Padding}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition x:Name="IconColumn" Width="28" />
+                                                    <ColumnDefinition x:Name="ContentColumn" Width="*" MinWidth="0" />
+                                                </Grid.ColumnDefinitions>
+                                                <Viewbox x:Name="IconBox"
+                                                         Grid.Column="0"
+                                                         Width="16"
+                                                         Height="16"
+                                                         HorizontalAlignment="Center"
+                                                         VerticalAlignment="Center"
+                                                         AutomationProperties.AccessibilityView="Raw">
+                                                    <ContentPresenter x:Name="Icon"
+                                                                      Content="{TemplateBinding Icon}"
+                                                                      Foreground="{TemplateBinding Foreground}"
+                                                                      AutomationProperties.AccessibilityView="Raw" />
+                                                </Viewbox>
+                                                <ContentPresenter x:Name="ContentPresenter"
+                                                                  Grid.Column="1"
+                                                                  ContentTransitions="{TemplateBinding ContentTransitions}"
+                                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                                  ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
+                                                                  Content="{TemplateBinding Content}"
+                                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                                  HorizontalContentAlignment="Stretch"
+                                                                  VerticalContentAlignment="Stretch"
+                                                                  Margin="0,0,12,0"
+                                                                  Foreground="{TemplateBinding Foreground}"
+                                                                  FontSize="{TemplateBinding FontSize}"
+                                                                  FontWeight="{TemplateBinding FontWeight}"
+                                                                  AutomationProperties.AccessibilityView="Raw" />
+                                                </Grid>
+                                                <VisualStateManager.VisualStateGroups>
+                                                    <VisualStateGroup x:Name="PointerStates">
+                                                        <VisualState x:Name="Normal">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackground}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="PointerOver">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundPointerOver}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundPointerOver}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundPointerOver}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="Pressed">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundPressed}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundPressed}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundPressed}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="Selected">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundSelected}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundSelected}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundSelected}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="PointerOverSelected">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundSelectedPointerOver}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundSelectedPointerOver}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundSelectedPointerOver}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="PressedSelected">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundSelectedPressed}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundSelectedPressed}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundSelectedPressed}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                    </VisualStateGroup>
+                                                    <VisualStateGroup x:Name="DisabledStates">
+                                                        <VisualState x:Name="Enabled" />
+                                                        <VisualState x:Name="Disabled">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="LayoutRoot.Opacity" Value="0.5" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                    </VisualStateGroup>
+                                                    <VisualStateGroup x:Name="PaneAndTopLevelItemStates">
+                                                        <VisualState x:Name="NotClosedCompactAndTopLevelItem">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="IconBox.Visibility"        Value="Visible" />
+                                                                <Setter Target="ContentPresenter.Visibility" Value="Visible" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="ClosedCompactAndTopLevelItem">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="IconColumn.Width"     Value="*" />
+                                                                <Setter Target="ContentColumn.Width"  Value="0" />
+                                                                <Setter Target="ContentPresenter.Visibility" Value="Collapsed" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                    </VisualStateGroup>
+                                                </VisualStateManager.VisualStateGroups>
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <!-- G7e: same ToggleSwitch aliases as Light. -->
+                            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="{ThemeResource SystemAccentColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{ThemeResource SystemAccentColor}" Opacity="0.95" />
+                            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{ThemeResource SystemAccentColor}" Opacity="0.85" />
+                            <SolidColorBrush x:Key="ToggleSwitchFillOnDisabled" Color="{ThemeResource SystemAccentColor}" Opacity="0.50" />
+                            <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="{ThemeResource SystemAccentColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="{ThemeResource SystemAccentColor}" Opacity="0.95" />
+                            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="{ThemeResource SystemAccentColor}" Opacity="0.85" />
+                            <SolidColorBrush x:Key="ToggleSwitchStrokeOnDisabled" Color="{ThemeResource SystemAccentColor}" Opacity="0.50" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#FFFFFF" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#FFFFFF" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#FFFFFF" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnDisabled" Color="#B3FFFFFF" />
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="HighContrast">
+                            <SolidColorBrush x:Key="SurfaceWindowBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <!-- HighContrast never uses acrylic: pane, content and title bar
+                                 stay on opaque system colors. -->
+                            <SolidColorBrush x:Key="WindowSidebarLayerBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="WindowContentLayerBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <!-- W10.29-rf6: High Contrast keeps Library secondary labels on window text. -->
+                            <SolidColorBrush x:Key="LibrarySecondaryTextBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                            <!-- W10.29-rf5: High Contrast keeps the title row on the opaque system window colour. -->
+                            <SolidColorBrush x:Key="TitleBarAccentBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="TitleBarForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                            <SolidColorBrush x:Key="TitleBarInactiveForegroundBrush" Color="{ThemeResource SystemColorGrayTextColor}"/>
+                            <SolidColorBrush x:Key="TitleBarButtonHoverBackgroundBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="TitleBarButtonPressedBackgroundBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="TitleBarButtonHoverForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+                            <SolidColorBrush x:Key="TitleBarButtonPressedForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+                            <SolidColorBrush x:Key="WindowBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                            <!-- W10.28-rf3: opaque window fill in HighContrast so the
+                                 popover body stays readable without acrylic. -->
+                            <SolidColorBrush x:Key="TrayPopoverSurfaceBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="SurfaceCardBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="SurfaceFieldBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="SurfaceSelectedBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <!-- V-07 review-fix #2: HC keeps the system highlight pair like the other selected-row keys. -->
+                            <SolidColorBrush x:Key="OfflineCompactSelectedBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="AccentNavActiveBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="AccentNavActiveForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+                            <!-- Visual parity: LibraryDisplayModePicker active segment, HC keeps the system highlight pair. -->
+                            <SolidColorBrush x:Key="DisplayModeActiveFillBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <!-- Visual polish (search selection): HC keeps the system highlight brush. -->
+                            <StaticResource x:Key="SearchSelectionHighlightBrush" ResourceKey="AccentNavActiveBrush"/>
+                            <StaticResource x:Key="SearchSelectionHighlightInactiveBrush" ResourceKey="AccentNavActiveBrush"/>
+                            <!-- V-08 (B5): HC keeps the system highlight pair (same contract as the old per-button Button.Resources dictionary). -->
+                            <SolidColorBrush x:Key="WatchButtonBackgroundBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="WatchButtonBackgroundPointerOverBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="WatchButtonBackgroundPressedBrush" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+                            <SolidColorBrush x:Key="WatchButtonBackgroundDisabledBrush" Color="{ThemeResource SystemColorGrayTextColor}"/>
+                            <SolidColorBrush x:Key="WatchButtonForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+                            <SolidColorBrush x:Key="WatchButtonForegroundPointerOverBrush" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+                            <SolidColorBrush x:Key="WatchButtonForegroundPressedBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="WatchButtonForegroundDisabledBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                            <SolidColorBrush x:Key="DividerBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                            <!-- W10.13 HC: category active + chip tints collapse
+                                 to system colours so HC users see their own
+                                 configured highlight / text / window colours
+                                 rather than brand tints. -->
+                            <SolidColorBrush x:Key="CategoryActiveBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="CategoryActiveForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+                            <SolidColorBrush x:Key="CategoryChipServerBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="CategoryChipMetadataBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="CategoryChipInterfaceBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="CategoryChipMenuBarBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="CategoryChipUpdatesBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="CategoryChipDownloadsBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <SolidColorBrush x:Key="CategoryChipGeneralBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                            <SolidColorBrush x:Key="CategoryChipKeyboardBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                            <!-- W10.13 r5 HC: Playback collapses to the
+                                 system highlight colour so HC users see
+                                 their own configured highlight rather
+                                 than brand pink. -->
+                            <SolidColorBrush x:Key="CategoryChipPlaybackBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                            <!-- W10.8 HC: honor system highlight color rather than our opaque brand blue.
+                                 Selected nav item fills with the user's system highlight color; foreground
+                                 is the system highlight-text color (matched pair, ~21:1 contrast). -->
+                            <StaticResource x:Key="NavigationViewItemBackgroundSelected" ResourceKey="SystemColorHighlightColor" />
+                            <StaticResource x:Key="NavigationViewItemForegroundSelected" ResourceKey="SystemColorHighlightTextColor" />
+                            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="SystemColorHighlightColor" />
+                            <StaticResource x:Key="NavigationViewItemForegroundSelectedPointerOver" ResourceKey="SystemColorHighlightTextColor" />
+                            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="SystemColorHighlightColor" />
+                            <StaticResource x:Key="NavigationViewItemForegroundSelectedPressed" ResourceKey="SystemColorHighlightTextColor" />
+                            <!--
+                                V-01 review-fix #6 (rf6): see Light theme for the rf6 rationale.
+                                rf8 superseded the Thickness overrides with the app-owned
+                                SidebarNavItemStyle template; the keys are no longer consulted
+                                here. See git history for the rf6 journey.
+                            -->
+                            <!-- HC pane + content: opaque system window color, same as the solid
+                                 layer behind the shell. -->
+                            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="WindowSidebarLayerBrush" />
+                            <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="WindowSidebarLayerBrush" />
+                            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="WindowContentLayerBrush" />
+                            <Thickness x:Key="NavigationViewBorderThickness">0</Thickness>
+                            <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>
+                            <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
+                            <!-- HC Library row: same system highlight, paired text. -->
+                            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="SystemColorHighlightColor" />
+                            <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="SystemColorHighlightColor" />
+                            <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="SystemColorHighlightColor" />
+                            <StaticResource x:Key="ListViewItemForegroundSelected" ResourceKey="SystemColorHighlightTextColor" />
+                            <!--
+                                V-01 review-fix #8 (rf8): Normal / PointerOver /
+                                Pressed theme keys for NavigationViewItem (HC).
+                                Normal background stays transparent (rf7 spec §11
+                                Oracle deviation — SystemColorWindowColor is opaque
+                                and would paint every unselected row as a full-width
+                                card behind the IconColumn, breaking both the gap
+                                measurement and MUX default behaviour where only
+                                PointerOver/Pressed/Selected* carry a fill).
+                                PointerOver/Pressed collapse to the system highlight
+                                pair so HC users see their configured colors and
+                                keep unmistakable affordance for hover / press.
+                            -->
+                            <SolidColorBrush x:Key="NavigationViewItemBackground" Color="#00000000" />
+                            <StaticResource x:Key="NavigationViewItemBackgroundPointerOver" ResourceKey="SystemColorHighlightColor" />
+                            <StaticResource x:Key="NavigationViewItemBackgroundPressed" ResourceKey="SystemColorHighlightTextColor" />
+                            <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="SystemColorWindowTextColor" />
+                            <StaticResource x:Key="NavigationViewItemForegroundPointerOver" ResourceKey="SystemColorWindowTextColor" />
+                            <StaticResource x:Key="NavigationViewItemForegroundPressed" ResourceKey="SystemColorWindowTextColor" />
+                            <SolidColorBrush x:Key="DestructiveMenuBrush" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+                            <!--
+                                V-01 review-fix #8 (rf8): app-owned NavigationViewItem template.
+                                See Light theme for the rationale. Same template,
+                                same VisualStates, same setters; only the theme-key
+                                colors above differ (system highlight / window text).
+                                Named style + BasedOn wrapper in MainWindow.xaml
+                                gives SettingsNavItem the same template via Style=
+                                while MenuItems consume it through
+                                NavigationView.MenuItemContainerStyle.
+                            -->
+                            <Style x:Key="SidebarNavItemStyle" TargetType="NavigationViewItem">
+                                <Setter Property="MinHeight" Value="48" />
+                                <Setter Property="FontSize" Value="16" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter Property="CornerRadius" Value="8" />
+                                <Setter Property="Padding" Value="8,8" />
+                                <Setter Property="BackgroundSizing" Value="InnerBorderEdge" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="NavigationViewItem">
+                                            <Grid x:Name="LayoutRoot"
+                                                  HorizontalAlignment="Stretch"
+                                                  VerticalAlignment="Stretch"
+                                                  Background="{TemplateBinding Background}"
+                                                  BackgroundSizing="InnerBorderEdge"
+                                                  Control.IsTemplateFocusTarget="True"
+                                                  MinHeight="{TemplateBinding MinHeight}">
+                                                <!--
+                                                    W10.29-rf10: the root Padding stays off this
+                                                    Grid so the Background pill spans the full
+                                                    48-DIP MinHeight like macOS
+                                                    AppSidebarView.swift:173. The 8-DIP side
+                                                    inset moved to the Border Margin and the
+                                                    padding sits on ContentGrid below, keeping
+                                                    the pre-rf10 Windows layout (8 + 8 DIP,
+                                                    tied to the brand-title alignment); the
+                                                    root padding had shrunk the pill to 32 DIP.
+                                                -->
+                                                <Border x:Name="Background"
+                                                        Margin="8,0"
+                                                        CornerRadius="{TemplateBinding CornerRadius}"
+                                                        Background="{ThemeResource NavigationViewItemBackground}"
+                                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                                        BackgroundSizing="InnerBorderEdge" />
+                                                <Grid x:Name="ContentGrid" Padding="{TemplateBinding Padding}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition x:Name="IconColumn" Width="28" />
+                                                    <ColumnDefinition x:Name="ContentColumn" Width="*" MinWidth="0" />
+                                                </Grid.ColumnDefinitions>
+                                                <Viewbox x:Name="IconBox"
+                                                         Grid.Column="0"
+                                                         Width="16"
+                                                         Height="16"
+                                                         HorizontalAlignment="Center"
+                                                         VerticalAlignment="Center"
+                                                         AutomationProperties.AccessibilityView="Raw">
+                                                    <ContentPresenter x:Name="Icon"
+                                                                      Content="{TemplateBinding Icon}"
+                                                                      Foreground="{TemplateBinding Foreground}"
+                                                                      AutomationProperties.AccessibilityView="Raw" />
+                                                </Viewbox>
+                                                <ContentPresenter x:Name="ContentPresenter"
+                                                                  Grid.Column="1"
+                                                                  ContentTransitions="{TemplateBinding ContentTransitions}"
+                                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                                  ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
+                                                                  Content="{TemplateBinding Content}"
+                                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                                  HorizontalContentAlignment="Stretch"
+                                                                  VerticalContentAlignment="Stretch"
+                                                                  Margin="0,0,12,0"
+                                                                  Foreground="{TemplateBinding Foreground}"
+                                                                  FontSize="{TemplateBinding FontSize}"
+                                                                  FontWeight="{TemplateBinding FontWeight}"
+                                                                  AutomationProperties.AccessibilityView="Raw" />
+                                                </Grid>
+                                                <VisualStateManager.VisualStateGroups>
+                                                    <VisualStateGroup x:Name="PointerStates">
+                                                        <VisualState x:Name="Normal">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackground}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="PointerOver">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundPointerOver}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundPointerOver}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundPointerOver}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="Pressed">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundPressed}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundPressed}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundPressed}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="Selected">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundSelected}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundSelected}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundSelected}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="PointerOverSelected">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundSelectedPointerOver}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundSelectedPointerOver}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundSelectedPointerOver}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="PressedSelected">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Background.Background" Value="{ThemeResource NavigationViewItemBackgroundSelectedPressed}" />
+                                                                <Setter Target="Icon.Foreground"      Value="{ThemeResource NavigationViewItemForegroundSelectedPressed}" />
+                                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource NavigationViewItemForegroundSelectedPressed}" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                    </VisualStateGroup>
+                                                    <VisualStateGroup x:Name="DisabledStates">
+                                                        <VisualState x:Name="Enabled" />
+                                                        <VisualState x:Name="Disabled">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="LayoutRoot.Opacity" Value="0.5" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                    </VisualStateGroup>
+                                                    <VisualStateGroup x:Name="PaneAndTopLevelItemStates">
+                                                        <VisualState x:Name="NotClosedCompactAndTopLevelItem">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="IconBox.Visibility"        Value="Visible" />
+                                                                <Setter Target="ContentPresenter.Visibility" Value="Visible" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="ClosedCompactAndTopLevelItem">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="IconColumn.Width"     Value="*" />
+                                                                <Setter Target="ContentColumn.Width"  Value="0" />
+                                                                <Setter Target="ContentPresenter.Visibility" Value="Collapsed" />
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                    </VisualStateGroup>
+                                                </VisualStateManager.VisualStateGroups>
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <!-- G7e: ToggleSwitch aliases in HighContrast use system colours
+                                 (highlight pair + gray text) so the user's HC palette wins. -->
+                            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="{ThemeResource SystemColorHighlightColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchFillOnDisabled" Color="{ThemeResource SystemColorGrayTextColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="{ThemeResource SystemColorHighlightColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchStrokeOnDisabled" Color="{ThemeResource SystemColorGrayTextColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnDisabled" Color="{ThemeResource SystemColorGrayTextColor}" />
+                        </ResourceDictionary>
+                    </ResourceDictionary.ThemeDictionaries>
+                </ResourceDictionary>
+            </ResourceDictionary.MergedDictionaries>
+            <!--
+                V-08 (B5): shared brand-green Watch button. Replaces the
+                per-button Button.Resources dictionaries that were copied
+                between LibraryPage.xaml and OfflinePage.xaml: brand green
+                normal / #FF1FAA36 hover / #FF1A8F2E pressed with white
+                foreground in light and dark; the disabled pair is the grey
+                #FF6F6F6F / #FFBFBFBF pair OfflinePage already used. HC
+                maps to the system highlight pair via the theme dictionary.
+            -->
+            <Style x:Key="WatchButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource WatchButtonBackgroundBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource WatchButtonForegroundBrush}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="UseSystemFocusVisuals" Value="True" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Background="{TemplateBinding Background}"
+                                              BackgroundSizing="{TemplateBinding BackgroundSizing}"
+                                              BorderBrush="{TemplateBinding BorderBrush}"
+                                              BorderThickness="{TemplateBinding BorderThickness}"
+                                              CornerRadius="{TemplateBinding CornerRadius}"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Padding="{TemplateBinding Padding}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              Control.IsTemplateFocusTarget="True">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="{ThemeResource WatchButtonBackgroundPointerOverBrush}" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource WatchButtonForegroundPointerOverBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="{ThemeResource WatchButtonBackgroundPressedBrush}" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource WatchButtonForegroundPressedBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="{ThemeResource WatchButtonBackgroundDisabledBrush}" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource WatchButtonForegroundDisabledBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </ContentPresenter>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
