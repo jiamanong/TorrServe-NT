@@ -79,9 +79,19 @@ mpv is not part of the Beta 1 scope.
 
 ## Installation
 
-Beta 1 is distributed as a framework-dependent Windows x64 ZIP. You can download it directly from the **Assets** section of the latest [GitHub Release](https://github.com/jiamanong/TorrServe-NT/releases) — no build from source or Scoop is required.
+There are three ways to install TorrServe NT:
 
-### Download the ZIP from GitHub Releases
+| Option | Intended for | What you need |
+| --- | --- | --- |
+| **[1. Download the release ZIP](#option-1-download-the-release-zip)** | Most users — the simplest, friendliest route | Windows 11 x64, .NET 10 runtime, Windows App Runtime 2.6.5 |
+| **[2. Install with Scoop](#option-2-install-with-scoop)** | Advanced users who already use Scoop | Scoop, plus the same runtimes |
+| **[3. Build from source](#option-3-build-from-source)** | Experienced users and developers | .NET SDK 10.0.405, Git, network access to nuget.org |
+
+The release ZIP and Scoop package are framework-dependent: install the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0) and [Windows App Runtime 2.6.5 (x64)](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) first.
+
+### Option 1: Download the release ZIP
+
+This is the most user-friendly way: download the archive from the **Assets** section of the latest [GitHub Release](https://github.com/jiamanong/TorrServe-NT/releases), extract it, and run the app. No build tools or package manager are required.
 
 1. Install the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0) if it is missing.
 2. Install the [Windows App Runtime 2.6.5 (x64)](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) if it is missing.
@@ -97,9 +107,9 @@ Beta 1 is distributed as a framework-dependent Windows x64 ZIP. You can download
    This prints `True` when the ZIP matches the published checksum.
 6. Extract the archive to any folder (the ZIP contains a `TorrServe-NT-<version>-win-x64` folder) and run `TorrServe.Windows.exe` from it.
 
-### Scoop
+### Option 2: Install with Scoop
 
-TorrServe NT is also available from the Scoop bucket:
+This option is for advanced users who already manage Windows tools with [Scoop](https://scoop.sh/). Scoop downloads the release ZIP, verifies its SHA-256, creates the Start Menu shortcut, and updates the app with `scoop update`.
 
 ```powershell
 scoop bucket add jiamanong https://github.com/jiamanong/scoop-bucket
@@ -107,6 +117,20 @@ scoop install torrserve-nt
 ```
 
 The Scoop package installs the app files only. Install the .NET 10 runtime and Windows App Runtime 2.6.5 (x64) separately; they are not installed automatically by the manifest.
+
+### Option 3: Build from source
+
+This option is for experienced users and developers who want to compile the application locally. A minimal build looks like this:
+
+```powershell
+git clone https://github.com/jiamanong/TorrServe-NT.git
+cd TorrServe-NT
+
+dotnet restore windows/TorrServe.Windows.sln
+dotnet build windows/TorrServe.Windows.sln --configuration Release --no-restore --verbosity minimal
+```
+
+Building requires Windows 11 x64, the .NET SDK 10.0.405 pinned in [`global.json`](global.json), Git, and network access to `nuget.org` for the first restore. Install Windows App Runtime 2.6.5 (x64) before running the built app or the tests. The built executable is written to `windows\TorrServe.Windows\bin\x64\Release\net10.0-windows10.0.22000.0\TorrServe.Windows.exe`. See [Build from source](#build-from-source) below for the complete guide: Debug and Release builds, running the tests, versioned builds, and packaging the release ZIP.
 
 ## Upgrade
 
