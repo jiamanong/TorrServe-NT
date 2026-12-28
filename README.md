@@ -79,24 +79,34 @@ mpv is not part of the Beta 1 scope.
 
 ## Installation
 
-Beta 1 is distributed as a framework-dependent Windows x64 ZIP from [Releases](https://github.com/jiamanong/TorrServe-NT/releases).
+Beta 1 is distributed as a framework-dependent Windows x64 ZIP. You can download it directly from the **Assets** section of the latest [GitHub Release](https://github.com/jiamanong/TorrServe-NT/releases) — no build from source or Scoop is required.
+
+### Download the ZIP from GitHub Releases
 
 1. Install the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0) if it is missing.
 2. Install the [Windows App Runtime 2.6.5 (x64)](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) if it is missing.
-3. Download `TorrServe-NT-<version>-win-x64.zip` and its `.sha256` checksum file from the latest release.
-4. Verify the ZIP checksum, then extract the archive to any folder.
-5. Run `TorrServe.Windows.exe`.
+3. Open the latest [Release](https://github.com/jiamanong/TorrServe-NT/releases) page (for Beta 1: [`v1.0.0-beta.1`](https://github.com/jiamanong/TorrServe-NT/releases/tag/v1.0.0-beta.1)) and expand **Assets**.
+4. Download `TorrServe-NT-<version>-win-x64.zip` and `TorrServe-NT-<version>-win-x64.zip.sha256` from Assets. For Beta 1 the ZIP is 13,331,458 bytes and its SHA-256 is `badae2f11a69f9d11ecdb1be19a448760f1157afc4411ad135c91f891acbd15e`.
+5. Optional: verify the download before extracting:
+
+   ```powershell
+   $expected = (Get-Content .\TorrServe-NT-1.0.0-beta.1-win-x64.zip.sha256).Split(' ')[0]
+   (Get-FileHash .\TorrServe-NT-1.0.0-beta.1-win-x64.zip -Algorithm SHA256).Hash -eq $expected
+   ```
+
+   This prints `True` when the ZIP matches the published checksum.
+6. Extract the archive to any folder (the ZIP contains a `TorrServe-NT-<version>-win-x64` folder) and run `TorrServe.Windows.exe` from it.
 
 ### Scoop
 
-When the Scoop bucket is published, install from it with:
+TorrServe NT is also available from the Scoop bucket:
 
 ```powershell
 scoop bucket add jiamanong https://github.com/jiamanong/scoop-bucket
 scoop install torrserve-nt
 ```
 
-The Scoop package installs the app files only. Install the .NET 10 runtime and Windows App Runtime 2.6.5 (x64) separately; they are not installed automatically by the manifest. The `jiamanong/scoop-bucket` repository must exist before these commands work.
+The Scoop package installs the app files only. Install the .NET 10 runtime and Windows App Runtime 2.6.5 (x64) separately; they are not installed automatically by the manifest.
 
 ## Upgrade
 
