@@ -3897,7 +3897,7 @@
   </data>
 
   <data name="SettingsPage.Jackett.AllowUnauthenticated.Description.Text">
-    <value>Use when Jackett allows access without an API key; no API key is sent.</value>
+    <value>Use when the server allows access without an API key. An entered API key is still sent.</value>
   </data>
 
   <data name="SettingsPage.Jackett.AllowUnauthenticated.Toggle.AutomationProperties.Name">

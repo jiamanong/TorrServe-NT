@@ -3171,7 +3171,7 @@
   </data>
 
   <data name="SettingsPage.Jackett.AllowUnauthenticated.Description.Text">
-    <value>Включайте, если в Jackett разрешён доступ без аутентификации; API-ключ не отправляется.</value>
+    <value>Включайте, если сервер разрешает доступ без API-ключа. Введённый API-ключ всё равно отправляется.</value>
   </data>
 
   <data name="SettingsPage.Jackett.AllowUnauthenticated.Toggle.AutomationProperties.Name">

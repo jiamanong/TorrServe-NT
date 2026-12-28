@@ -178,14 +178,13 @@ public sealed record JackettConfiguration(
     {
         get
         {
-            var value = ServerUrl.Trim().TrimEnd('/');
-            if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || string.IsNullOrWhiteSpace(uri.Host)) return null;
+            if (!Uri.TryCreate(ServerUrl.Trim(), UriKind.Absolute, out var uri) || string.IsNullOrWhiteSpace(uri.Host)) return null;
             if (uri.Scheme == Uri.UriSchemeHttps) return uri;
             return AllowHttp && uri.Scheme == Uri.UriSchemeHttp ? uri : null;
         }
     }
 
-    public bool UsesHttpScheme => Uri.TryCreate(ServerUrl.Trim().TrimEnd('/'), UriKind.Absolute, out var uri)
+    public bool UsesHttpScheme => Uri.TryCreate(ServerUrl.Trim(), UriKind.Absolute, out var uri)
         && uri.Scheme == Uri.UriSchemeHttp && !string.IsNullOrWhiteSpace(uri.Host);
 
     public bool HasApiKey => !string.IsNullOrWhiteSpace(ApiKey);

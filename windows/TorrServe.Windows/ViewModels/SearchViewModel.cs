@@ -329,13 +329,10 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
             if (_jackettAllowUnauthenticated == value) return;
             _jackettAllowUnauthenticated = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(JackettNeedsApiKey));
             OnPropertyChanged(nameof(CanSaveJackett));
             OnPropertyChanged(nameof(CanOpenJackett));
         }
     }
-
-    public bool JackettNeedsApiKey => !_jackettAllowUnauthenticated;
 
     private bool _jackettAllowHttp = true;
     public bool JackettAllowHttp
@@ -428,14 +425,14 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
         JackettAllowHttp = allowHttp;
         var configuration = new JackettConfiguration(
             url,
-            allowUnauthenticated ? string.Empty : key,
+            key,
             allowUnauthenticated,
             allowHttp);
         var saved = configuration.IsComplete ? configuration : null;
         var jackettChanged = _savedJackettConfiguration != saved;
         _savedJackettConfiguration = saved;
         JackettServerUrlInput = url;
-        JackettApiKeyInput = allowUnauthenticated ? string.Empty : key;
+        JackettApiKeyInput = key;
         if (jackettChanged)
         {
             OnPropertyChanged(nameof(JackettIsConfigured));
@@ -480,9 +477,9 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
             await _jackettClient.CheckAsync(candidate, ct).ConfigureAwait(true);
             if (ct.IsCancellationRequested) return;
             var normalizedUrl = candidate.NormalizedServerUri!.AbsoluteUri.TrimEnd('/');
-            var normalizedKey = candidate.AllowUnauthenticated ? string.Empty : candidate.ApiKey.Trim();
+            var normalizedKey = candidate.ApiKey.Trim();
             // Secret first: a DPAPI failure leaves the previously saved pair intact.
-            if (candidate.AllowUnauthenticated)
+            if (normalizedKey.Length == 0)
                 await _credentialStore.RemoveSecretAsync(JackettSettings.Key, ct).ConfigureAwait(true);
             else
                 await _credentialStore.SetSecretAsync(JackettSettings.Key, normalizedKey, ct).ConfigureAwait(true);
@@ -507,9 +504,11 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
         {
             SetJackettConnection(false, ex.Message);
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
-            SetJackettConnection(false, Localization.Loc.Get("SettingsPage.Jackett.Error.Unreachable", "Could not contact Jackett. Check the address and try again."));
+            SetJackettConnection(false, string.IsNullOrWhiteSpace(ex.Message)
+                ? Localization.Loc.Get("SettingsPage.Jackett.Error.Unreachable", "Could not contact Jackett. Check the address and try again.")
+                : ex.Message);
         }
         catch (InvalidDataException ex)
         {

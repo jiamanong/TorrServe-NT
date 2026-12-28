@@ -38,11 +38,155 @@ public static class TorrentSearchResponseParser
             document = XDocument.Load(reader, LoadOptions.None);
         }
         catch (Exception error) when (error is System.Xml.XmlException or InvalidOperationException)
-        { throw new InvalidDataException("Jackett returned invalid XML.", error); }
+        { throw new InvalidDataException("Invalid API response — the server returned invalid Jackett XML.", error); }
 
         var errorNode = document.Descendants().FirstOrDefault(element => element.Name.LocalName == "error");
         if (errorNode is not null) throw new InvalidDataException((string?)errorNode.Attribute("description") ?? "Jackett returned an error.");
         return document.Descendants().Where(element => element.Name.LocalName == "item").Select(ParseJackettItem).ToArray();
+    }
+
+    /// <summary>
+    /// Parses the Jackett-compatible JSON results API ({"Results":[...]}). Used
+    /// when the Torznab endpoint is unavailable or protected by a different
+    /// authentication policy. Field matching is case-insensitive and tolerant of
+    /// string or number values because compatible providers serialize some fields
+    /// differently.
+    /// </summary>
+    public static IReadOnlyList<TorrentSearchResult> ParseJackettJson(byte[] data)
+    {
+        JsonDocument document;
+        try { document = JsonDocument.Parse(data); }
+        catch (JsonException error)
+        {
+            throw new InvalidDataException("Invalid API response — the server returned invalid Jackett JSON.", error);
+        }
+        using (document)
+        {
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException("Invalid API response — the server returned JSON that is not a Jackett results object.");
+            if (TryGetJsonProperty(root, "error", out var errorValue)
+                && errorValue.ValueKind is JsonValueKind.String or JsonValueKind.Object)
+            {
+                var message = errorValue.ValueKind == JsonValueKind.String
+                    ? errorValue.GetString() ?? string.Empty
+                    : JsonPropertyText(errorValue, "message", "Message", "description", "Description");
+                if (message.Trim().Length > 0) throw new InvalidDataException(message.Trim());
+            }
+            if (!TryGetJsonProperty(root, "Results", out var resultsValue) || resultsValue.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException("Invalid API response — the server returned JSON without a Jackett Results array.");
+            var results = new List<TorrentSearchResult>();
+            foreach (var item in resultsValue.EnumerateArray())
+            {
+                var parsed = ParseJackettJsonItem(item);
+                if (parsed is not null) results.Add(parsed);
+            }
+            return results;
+        }
+    }
+
+    private static TorrentSearchResult? ParseJackettJsonItem(JsonElement item)
+    {
+        if (item.ValueKind != JsonValueKind.Object) return null;
+        var guid = JsonPropertyText(item, "Guid", "guid");
+        var title = JsonPropertyText(item, "Title", "title").Trim();
+        if (title.Length == 0) title = "Torrent";
+        var magnet = SafeUri(JsonPropertyText(item, "MagnetUri", "magnetUri", "MagnetUrl", "magnetUrl"));
+        var link = SafeWebUri(JsonPropertyText(item, "Link", "link", "DownloadUrl", "downloadUrl"));
+        var details = SafeWebUri(JsonPropertyText(item, "InfoUrl", "infoUrl", "Details", "details"));
+        if (details is null) details = SafeWebUri(guid);
+        var poster = SafeWebUri(JsonPropertyText(item, "Poster", "poster", "PosterUrl", "posterUrl"));
+        var infoHash = JsonPropertyText(item, "InfoHash", "infoHash");
+        if (infoHash.Length == 0) infoHash = TorrentSearchIdentity.HashFromMagnet(magnet) ?? string.Empty;
+        var tracker = JsonPropertyText(item, "Tracker", "tracker", "TrackerId", "trackerId");
+        if (tracker.Length == 0) tracker = "Jackett";
+        var summary = PlainText(JsonPropertyText(item, "Description", "description"));
+        var pubDate = ParseDate(JsonPropertyText(item, "PublishDate", "publishDate", "FirstSeen", "firstSeen"));
+        var size = ParseLong(JsonPropertyText(item, "Size", "size"));
+        var seeders = ParseLong(JsonPropertyText(item, "Seeders", "seeders"));
+        var peers = ParseLong(JsonPropertyText(item, "Peers", "peers"));
+        var year = JsonPropertyText(item, "Year", "year");
+        if (year.Length == 0 && TryGetJsonProperty(item, "info", out var info) && info.ValueKind == JsonValueKind.Object)
+            year = JsonPropertyText(info, "relased", "released", "year");
+        var categories = ParseJackettJsonCategories(item);
+        var id = guid.Length > 0 ? guid : infoHash.Length > 0 ? infoHash : magnet?.AbsoluteUri ?? link?.AbsoluteUri ?? title;
+        return new TorrentSearchResult(id, title, summary, tracker, link, magnet, poster, details,
+            Math.Max(0, size), ClampInt(seeders), ClampInt(peers), categories, pubDate, infoHash, year);
+    }
+
+    private static IReadOnlyList<string> ParseJackettJsonCategories(JsonElement item)
+    {
+        var categories = new List<string>();
+        if (TryGetJsonProperty(item, "Category", out var category))
+        {
+            if (category.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var entry in category.EnumerateArray())
+                {
+                    switch (entry.ValueKind)
+                    {
+                        case JsonValueKind.Number:
+                            categories.Add(entry.GetRawText());
+                            break;
+                        case JsonValueKind.String:
+                            var text = entry.GetString()?.Trim() ?? string.Empty;
+                            if (text.Length > 0) categories.Add(text);
+                            break;
+                        case JsonValueKind.Object:
+                            var id = JsonPropertyText(entry, "ID", "Id", "id");
+                            if (id.Length > 0) categories.Add(id);
+                            else
+                            {
+                                var name = JsonPropertyText(entry, "Name", "name");
+                                if (name.Length > 0) categories.Add(name);
+                            }
+                            break;
+                    }
+                }
+            }
+            else if (category.ValueKind is JsonValueKind.Number or JsonValueKind.String)
+            {
+                var text = category.ValueKind == JsonValueKind.Number ? category.GetRawText() : category.GetString()?.Trim() ?? string.Empty;
+                if (text.Length > 0) categories.Add(text);
+            }
+        }
+        var description = JsonPropertyText(item, "CategoryDesc", "categoryDesc");
+        if (description.Length > 0)
+        {
+            categories.Add(description);
+            if (description.StartsWith("Movie", StringComparison.OrdinalIgnoreCase)) categories.Add("2000");
+            else if (description.StartsWith("TV", StringComparison.OrdinalIgnoreCase)) categories.Add("5000");
+        }
+        return categories.Distinct(StringComparer.Ordinal).ToArray();
+    }
+
+    private static bool TryGetJsonProperty(JsonElement element, string name, out JsonElement value)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            if (element.TryGetProperty(name, out value)) return true;
+            foreach (var property in element.EnumerateObject())
+            {
+                if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    value = property.Value;
+                    return true;
+                }
+            }
+        }
+        value = default;
+        return false;
+    }
+
+    private static string JsonPropertyText(JsonElement element, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            if (!TryGetJsonProperty(element, name, out var value)) continue;
+            if (value.ValueKind == JsonValueKind.String) return value.GetString() ?? string.Empty;
+            if (value.ValueKind == JsonValueKind.Number) return value.GetRawText();
+        }
+        return string.Empty;
     }
 
     private static TorrentSearchResult ParseJackettItem(XElement item)

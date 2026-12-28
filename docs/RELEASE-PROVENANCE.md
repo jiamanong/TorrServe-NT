@@ -30,4 +30,4 @@ NuGet packages and their versions are listed in `THIRD-PARTY-NOTICES.md`. Runtim
 
 ## Versioning
 
-Beta 2 uses Semantic Versioning with the tag and package version `1.0.0-beta.2`. The version is set in `windows/Directory.Build.props`, and the release workflow additionally passes the version derived from the release tag when building the package. Project files, assembly metadata, the Windows package metadata, README, CHANGELOG, and the Scoop manifest are kept on the same `1.0.0-beta.2` version for the release.
+Beta 3 uses Semantic Versioning with the tag and package version `1.0.0-beta.3`. The version is set in `windows/Directory.Build.props`, and the release workflow additionally passes the version derived from the release tag when building the package. Project files, assembly metadata, the Windows package metadata, README, CHANGELOG, and the Scoop manifest are kept on the same `1.0.0-beta.3` version for the release. The earlier `1.0.0-beta.1` and `1.0.0-beta.2` tags and releases remain unchanged.

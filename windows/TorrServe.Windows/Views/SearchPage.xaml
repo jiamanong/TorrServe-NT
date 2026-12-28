@@ -206,6 +206,37 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
+        <!-- Primary search action: same geometry as the toolbar buttons, but
+             Fluent accent fill/states from AccentButtonStyle and the same
+             13 pt SemiBold weight as the other primary buttons. -->
+        <Style x:Key="SearchToolbarPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <!-- Shared typography for both Search empty-state columns. -->
+        <Style x:Key="SearchEmptyStateTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LineHeight" Value="18" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="SearchEmptyStateBodyStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="LineHeight" Value="16" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
         </ResourceDictionary>
     </Page.Resources>
 
@@ -351,7 +382,7 @@
                     Content="Search"
                     Click="OnSearchClick"
                     IsEnabled="{x:Bind ViewModel.CanSearch, Mode=OneWay}"
-                    Style="{StaticResource SearchToolbarButtonStyle}"
+                    Style="{StaticResource SearchToolbarPrimaryButtonStyle}"
                     MinWidth="84"
                     MinHeight="32"
                     Padding="12,4" />
@@ -482,8 +513,7 @@
                                                 <PasswordBox x:Name="SourcesJackettKeyInput"
                                                              loc:Loc.Uid="SettingsPage.Jackett.ApiKey"
                                                              PlaceholderText="API key from Jackett"
-                                                             Password="{x:Bind ViewModel.JackettApiKeyInput, Mode=TwoWay}"
-                                                             IsEnabled="{x:Bind ViewModel.JackettNeedsApiKey, Mode=OneWay}" />
+                                                             Password="{x:Bind ViewModel.JackettApiKeyInput, Mode=TwoWay}" />
                                                 <Grid ColumnSpacing="12">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
@@ -494,7 +524,7 @@
                                                                    Text="Allow unauthenticated access"
                                                                    Style="{ThemeResource BodyTextBlockStyle}" />
                                                         <TextBlock loc:Loc.Uid="SettingsPage.Jackett.AllowUnauthenticated.Description"
-                                                                   Text="Use when Jackett allows access without an API key; no API key is sent."
+                                                                   Text="Use when the server allows access without an API key. An entered API key is still sent."
                                                                    Style="{ThemeResource CaptionTextBlockStyle}"
                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                                    TextWrapping="Wrap" />
@@ -974,10 +1004,7 @@
                               HorizontalAlignment="Center" />
                     <TextBlock loc:Loc.Uid="SearchPage.Empty.Title"
                                Text="Find a movie or a TV show"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               HorizontalAlignment="Center" />
+                               Style="{StaticResource SearchEmptyStateTitleStyle}" />
                     <!--
                         W10.13: body caption under the empty-query title.
                         Mirrors macOS Snapzy 16-52-03_475 (caption explains
@@ -988,11 +1015,7 @@
                     -->
                     <TextBlock loc:Loc.Uid="SearchPage.Empty.Body"
                                Text="Search open sources and add results to your library."
-                               FontSize="12"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               HorizontalAlignment="Center"
-                               TextAlignment="Center"
-                               TextWrapping="Wrap"
+                               Style="{StaticResource SearchEmptyStateBodyStyle}"
                                MaxWidth="300" />
                 </StackPanel>
 
@@ -1453,15 +1476,10 @@
                               HorizontalAlignment="Center" />
                     <TextBlock loc:Loc.Uid="SearchPage.DetailPane.NoSelection.Title"
                                Text="Select a release"
-                               Style="{ThemeResource BodyStrongTextBlockStyle}"
-                               HorizontalAlignment="Center" />
+                               Style="{StaticResource SearchEmptyStateTitleStyle}" />
                     <TextBlock loc:Loc.Uid="SearchPage.DetailPane.NoSelection.Description"
                                Text="Title, size, seeders, and Add will appear here."
-                               Style="{ThemeResource CaptionTextBlockStyle}"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               HorizontalAlignment="Center"
-                               TextAlignment="Center"
-                               TextWrapping="Wrap"
+                               Style="{StaticResource SearchEmptyStateBodyStyle}"
                                MaxWidth="280" />
                 </StackPanel>
             </Grid>

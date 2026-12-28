@@ -2074,12 +2074,11 @@
                                         <PasswordBox x:Name="SourcesJackettKeyInput"
                                                      loc:Loc.Uid="SettingsPage.Jackett.ApiKey"
                                                      PlaceholderText="API key from Jackett"
-                                                     Password="{x:Bind SearchSources.JackettApiKeyInput, Mode=TwoWay}"
-                                                     IsEnabled="{x:Bind SearchSources.JackettNeedsApiKey, Mode=OneWay}" />
+                                                     Password="{x:Bind SearchSources.JackettApiKeyInput, Mode=TwoWay}" />
                                         <controls:SettingsToggleRow
                                             loc:Loc.Uid="SettingsPage.Jackett.AllowUnauthenticated"
                                             Header="Allow unauthenticated access"
-                                            Description="Use when Jackett allows access without an API key; no API key is sent."
+                                            Description="Use when the server allows access without an API key. An entered API key is still sent."
                                             IsOn="{x:Bind SearchSources.JackettAllowUnauthenticated, Mode=TwoWay}" />
                                         <controls:SettingsToggleRow
                                             loc:Loc.Uid="SettingsPage.Jackett.AllowHttp"
