@@ -189,24 +189,63 @@ API keys and Jackett credentials are stored in `settings.json` only as DPAPI-enc
 
 ## Build from source
 
-Requirements: Windows 11 x64, the .NET SDK pinned by `global.json` (10.0.405 or a compatible 10.0 feature band), and network access to nuget.org for the first restore.
+### Requirements
+
+- **Windows 11 x64**, build 22000 or later. The build runs on Windows and targets `net10.0-windows10.0.22000.0` with WinUI 3.
+- **.NET SDK 10.0.405** — the version pinned in [`global.json`](global.json). `rollForward` is set to `latestFeature`, so a newer 10.0 feature band also works.
+- **Windows App Runtime 2.6.5 (x64)** — required to run the app and the test suite. Restore downloads `Microsoft.WindowsAppSDK.Runtime 2.6.5`; if the runtime is not installed on the machine, install the MSIX packages from `%USERPROFILE%\.nuget\packages\microsoft.windowsappsdk.runtime\2.6.5\tools\MSIX\win10-x64\` (the same packages CI installs) or use the official Windows App SDK 2.6.5 runtime installer. Without it, an unpackaged build shows the Windows App SDK runtime prompt.
+- **Git** and network access to `nuget.org` for the first restore.
+
+### Clone and build
 
 ```powershell
+git clone https://github.com/jiamanong/TorrServe-NT.git
+cd TorrServe-NT
+
 dotnet restore windows/TorrServe.Windows.sln
 dotnet build windows/TorrServe.Windows.sln --configuration Debug --no-restore --verbosity minimal
 dotnet build windows/TorrServe.Windows.sln --configuration Release --no-restore --verbosity minimal
 ```
 
-The application is unpackaged WinUI 3 (`WindowsPackageType=None`) and targets `net10.0-windows10.0.22000.0` on x64. The Release output is `windows\TorrServe.Windows\bin\x64\Release\net10.0-windows10.0.22000.0\` and is the folder packaged for distribution. `dotnet publish` was tested for this unpackaged WinUI configuration and does not produce the required runtime XAML assets, so the release package is assembled from the verified `dotnet build` output instead. The optional `Config\MetadataKeys.json` developer key file is not part of the public repository; clean builds simply build without built-in provider keys.
+To stamp a specific version, as the release workflow does from a tag:
 
-## Tests
+```powershell
+dotnet build windows/TorrServe.Windows.sln --configuration Release --no-restore --verbosity minimal -p:Version=1.0.0-beta.1
+```
+
+The solution contains three projects under `windows/`:
+
+| Project | Contents |
+| --- | --- |
+| `TorrServe.Core` | Models, torrent search/metadata providers, and core services |
+| `TorrServe.Windows` | WinUI 3 app (unpackaged, `WindowsPackageType=None`, x64) |
+| `TorrServe.Tests` | xUnit test suite (118 tests at Beta 1) |
+
+The built executable is written to `windows\TorrServe.Windows\bin\x64\<Configuration>\net10.0-windows10.0.22000.0\TorrServe.Windows.exe` and can be started directly.
+
+### Tests
+
+The tests load `TorrServe.Windows`, whose Windows App SDK bootstrap initializer expects Windows App Runtime 2.6.5 (x64) to be installed; without it the test host can block on the runtime prompt. Install the runtime first (see Requirements), then run:
 
 ```powershell
 dotnet test windows/TorrServe.Windows.sln --configuration Debug --no-build --verbosity minimal
 dotnet test windows/TorrServe.Windows.sln --configuration Release --no-build --verbosity minimal
 ```
 
-The test suite includes core unit tests, download coordinator and HTTP contract checks, single-instance and store construction tests, and legacy offline history compatibility tests. At Beta 1 the suite has 118 tests; both Debug and Release configurations pass. GitHub Actions CI runs both configurations on every push to `main` and every pull request.
+The test suite includes core unit tests, download coordinator and HTTP contract checks, single-instance and store construction tests, and legacy offline history compatibility tests. At Beta 1 the suite has 118 tests; both Debug and Release configurations pass. GitHub Actions CI runs both configurations on every push to `main` and every pull request. To diagnose a hung test locally, add `--blame-hang --blame-hang-timeout 3m` to the test command.
+
+### Package the release ZIP
+
+Beta 1 is distributed as a framework-dependent ZIP, not MSIX and not self-contained.
+
+1. Build Release, optionally with `-p:Version=<version>` as shown above.
+2. Copy everything from `windows\TorrServe.Windows\bin\x64\Release\net10.0-windows10.0.22000.0\` into a folder named `TorrServe-NT-<version>-win-x64\`.
+3. Remove `*.pdb` files and copy `README.md`, `LICENSE`, and `THIRD-PARTY-NOTICES.md` into that folder.
+4. Compress the folder so the archive has `TorrServe-NT-<version>-win-x64\` at its root, then publish the ZIP together with its SHA-256 checksum.
+
+`dotnet publish` was tested for this unpackaged WinUI configuration and does not produce the required runtime XAML assets (`.xbf`), so the release package is assembled from the verified `dotnet build` output instead. The ZIP requires the .NET 10 runtime and Windows App Runtime 2.6.5 (x64) on the target machine; those runtimes are not bundled.
+
+The optional `Config\MetadataKeys.json` developer key file is not part of the public repository; clean builds simply build without built-in provider keys. GitHub Actions workflows ([`ci.yml`](.github/workflows/ci.yml) and [`release.yml`](.github/workflows/release.yml)) run the same restore, build, and test steps on `windows-latest` for pull requests, pushes to `main`, and release tags.
 
 ## Contributing
 
