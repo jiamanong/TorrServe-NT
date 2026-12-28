@@ -22,7 +22,11 @@
   <img src="https://img.shields.io/badge/WinUI_3-Windows_App_SDK_2.6.5-0078D4?style=flat-square" alt="WinUI 3">
 </p>
 
-[![Release](https://github.com/jiamanong/TorrServe-NT/actions/workflows/release.yml/badge.svg)](https://github.com/jiamanong/TorrServe-NT/actions/workflows/release.yml)
+<p align="center">
+  <a href="https://github.com/jiamanong/TorrServe-NT/actions/workflows/release.yml">
+    <img src="https://github.com/jiamanong/TorrServe-NT/actions/workflows/release.yml/badge.svg" alt="Release">
+  </a>
+</p>
 
 ---
 
