@@ -22,6 +22,8 @@
   <img src="https://img.shields.io/badge/WinUI_3-Windows_App_SDK_2.6.5-0078D4?style=flat-square" alt="WinUI 3">
 </p>
 
+[![Release](https://github.com/jiamanong/TorrServe-NT/actions/workflows/release.yml/badge.svg)](https://github.com/jiamanong/TorrServe-NT/actions/workflows/release.yml)
+
 ---
 
 TorrServe NT is an independent Windows 11 desktop client for [YouROK/TorrServer](https://github.com/YouROK/TorrServer), written in C# and WinUI 3. It follows the behavior and workflows of [TorrServe-Silicon](https://github.com/HolyMayhem/TorrServe-Silicon) on macOS.
