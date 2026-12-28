@@ -12,12 +12,14 @@
 <p align="center">
   <a href="https://github.com/jiamanong/TorrServe-NT/releases">Releases</a>
   &nbsp;·&nbsp;
+  <a href="https://github.com/jiamanong/TorrServe-NT/blob/main/CHANGELOG.md">Changelog</a>
+  &nbsp;·&nbsp;
   <a href="https://github.com/jiamanong/TorrServe-NT/issues">Issues</a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows_11-x64-0078D4?style=flat-square" alt="Windows 11 x64">
-  <img src="https://img.shields.io/badge/status-Beta_1-orange?style=flat-square" alt="Beta 1">
+  <img src="https://img.shields.io/badge/status-Beta_2-orange?style=flat-square" alt="Beta 2">
   <img src="https://img.shields.io/badge/.NET-10-512BD4?style=flat-square" alt=".NET 10">
   <img src="https://img.shields.io/badge/WinUI_3-Windows_App_SDK_2.6.5-0078D4?style=flat-square" alt="WinUI 3">
 </p>
@@ -34,12 +36,13 @@ TorrServe NT is an independent Windows 11 desktop client for [YouROK/TorrServer]
 
 Add a magnet link or a `.torrent` file, let the app identify the movie or series and load metadata, then play it through TorrServer or download it for offline viewing. Manage the TorrServer process, your library, search sources, metadata providers, and playback preferences without switching constantly to a terminal or the TorrServer Web UI.
 
-## Project status: Beta 1
+## Project status: Beta 2
 
-This is the first public Beta 1 of the Windows port.
+This is the second public beta of the Windows port, following the initial Beta 1 release.
 
 - The core flows are implemented and were verified on Windows 11 x64: TorrServer lifecycle (start/stop/update), Library, Search, metadata, playback launching, offline downloads, and legacy history compatibility.
-- Some areas will keep changing before 1.0. Review [Known issues](#known-issues) before installing.
+- Beta 2 adds built-in metadata provider keys, Kinopoisk API fixes, rounded library posters, tray widget selection highlights, and release packaging improvements. See [CHANGELOG.md](CHANGELOG.md) for the full list.
+- Some areas will keep changing before 1.0. Review [Known limitations](#known-limitations) before installing.
 - The app is unsigned at this stage. Windows SmartScreen may warn on first launch; verify the downloaded file against the published SHA-256 checksum.
 - The TorrServer binary is **not bundled** with the app. It is a separate GPL-3.0 project and must be downloaded or selected by the user. See [Requirements](#requirements) and [First launch and quick start](#first-launch-and-quick-start).
 
@@ -64,7 +67,7 @@ This is the first public Beta 1 of the Windows port.
 | **TorrServer lifecycle** | Start and stop a local TorrServer executable from the sidebar or tray, watch its status, and let the app stop a server it owns when you quit. An externally started TorrServer is detected but not owned by the app. |
 | **TorrServer updates** | Check for and install newer TorrServer MatriX releases from `YouROK/TorrServer`; the working version is kept as a rollback. Optional automatic update checks. |
 | **Visual media library** | Add magnet links and `.torrent` files, browse with list, posters, or cards, search/filter, inspect files, edit metadata, and remove torrents or cached data. |
-| **Smart metadata** | Identify movies, series, and anime; load titles, descriptions, posters, genres, years, and ratings through TMDB, OMDb, Kinopoisk, and AniList. API keys are stored locally with Windows DPAPI. |
+| **Smart metadata** | Identify movies, series, and anime; load titles, descriptions, posters, genres, years, and ratings through TMDB, OMDb, Kinopoisk, and AniList. Built-in provider keys are used automatically, while personal API keys are stored locally with Windows DPAPI and take precedence. |
 | **Torrent search** | Search public sources through the built-in TorrentSearch integration (Knaben, TorrentsCSV, Rutor, Nyaa, YTS) or connect an optional Jackett server. Results can be added to the library. |
 | **Offline downloads** | Download files for offline viewing from the Library, track progress, keep completed downloads and history under Offline, and watch them from the app. |
 | **Your preferred player** | Choose Windows' system handler, a detected player such as MPC-BE, or any `.exe`. MPC-BE is the preferred Windows player when installed. |
@@ -72,7 +75,19 @@ This is the first public Beta 1 of the Windows port.
 | **System tray** | Optional notification-area icon with status and quick actions. |
 | **No telemetry** | The app does not include telemetry or analytics. |
 
-mpv is not part of the Beta 1 scope.
+mpv is not included in the current beta scope.
+
+## Metadata providers and API keys
+
+Metadata lookup uses TMDB, OMDb, Kinopoisk, and AniList:
+
+- **Built-in keys:** the release includes built-in provider keys for **TMDB**, **OMDb**, and **Kinopoisk**. They are used automatically when you have not saved a personal key, so metadata works without any additional setup.
+- **Personal keys have priority:** a personal key saved under **Settings → Metadata** overrides the built-in key. If a personal key is missing, empty, or cleared, the app falls back to the built-in key.
+- **Own keys still work:** you can keep using your own TMDB, OMDb, or Kinopoisk keys; AniList works without a key. Personal keys are stored locally with Windows DPAPI encryption.
+- **Not a guarantee:** built-in keys do not guarantee that a provider will be reachable. Metadata lookups still require network access and depend on the provider's availability in your region (see [Metadata service availability](#metadata-service-availability)).
+- **Protection note:** built-in keys are included in the app binary in obfuscated form to prevent casual string discovery. Obfuscation is not cryptographic protection.
+
+The app never writes built-in keys into `settings.json`; existing Beta 1 settings continue to work without migration.
 
 ## Requirements
 
@@ -101,13 +116,13 @@ This is the most user-friendly way: download the archive from the **Assets** sec
 
 1. Install the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0) if it is missing.
 2. Install the [Windows App Runtime 2.6.5 (x64)](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) if it is missing.
-3. Open the latest [Release](https://github.com/jiamanong/TorrServe-NT/releases) page (for Beta 1: [`v1.0.0-beta.1`](https://github.com/jiamanong/TorrServe-NT/releases/tag/v1.0.0-beta.1)) and expand **Assets**.
-4. Download `TorrServe-NT-<version>-win-x64.zip` and `TorrServe-NT-<version>-win-x64.zip.sha256` from Assets. For Beta 1 the ZIP is 13,331,458 bytes and its SHA-256 is `badae2f11a69f9d11ecdb1be19a448760f1157afc4411ad135c91f891acbd15e`.
+3. Open the latest [Release](https://github.com/jiamanong/TorrServe-NT/releases) page (for Beta 2: [`v1.0.0-beta.2`](https://github.com/jiamanong/TorrServe-NT/releases/tag/v1.0.0-beta.2)) and expand **Assets**.
+4. Download `TorrServe-NT-1.0.0-beta.2-win-x64.zip` and `TorrServe-NT-1.0.0-beta.2-win-x64.zip.sha256` from Assets. The published `.sha256` asset contains the SHA-256 checksum for that ZIP.
 5. Optional: verify the download before extracting:
 
    ```powershell
-   $expected = (Get-Content .\TorrServe-NT-1.0.0-beta.1-win-x64.zip.sha256).Split(' ')[0]
-   (Get-FileHash .\TorrServe-NT-1.0.0-beta.1-win-x64.zip -Algorithm SHA256).Hash -eq $expected
+   $expected = (Get-Content .\TorrServe-NT-1.0.0-beta.2-win-x64.zip.sha256).Split(' ')[0]
+   (Get-FileHash .\TorrServe-NT-1.0.0-beta.2-win-x64.zip -Algorithm SHA256).Hash -eq $expected
    ```
 
    This prints `True` when the ZIP matches the published checksum.
@@ -142,7 +157,7 @@ Building requires Windows 11 x64, the .NET SDK 10.0.405 pinned in [`global.json`
 
 - **ZIP:** stop the app, replace the extracted folder with the new release folder, and start the app again.
 - **Scoop:** run `scoop update torrserve-nt`.
-- **In-app application updates:** Beta 1 does not include in-app application self-update. Application updates come through GitHub Releases or Scoop. TorrServer binary updates are handled inside the app under Settings → Updates.
+- **In-app application updates:** the app does not yet include in-app application self-update. Application updates come through GitHub Releases or Scoop. TorrServer binary updates are handled inside the app under Settings → Updates.
 
 Settings, offline history, and downloads are stored in `%LOCALAPPDATA%` and stay in place during an upgrade. No automatic data migration is performed.
 
@@ -171,7 +186,7 @@ Delete those folders manually only if you want to remove settings, the TorrServe
    - drag and drop `.torrent` files onto the Library.
 7. Optional configuration:
    - **Settings → Playback:** choose System default, a detected player (MPC-BE is preferred when present), or another `.exe`.
-   - **Settings → Metadata:** enter API keys for TMDB, OMDb, or Kinopoisk; AniList works without a key.
+   - **Settings → Metadata:** enter API keys for TMDB, OMDb, or Kinopoisk; AniList works without a key. A personal key overrides the built-in key, and clearing it falls back to the built-in key.
    - **Settings → Interface & Search:** toggle sidebar sections and built-in search providers, or configure Jackett.
    - **Settings → Downloads:** change the downloads folder and view completed downloads.
 
@@ -218,12 +233,16 @@ TorrServe is a local media server, and the Windows app preserves TorrServer's or
 | Application files (ZIP) | Folder where you extracted the release |
 | Application files (Scoop) | `%USERPROFILE%\scoop\apps\torrserve-nt\<version>` |
 
-API keys and Jackett credentials are stored in `settings.json` only as DPAPI-encrypted values scoped to the current Windows user. These paths are legacy-compatible and are intentionally outside the installation folder; the app is not fully portable and Scoop does not remove them on uninstall.
+Personal API keys and Jackett credentials are stored in `settings.json` only as DPAPI-encrypted values scoped to the current Windows user. These paths are legacy-compatible and are intentionally outside the installation folder; the app is not fully portable and Scoop does not remove them on uninstall.
 
-## Known issues
+## Known limitations
 
-- **Library layout clipping at 520×720:** at the smallest tested window size (520×720 DIP), the Library empty-state heading and the toolbar **Add** button are clipped on the right edge. The issue is known and deferred to after Beta 1; wider sizes (640×720 and above) are unaffected. A workaround is to keep the window at 640×720 or wider.
-- **Not included in Beta 1:** in-app application self-update, macOS settings migration, and mpv-specific integration.
+### Metadata service availability
+
+Metadata service availability may vary by country and network. In some regions, including Russia, China, and Iran, external metadata providers or their APIs may be inaccessible or unreliable because of regional restrictions, network filtering, traffic interception, or provider-side limitations. Availability depends on the specific provider, region, internet service provider, and current network conditions. The app does not guarantee access to these external services. Using a built-in API key or a personal API key does not bypass network-level restrictions. This does not mean that the application itself is necessarily blocked in those countries.
+
+- **Library layout clipping at 520×720:** at the smallest tested window size (520×720 DIP), the Library empty-state heading and the toolbar **Add** button are clipped on the right edge. Wider sizes (640×720 and above) are unaffected. A workaround is to keep the window at 640×720 or wider.
+- **Not included in Beta 2:** in-app application self-update, macOS settings migration, and mpv-specific integration.
 - **TorrServer is required separately:** the app cannot start TorrServer until a valid Windows x64 TorrServer executable is selected in Settings → Server.
 - The app is currently unsigned, so Windows may show SmartScreen warnings.
 
@@ -250,7 +269,7 @@ dotnet build windows/TorrServe.Windows.sln --configuration Release --no-restore 
 To stamp a specific version, as the release workflow does from a tag:
 
 ```powershell
-dotnet build windows/TorrServe.Windows.sln --configuration Release --no-restore --verbosity minimal -p:Version=1.0.0-beta.1
+dotnet build windows/TorrServe.Windows.sln --configuration Release --no-restore --verbosity minimal -p:Version=1.0.0-beta.2
 ```
 
 The solution contains three projects under `windows/`:
@@ -259,7 +278,7 @@ The solution contains three projects under `windows/`:
 | --- | --- |
 | `TorrServe.Core` | Models, torrent search/metadata providers, and core services |
 | `TorrServe.Windows` | WinUI 3 app (unpackaged, `WindowsPackageType=None`, x64) |
-| `TorrServe.Tests` | xUnit test suite (118 tests at Beta 1) |
+| `TorrServe.Tests` | xUnit test suite (141 tests at Beta 2) |
 
 The built executable is written to `windows\TorrServe.Windows\bin\x64\<Configuration>\net10.0-windows10.0.22000.0\TorrServe.Windows.exe` and can be started directly.
 
@@ -272,11 +291,11 @@ dotnet test windows/TorrServe.Windows.sln --configuration Debug --no-build --ver
 dotnet test windows/TorrServe.Windows.sln --configuration Release --no-build --verbosity minimal
 ```
 
-The test suite includes core unit tests, download coordinator and HTTP contract checks, single-instance and store construction tests, and legacy offline history compatibility tests. At Beta 1 the suite has 118 tests; both Debug and Release configurations pass. GitHub Actions CI runs both configurations on every push to `main` and every pull request. To diagnose a hung test locally, add `--blame-hang --blame-hang-timeout 3m` to the test command.
+The test suite includes core unit tests, download coordinator and HTTP contract checks, single-instance and store construction tests, legacy offline history compatibility tests, metadata key resolution and precedence tests, and Kinopoisk request-path regression tests. At Beta 2 the suite has 141 tests; both Debug and Release configurations pass. GitHub Actions CI runs both configurations on every push to `main` and every pull request. To diagnose a hung test locally, add `--blame-hang --blame-hang-timeout 3m` to the test command.
 
 ### Package the release ZIP
 
-Beta 1 is distributed as a framework-dependent ZIP, not MSIX and not self-contained.
+TorrServe NT is distributed as a framework-dependent ZIP, not MSIX and not self-contained.
 
 1. Build Release, optionally with `-p:Version=<version>` as shown above.
 2. Copy everything from `windows\TorrServe.Windows\bin\x64\Release\net10.0-windows10.0.22000.0\` into a folder named `TorrServe-NT-<version>-win-x64\`.
@@ -285,7 +304,7 @@ Beta 1 is distributed as a framework-dependent ZIP, not MSIX and not self-contai
 
 `dotnet publish` was tested for this unpackaged WinUI configuration and does not produce the required runtime XAML assets (`.xbf`), so the release package is assembled from the verified `dotnet build` output instead. The ZIP requires the .NET 10 runtime and Windows App Runtime 2.6.5 (x64) on the target machine; those runtimes are not bundled.
 
-The optional `Config\MetadataKeys.json` developer key file is not part of the public repository; clean builds simply build without built-in provider keys. GitHub Actions workflows ([`ci.yml`](.github/workflows/ci.yml) and [`release.yml`](.github/workflows/release.yml)) run the same restore, build, and test steps on `windows-latest` for pull requests, pushes to `main`, and release tags.
+The app ships with built-in metadata provider keys for TMDB, OMDb, and Kinopoisk compiled into the binary in obfuscated form; personal keys saved in Settings are stored locally with Windows DPAPI and take precedence over them. See [Metadata providers and API keys](#metadata-providers-and-api-keys). GitHub Actions workflows ([`ci.yml`](.github/workflows/ci.yml) and [`release.yml`](.github/workflows/release.yml)) run the same restore, build, and test steps on `windows-latest` for pull requests, pushes to `main`, and release tags.
 
 ## Contributing
 

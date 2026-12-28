@@ -18,10 +18,11 @@ TorrServe NT is an independent Windows 11 port of the workflows and behavior of 
   - `%LOCALAPPDATA%\TorrServe\settings.json`
 - No automatic migration of user data is performed.
 - Windows release packaging uses the verified `dotnet build` output because `dotnet publish` for this unpackaged WinUI configuration omits runtime XAML (`.xbf`) assets.
+- Built-in metadata provider keys for TMDB, OMDb, and Kinopoisk are embedded in the app binary as obfuscated fragments. The obfuscation only deters casual inspection of source and binary strings; it is not cryptographic protection. Personal keys saved in Settings are DPAPI-encrypted and take precedence over built-in keys.
 
 ## What is not included
 
-The public source tree excludes internal porting material, private reports, audit results, release candidate artifacts, build outputs, test fixtures, local settings, user data, TorrServer binaries, and developer-only metadata keys. The Windows app does not include telemetry or analytics.
+The public source tree excludes internal porting material, private reports, audit results, release candidate artifacts, build outputs, test fixtures, local settings, plaintext metadata keys, user data, and TorrServer binaries. The Windows app does not include telemetry or analytics.
 
 ## Dependencies
 
@@ -29,4 +30,4 @@ NuGet packages and their versions are listed in `THIRD-PARTY-NOTICES.md`. Runtim
 
 ## Versioning
 
-Beta 1 uses Semantic Versioning with the tag and package version `1.0.0-beta.1` while the in-development ProductVersion version core remains `1.0.0`; the release workflow sets the informational version from the tag when packaging. The verified development candidate in the private worktree was built as `1.0.0+7ab37029d3534076e32a402e51e066cec0035225`; that commit and its internal artifacts are not published in this staging tree.
+Beta 2 uses Semantic Versioning with the tag and package version `1.0.0-beta.2`. The version is set in `windows/Directory.Build.props`, and the release workflow additionally passes the version derived from the release tag when building the package. Project files, assembly metadata, the Windows package metadata, README, CHANGELOG, and the Scoop manifest are kept on the same `1.0.0-beta.2` version for the release.

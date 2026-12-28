@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to release (for example v1.0.0-beta.1)
+        description: Existing version tag to release (for example v1.0.0-beta.2)
         required: true
         type: string
       prerelease:
@@ -268,9 +268,14 @@ jobs:
           }
           $releaseArgs = @(
             'release', 'create', $tag, $zip, $checksumFile,
-            '--title', "TorrServe NT $version",
-            '--generate-notes'
+            '--title', "TorrServe NT $version"
           )
+          $notesFile = "docs/release-notes/$tag.md"
+          if (Test-Path -LiteralPath $notesFile) {
+            $releaseArgs += @('--notes-file', $notesFile)
+          } else {
+            $releaseArgs += '--generate-notes'
+          }
           if ($isPrerelease) { $releaseArgs += '--prerelease' }
           & gh @releaseArgs
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE" }

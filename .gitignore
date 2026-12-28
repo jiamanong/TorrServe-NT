@@ -20,9 +20,6 @@ artifacts/
 reports/
 backups/
 
-# Developer-only optional metadata keys
-Config/MetadataKeys.json
-
 # Local settings, user data and secrets
 .env
 .env.*

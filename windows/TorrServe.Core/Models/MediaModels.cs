@@ -16,7 +16,6 @@ public enum MetadataProvider
 }
 public enum MediaKind { Movie, Tv }
 public enum MetadataSourceMode { Disabled, Omdb, Kinopoisk, Tmdb, Combined }
-public enum MetadataApiKeyMode { BuiltIn, Custom }
 public enum MetadataApiKeyValidationResult { Valid, Invalid, RateLimited, Unavailable }
 public enum OverviewTranslationMode { Automatic, Original }
 

@@ -205,11 +205,9 @@ public static class AppServices
         // path. TmdbClient is the only IMetadataProviderClient wired today;
         // OMDb / Kinopoisk / AniList follow in W09.x.
         services.AddSingleton<TorrServe.Core.Abstractions.ICredentialStore, TorrServe.Windows.Security.DpapiCredentialStore>();
-        // W09.6: built-in (developer-compiled) API keys, fed from
-        // Config/MetadataKeys.json via the csproj EmbedBuiltInMetadataKeys
-        // target. Resolved automatically by the IMetadataConfigurationProvider
-        // factory below through DI.
-        services.AddSingleton<TorrServe.Core.Abstractions.IBuiltInMetadataKeys, TorrServe.Windows.Services.BuiltInMetadataKeys>();
+        // Beta 2: built-in API keys embedded as obfuscated fragments.
+        // Resolved after the personal DPAPI key by the configuration provider.
+        services.AddSingleton<TorrServe.Core.Abstractions.IBuiltInMetadataKeys, TorrServe.Windows.Services.EmbeddedMetadataKeyProvider>();
         services.AddSingleton<TorrServe.Core.Abstractions.IMetadataConfigurationProvider, TorrServe.Windows.Services.AppSettingsMetadataConfigurationProvider>();
         services.AddHttpClient<TorrServe.Core.Abstractions.IMetadataApiKeyValidator, TorrServe.Core.Services.MetadataApiKeyValidator>();
         // W09.9: every metadata client manages its own deadlines through

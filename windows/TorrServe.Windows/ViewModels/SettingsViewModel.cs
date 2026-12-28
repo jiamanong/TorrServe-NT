@@ -83,13 +83,12 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             _offlineDownloadCoordinator.Rows.CollectionChanged += OnOfflineRowsChanged;
             RebuildCompletedDownloads();
         }
-        // W09.6: snapshot the compiled-in key presence once at composition
-        // time. The embedded resource does not change at runtime, so a
-        // one-shot read is enough to drive the status captions.
-        _hasBuiltInTmdb = !string.IsNullOrWhiteSpace(_builtInKeys.GetApiKey(MetadataProvider.Tmdb));
-        _hasBuiltInOmdb = !string.IsNullOrWhiteSpace(_builtInKeys.GetApiKey(MetadataProvider.Omdb));
-        _hasBuiltInKinopoisk = !string.IsNullOrWhiteSpace(_builtInKeys.GetApiKey(MetadataProvider.Kinopoisk));
-        _ = RefreshTmdbConfiguredAsync();
+        // Beta 2: presence flags use HasApiKey so built-in key values are not
+        // decoded just to render the status captions.
+        _hasBuiltInTmdb = _builtInKeys.HasApiKey(MetadataProvider.Tmdb);
+        _hasBuiltInOmdb = _builtInKeys.HasApiKey(MetadataProvider.Omdb);
+        _hasBuiltInKinopoisk = _builtInKeys.HasApiKey(MetadataProvider.Kinopoisk);
+        _ = RefreshConfiguredKeysAsync();
     }
 
     public SettingsViewModel(IAppSettingsStore store, Uri defaultEndpoint, ITorrServerStorageService? storageService = null, ITorrServerClient? torrServerClient = null, TorrServe.Windows.Services.TorrServerProcessManager? processManager = null, TorrServe.Windows.Services.TorrServerBinaryManager? binaryManager = null)
@@ -128,12 +127,10 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         ApplyMenuBarSectionOrder(TorrServe.Windows.Settings.MenuBarSettings.DefaultSectionOrder);
     }
 
-    // W09.2: detect on construction whether a TMDB key is already persisted
-    // so the Clear button can be enabled. Reads via ICredentialStore; never
-    // exposes the plaintext. Cancellation: none on construction because
-    // the read is one-shot and the store is local file-backed (DPAPI
-    // decrypt < 1 ms). Follow-up W09.x may use the linked-shutdown CTS.
-    private async System.Threading.Tasks.Task RefreshTmdbConfiguredAsync()
+    // Beta 2: detect on construction whether a personal key is persisted for
+    // each provider so the Clear buttons and captions are accurate after
+    // restart. Reads via ICredentialStore; never exposes the plaintext.
+    private async System.Threading.Tasks.Task RefreshConfiguredKeysAsync()
     {
         try
         {
@@ -142,13 +139,36 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
                 .ConfigureAwait(true);
             IsConfiguredTmdb = !string.IsNullOrWhiteSpace(key);
             // Baseline status: a stored key is assumed Valid until the next
-            // user-driven Test call proves otherwise. Avoids an extra TMDB
-            // round-trip at startup. Documented in XML-doc.
+            // user-driven Test call proves otherwise.
             TmdbStatus = IsConfiguredTmdb ? MetadataApiKeyValidationResult.Valid : MetadataApiKeyValidationResult.Unavailable;
         }
         catch
         {
             IsConfiguredTmdb = false;
+        }
+        try
+        {
+            var key = await _credentialStore
+                .GetSecretAsync(TorrServe.Windows.Settings.OmdbSettings.Key, System.Threading.CancellationToken.None)
+                .ConfigureAwait(true);
+            IsConfiguredOmdb = !string.IsNullOrWhiteSpace(key);
+            OmdbStatus = IsConfiguredOmdb ? MetadataApiKeyValidationResult.Valid : MetadataApiKeyValidationResult.Unavailable;
+        }
+        catch
+        {
+            IsConfiguredOmdb = false;
+        }
+        try
+        {
+            var key = await _credentialStore
+                .GetSecretAsync(TorrServe.Windows.Settings.KinopoiskSettings.Key, System.Threading.CancellationToken.None)
+                .ConfigureAwait(true);
+            IsConfiguredKinopoisk = !string.IsNullOrWhiteSpace(key);
+            KinopoiskStatus = IsConfiguredKinopoisk ? MetadataApiKeyValidationResult.Valid : MetadataApiKeyValidationResult.Unavailable;
+        }
+        catch
+        {
+            IsConfiguredKinopoisk = false;
         }
     }
 
@@ -237,7 +257,6 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             ApplyMetadataProviderOrder(providers);
         }
         foreach (var option in MetadataSourceOptions) option.RefreshLocalizedText();
-        foreach (var option in MetadataApiKeyOptions) option.RefreshLocalizedText();
         foreach (var option in OverviewTranslationModeOptions) option.RefreshLocalizedText();
     }
 
@@ -316,9 +335,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private bool _isTestingTmdb;
     private bool _isSavingTmdb;
     private bool _isConfiguredTmdb;
-    // W09.6: presence flags for the developer-compiled built-in keys.
-    // Snapshot at composition time; the embedded resource cannot change
-    // at runtime, so re-reading on every caption render is wasted work.
+    // Beta 2: presence flags for the embedded built-in keys. HasApiKey checks
+    // presence without decoding values; the embedded data cannot change at
+    // runtime, so a one-shot read at composition time is enough.
     private readonly bool _hasBuiltInTmdb;
     private readonly bool _hasBuiltInOmdb;
     private readonly bool _hasBuiltInKinopoisk;
@@ -920,7 +939,6 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             RaisePropertyChanged(nameof(IsCombinedMetadataSource));
             RaisePropertyChanged(nameof(IsMetadataSourceDisabled));
             RaisePropertyChanged(nameof(MetadataSourceSectionsVisibility));
-            RaisePropertyChanged(nameof(AreCustomProviderCardsVisible));
             RaisePropertyChanged(nameof(MetadataFooterText));
         }
         catch
@@ -937,20 +955,6 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         {
             // Fall back to the macOS default order so the panel is never empty.
             ApplyMetadataProviderOrder(TorrServe.Windows.Settings.MetadataSettings.OrderCandidates);
-        }
-        try
-        {
-            var keyMode = await TorrServe.Windows.Settings.MetadataSettings
-                .GetApiKeyModeAsync(_store, _credentialStore, cancellationToken)
-                .ConfigureAwait(true);
-            _selectedMetadataApiKeyMode = FindMetadataApiKeyOption(keyMode);
-            RaisePropertyChanged(nameof(SelectedMetadataApiKeyMode));
-            RaisePropertyChanged(nameof(AreCustomProviderCardsVisible));
-            RaisePropertyChanged(nameof(MetadataFooterText));
-        }
-        catch
-        {
-            // Keep the in-code default on read failure.
         }
         try
         {
@@ -1052,7 +1056,6 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             RaisePropertyChanged(nameof(IsCombinedMetadataSource));
             RaisePropertyChanged(nameof(IsMetadataSourceDisabled));
             RaisePropertyChanged(nameof(MetadataSourceSectionsVisibility));
-            RaisePropertyChanged(nameof(AreCustomProviderCardsVisible));
             RaisePropertyChanged(nameof(MetadataFooterText));
             _ = SaveMetadataSourceAsync(value.Mode);
         }
@@ -1068,10 +1071,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         IsMetadataSourceDisabled ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
 
     /// <summary>
-    /// W12: three-state footer of the Metadata section (macOS
-    /// SettingsView.swift:803-817). Off keeps stored cards and stops lookups;
-    /// otherwise the API key mode switches between the built-in and custom
-    /// wording.
+    /// Footer of the Metadata section. Off keeps stored cards and stops
+    /// lookups; otherwise the personal key takes precedence over the built-in
+    /// key, with the built-in key as the fallback.
     /// </summary>
     public string MetadataFooterText
     {
@@ -1083,61 +1085,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
                     "SettingsPage.Metadata.Footer.Disabled",
                     "New metadata is not fetched. Previously loaded cards are kept.");
             }
-            if (_selectedMetadataApiKeyMode.Mode == MetadataApiKeyMode.BuiltIn)
-            {
-                return Localization.Loc.Get(
-                    "SettingsPage.Metadata.Footer.BuiltIn",
-                    "The app uses its built-in keys. Combined mode checks providers in the displayed order.");
-            }
             return Localization.Loc.Get(
-                "SettingsPage.Metadata.Footer.Custom",
-                "Custom keys are stored locally and used only to fetch posters and descriptions.");
+                "SettingsPage.Metadata.Footer.Keys",
+                "Your saved keys are used first; a missing, empty, or cleared key falls back to the built-in key. Keys are stored locally and used only to fetch posters and descriptions.");
         }
     }
-
-    // W12: API key mode (macOS SettingsView.swift:628-652). BuiltIn uses only
-    // the compiled-in keys, Custom uses only DPAPI-stored keys; the provider
-    // cards below the metadata card are only shown in Custom.
-    private static readonly MetadataApiKeyOption[] MetadataApiKeyOptions =
-    {
-        new(MetadataApiKeyMode.BuiltIn,
-            MetadataOrderStrings.Get("SettingsPage.Metadata.ApiKeys.ComboBuiltIn.Text", "Built-in")),
-        new(MetadataApiKeyMode.Custom,
-            MetadataOrderStrings.Get("SettingsPage.Metadata.ApiKeys.ComboCustom.Text", "Custom")),
-    };
-
-    public System.Collections.Generic.IReadOnlyList<MetadataApiKeyOption> AvailableMetadataApiKeyModes
-        => MetadataApiKeyOptions;
-
-    private MetadataApiKeyOption _selectedMetadataApiKeyMode =
-        FindMetadataApiKeyOption(TorrServe.Windows.Settings.MetadataSettings.DefaultApiKeyMode);
-
-    private static MetadataApiKeyOption FindMetadataApiKeyOption(MetadataApiKeyMode mode)
-    {
-        foreach (var option in MetadataApiKeyOptions)
-        {
-            if (option.Mode == mode) return option;
-        }
-        return MetadataApiKeyOptions[0];
-    }
-
-    public MetadataApiKeyOption SelectedMetadataApiKeyMode
-    {
-        get => _selectedMetadataApiKeyMode;
-        set
-        {
-            if (value is null || ReferenceEquals(value, _selectedMetadataApiKeyMode)) return;
-            _selectedMetadataApiKeyMode = value;
-            RaisePropertyChanged();
-            RaisePropertyChanged(nameof(AreCustomProviderCardsVisible));
-            RaisePropertyChanged(nameof(MetadataFooterText));
-            _ = SaveMetadataApiKeyModeAsync(value.Mode);
-        }
-    }
-
-    /// <summary>W12: provider key cards follow macOS (shown only in Custom, never while Off).</summary>
-    public bool AreCustomProviderCardsVisible =>
-        !IsMetadataSourceDisabled && _selectedMetadataApiKeyMode.Mode == MetadataApiKeyMode.Custom;
 
     // W12: overview translation mode (macOS SettingsView.swift:655-668).
     private static readonly OverviewTranslationModeOption[] OverviewTranslationModeOptions =
@@ -1172,21 +1124,6 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             _selectedOverviewTranslationMode = value;
             RaisePropertyChanged();
             _ = SaveOverviewTranslationModeAsync(value.Mode);
-        }
-    }
-
-    private async System.Threading.Tasks.Task SaveMetadataApiKeyModeAsync(MetadataApiKeyMode mode)
-    {
-        try
-        {
-            await TorrServe.Windows.Settings.MetadataSettings
-                .SetApiKeyModeAsync(_store, mode)
-                .ConfigureAwait(false);
-            _libraryViewModel.MetadataConfigurationChanged();
-        }
-        catch (System.Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] SaveMetadataApiKeyMode failed: {ex.GetType().Name}");
         }
     }
 

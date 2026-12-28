@@ -94,16 +94,4 @@
   </Content>
 </ItemGroup>
 
-  <!-- W09.6: embed developer-only built-in metadata keys.
-       Includes Config/MetadataKeys.json (gitignored) directly as an
-       EmbeddedResource. The Condition gates the Include at evaluation
-       time (no target required), so a clean build without the local
-       file simply omits the item and BuiltInMetadataKeys.Load() returns
-       an empty dictionary. Matches the macOS build-app.sh
-       REQUIRE_METADATA_KEYS=0 default: missing keys do not fail. -->
-  <ItemGroup>
-    <EmbeddedResource Include="..\..\Config\MetadataKeys.json"
-                     LogicalName="TorrServe.Windows.BuiltIn.MetadataKeys.json"
-                     Condition="Exists('$(MSBuildThisFileDirectory)..\..\Config\MetadataKeys.json')" />
-  </ItemGroup>
 </Project>

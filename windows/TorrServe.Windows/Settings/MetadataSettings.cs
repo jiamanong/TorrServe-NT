@@ -20,9 +20,10 @@ namespace TorrServe.Windows.Settings;
 /// <para>
 /// Per-provider API keys live in <see cref="DpapiCredentialStore"/> via
 /// <see cref="TmdbSettings"/>, <see cref="OmdbSettings"/>, and
-/// <see cref="KinopoiskSettings"/>. <c>metadata.apiKeyMode</c> selects
-/// exclusive semantics (mirrors macOS <c>MetadataSettingsStore.effectiveAPIKey</c>):
-/// built-in uses only the compiled-in keys, custom uses only DPAPI keys.
+/// <see cref="KinopoiskSettings"/>. A personal key takes precedence over the
+/// embedded built-in key; an empty or removed personal key falls back to the
+/// built-in key. The legacy <c>metadata.apiKeyMode</c> key from Beta 1 is
+/// ignored and left untouched in existing settings files.
 /// <c>metadata.overviewTranslationMode</c> mirrors macOS
 /// <c>overviewTranslationMode</c> (automatic vs original).
 /// </para>
@@ -33,12 +34,10 @@ public static class MetadataSettings
     public const string AniListEnabledKey = "metadata.aniListEnabled";
     public const string SourceModeKey = "metadata.sourceMode";
     public const string ProviderOrderKey = "metadata.providerOrder";
-    public const string ApiKeyModeKey = "metadata.apiKeyMode";
     public const string OverviewTranslationModeKey = "metadata.overviewTranslationMode";
 
     public const string DefaultLanguage = "en-US";
     public const bool DefaultAniListEnabled = true;
-    public const MetadataApiKeyMode DefaultApiKeyMode = MetadataApiKeyMode.BuiltIn;
     public const OverviewTranslationMode DefaultOverviewTranslationMode = OverviewTranslationMode.Automatic;
 
     // macOS MetadataSettingsStore.swift:225 defaults selectedSource to .tmdb.
@@ -167,34 +166,6 @@ public static class MetadataSettings
         if (SingleProviderFor(mode) is { } single) return new[] { single };
         return await GetProviderOrderAsync(store, cancellationToken).ConfigureAwait(false);
     }
-
-    // W12: API key mode. Stored as the macOS raw string ("builtIn" / "custom").
-    // When the key is absent (existing Windows installs wrote DPAPI keys before
-    // this picker existed), any stored custom key keeps the user on Custom so
-    // their key is not silently ignored; otherwise the macOS default applies.
-    public static async ValueTask<MetadataApiKeyMode> GetApiKeyModeAsync(
-        IAppSettingsStore store,
-        ICredentialStore credentials,
-        CancellationToken cancellationToken = default)
-    {
-        var value = await store.GetAsync<string>(ApiKeyModeKey, cancellationToken).ConfigureAwait(false);
-        if (!string.IsNullOrWhiteSpace(value)
-            && Enum.TryParse<MetadataApiKeyMode>(value, ignoreCase: true, out var mode)
-            && Enum.IsDefined(mode))
-        {
-            return mode;
-        }
-        foreach (var key in new[] { TmdbSettings.Key, OmdbSettings.Key, KinopoiskSettings.Key })
-        {
-            var secret = await credentials.GetSecretAsync(key, cancellationToken).ConfigureAwait(false);
-            if (!string.IsNullOrWhiteSpace(secret)) return MetadataApiKeyMode.Custom;
-        }
-        return DefaultApiKeyMode;
-    }
-
-    public static ValueTask SetApiKeyModeAsync(
-        IAppSettingsStore store, MetadataApiKeyMode mode, CancellationToken cancellationToken = default)
-        => store.SetAsync(ApiKeyModeKey, mode == MetadataApiKeyMode.Custom ? "custom" : "builtIn", cancellationToken);
 
     public static async ValueTask<OverviewTranslationMode> GetOverviewTranslationModeAsync(
         IAppSettingsStore store, CancellationToken cancellationToken = default)

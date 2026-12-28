@@ -2541,40 +2541,6 @@
                                                        TextWrapping="Wrap" />
                                         </StackPanel>
 
-                                        <!-- W12: API key mode (macOS SettingsView.swift:628-643).
-                                             Built-in uses only the compiled-in keys; Custom shows the
-                                             provider cards below the card. -->
-                                        <StackPanel x:Name="MetadataApiKeyModePanel"
-                                                    Spacing="8"
-                                                    Visibility="{x:Bind ViewModel.MetadataSourceSectionsVisibility, Mode=OneWay}">
-                                            <Rectangle Style="{StaticResource SettingsHairlineStyle}"
-                                                       Margin="0" />
-                                            <Grid ColumnSpacing="12">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                    <TextBlock loc:Loc.Uid="SettingsPage.Metadata.ApiKeys.Header"
-                                                               Text="API keys"
-                                                               Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                                                    <TextBlock loc:Loc.Uid="SettingsPage.Metadata.ApiKeys.Description"
-                                                               Text="Built-in uses only the keys shipped with the app. Custom uses only the keys you save."
-                                                               Style="{ThemeResource CaptionTextBlockStyle}"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                               TextWrapping="Wrap" />
-                                                </StackPanel>
-                                                <ComboBox loc:Loc.Uid="SettingsPage.Metadata.ApiKeys.Combo"
-                                                          Grid.Column="1"
-                                                          x:Name="MetadataApiKeyModeCombo"
-                                                          MinWidth="160"
-                                                          AutomationProperties.Name="API keys mode"
-                                                          ItemsSource="{x:Bind ViewModel.AvailableMetadataApiKeyModes, Mode=OneTime}"
-                                                          DisplayMemberPath="Label"
-                                                          SelectedItem="{x:Bind ViewModel.SelectedMetadataApiKeyMode, Mode=TwoWay}" />
-                                            </Grid>
-                                        </StackPanel>
-
                                         <!-- W12: overview translation (macOS SettingsView.swift:654-668).
                                              Automatic translates English OMDb/AniList overviews in the
                                              Russian UI; Original always shows the provider text. -->
@@ -2619,12 +2585,10 @@
                                         Spacing="8"
                                         Visibility="{x:Bind ViewModel.MetadataSourceSectionsVisibility, Mode=OneWay}">
 
-                            <!-- W12: provider key cards are only shown in Custom key mode
-                                 (macOS SettingsView.swift:645-652). Wrapping keeps the
-                                 PasswordBox state across the Built-in/Custom toggle. -->
-                            <StackPanel x:Name="CustomProviderCards"
-                                        Spacing="8"
-                                        Visibility="{x:Bind ViewModel.AreCustomProviderCardsVisible, Mode=OneWay}">
+                            <!-- Beta 2: provider cards are always shown while metadata
+                                 is not Off; the parent panel owns the Off visibility. -->
+                            <StackPanel x:Name="ProviderCards"
+                                        Spacing="8">
 
                             <StackPanel Spacing="8">
                                 <TextBlock loc:Loc.Uid="SettingsPage.Tmdb.Title"
@@ -2810,7 +2774,7 @@
                                 </Border>
                             </StackPanel>
 
-                            </StackPanel> <!-- CustomProviderCards -->
+                            </StackPanel> <!-- ProviderCards -->
 
                             <!-- W12: Anime section (macOS SettingsView.swift:697-710).
                                  AniList is checked separately from the lookup order. -->

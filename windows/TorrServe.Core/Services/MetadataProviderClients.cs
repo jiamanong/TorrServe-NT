@@ -341,7 +341,7 @@ public sealed class KinopoiskClient : IMetadataProviderClient
             parameters.Add(new("yearTo", query.Year.Value.ToString(CultureInfo.InvariantCulture)));
         }
         using var request = new HttpRequestMessage(HttpMethod.Get,
-            MetadataHttpTransport.WithQuery(configuration.ApiBaseUri, "api/v2.2/films", parameters));
+            MetadataHttpTransport.WithQuery(configuration.ApiBaseUri, "films", parameters));
         request.Headers.Accept.ParseAdd("application/json");
         request.Headers.TryAddWithoutValidation("X-API-KEY", configuration.ApiKey);
         using var timeout = HttpTimeoutPolicy.Start(_httpClient, TimeSpan.FromSeconds(12), Timeout.InfiniteTimeSpan, cancellationToken);
@@ -356,7 +356,7 @@ public sealed class KinopoiskClient : IMetadataProviderClient
             throw new MetadataProviderException(Provider, MetadataProviderErrorKind.InvalidRequest, "Kinopoisk ID is invalid.");
         var configuration = await RequireConfigurationAsync(cancellationToken).ConfigureAwait(false);
         using var request = new HttpRequestMessage(HttpMethod.Get,
-            MetadataHttpTransport.AppendPath(configuration.ApiBaseUri, $"api/v2.2/films/{Uri.EscapeDataString(id)}"));
+            MetadataHttpTransport.AppendPath(configuration.ApiBaseUri, $"films/{Uri.EscapeDataString(id)}"));
         request.Headers.Accept.ParseAdd("application/json");
         request.Headers.TryAddWithoutValidation("X-API-KEY", configuration.ApiKey);
         using var timeout = HttpTimeoutPolicy.Start(_httpClient, TimeSpan.FromSeconds(12), Timeout.InfiniteTimeSpan, cancellationToken);

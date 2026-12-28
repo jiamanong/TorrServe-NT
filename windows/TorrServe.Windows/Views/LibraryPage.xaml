@@ -1736,38 +1736,35 @@
                         first-pass crash documented in the H15 review-fix #15
                         history at LibraryViewModel.cs:248-261.
                     -->
-                    <Grid Grid.Column="0" Width="72" Height="96">
-                        <!--
-                            W10.2: poster placeholder corner radius 8 -> 10
-                            so it visually matches the file rows and stats
-                            chips. The SymbolIcon stays "Video" (kept from
-                            W08 H15) so users see a recognisable placeholder.
-                        -->
-                        <!--
-                            W10.18 review-fix #3: detail-pane poster
-                            placeholder Border CornerRadius 10 -> 12
-                            to match the macOS poster
-                            RoundedRectangle(cornerRadius: 12,
-                            style: .continuous) at
-                            Sources/Features/Library/Views/TorrentDetailView.swift:280.
-                            Same Background brush and Visibility
-                            binding.
-                        -->
-                        <Border
-                            x:Name="PosterPlaceholder"
+                    <Border Grid.Column="0"
+                            Width="72" Height="96"
                             CornerRadius="12"
-                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                            VerticalAlignment="Stretch"
-                            Visibility="{x:Bind ViewModel.HasPoster, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}">
-                            <FontIcon Glyph="&#xE714;" FontSize="24" />
-                        </Border>
-                        <Image
-                            x:Name="PosterImage"
-                            Source="{x:Bind ViewModel.SelectedPosterUrl, Mode=OneWay, Converter={StaticResource StringToSafeBitmapImage}}"
-                            Stretch="UniformToFill"
-                            ImageFailed="OnPosterImageFailed"
-                            Visibility="{x:Bind ViewModel.HasPoster, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                    </Grid>
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                        <!--
+                            W10.18 review-fix #3: detail-pane poster radius 12
+                            matches the macOS RoundedRectangle(cornerRadius: 12,
+                            style: .continuous) at TorrentDetailView.swift:280.
+                            The Image used to sit beside the rounded placeholder
+                            Border in a plain Grid, so the loaded poster painted
+                            square corners over the placeholder. The outer
+                            Border now clips both the 72x96 poster and its
+                            fallback to the rounded shape.
+                        -->
+                        <Grid>
+                            <Border
+                                x:Name="PosterPlaceholder"
+                                VerticalAlignment="Stretch"
+                                Visibility="{x:Bind ViewModel.HasPoster, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}">
+                                <FontIcon Glyph="&#xE714;" FontSize="24" />
+                            </Border>
+                            <Image
+                                x:Name="PosterImage"
+                                Source="{x:Bind ViewModel.SelectedPosterUrl, Mode=OneWay, Converter={StaticResource StringToSafeBitmapImage}}"
+                                Stretch="UniformToFill"
+                                ImageFailed="OnPosterImageFailed"
+                                Visibility="{x:Bind ViewModel.HasPoster, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        </Grid>
+                    </Border>
 
                     <!--
                         LIB-5: title stack mirrors the macOS detail header

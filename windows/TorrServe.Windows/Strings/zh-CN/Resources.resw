@@ -3346,4 +3346,7 @@
     <value>暂停并退出</value>
   </data>
 
+  <data name="SettingsPage.Metadata.Footer.Keys" xml:space="preserve">
+    <value>优先使用你保存的密钥；密钥缺失、为空或已清除时使用内置密钥。密钥仅保存在本地，用于获取海报和简介。</value>
+  </data>
 </root>

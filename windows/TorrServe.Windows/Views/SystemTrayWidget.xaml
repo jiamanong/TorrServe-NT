@@ -17,40 +17,101 @@
         strings in Strings/*/Resources.resw under the Tray.* keys).
     -->
     <UserControl.Resources>
-        <SolidColorBrush x:Key="SpeedGreenBrush" Color="#FF28CD41" />
-        <LinearGradientBrush x:Key="SpeedFillBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#1A28CD41" Offset="0" />
-            <GradientStop Color="#0428CD41" Offset="1" />
-        </LinearGradientBrush>
-        <!-- W10.28-rf5: macOS PopoverActionButton is .bordered controlSize(.regular):
-             22 pt tall, 6 pt radius, gray fill, no border. -->
-        <Style x:Key="PopoverActionButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="MinHeight" Value="22" />
-            <Setter Property="Padding" Value="8,2" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-        <Style x:Key="PopoverRowButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        </Style>
-        <!-- macOS copy button hit area 22x20; footer buttons stay plain. -->
-        <Style x:Key="PopoverSmallButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="3,1" />
-            <Setter Property="MinWidth" Value="22" />
-            <Setter Property="MinHeight" Value="20" />
-        </Style>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="PopoverRowBackgroundPointerOver" Color="#14000000" />
+                    <SolidColorBrush x:Key="PopoverRowBackgroundPressed" Color="#24000000" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="PopoverRowBackgroundPointerOver" Color="#24FFFFFF" />
+                    <SolidColorBrush x:Key="PopoverRowBackgroundPressed" Color="#3DFFFFFF" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="PopoverRowBackgroundPointerOver" Color="{ThemeResource SystemColorHighlightColor}" Opacity="0.35" />
+                    <SolidColorBrush x:Key="PopoverRowBackgroundPressed" Color="{ThemeResource SystemColorHighlightColor}" Opacity="0.55" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <SolidColorBrush x:Key="SpeedGreenBrush" Color="#FF28CD41" />
+            <LinearGradientBrush x:Key="SpeedFillBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#1A28CD41" Offset="0" />
+                <GradientStop Color="#0428CD41" Offset="1" />
+            </LinearGradientBrush>
+            <!-- W10.28-rf5: macOS PopoverActionButton is .bordered controlSize(.regular):
+                 22 pt tall, 6 pt radius, gray fill, no border. -->
+            <Style x:Key="PopoverActionButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="MinHeight" Value="22" />
+                <Setter Property="Padding" Value="8,2" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+            <!-- Interactive tray rows: transparent idle like the macOS popover
+                 rows, with a soft rounded selection fill on hover/press. The
+                 negative margin cancels the padding in layout so the popover
+                 height and content alignment stay identical while the hit area
+                 and painted pill grow into the popover gutter. -->
+            <Style x:Key="PopoverRowButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="8,4" />
+                <Setter Property="Margin" Value="-8,-4,-8,-4" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="UseSystemFocusVisuals" Value="True" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="RootBorder"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter x:Name="ContentPresenter"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  ContentTransitions="{TemplateBinding ContentTransitions}"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Background" Value="{ThemeResource PopoverRowBackgroundPointerOver}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Background" Value="{ThemeResource PopoverRowBackgroundPressed}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Opacity" Value="0.45" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <!-- macOS copy button hit area 22x20; footer buttons stay plain. -->
+            <Style x:Key="PopoverSmallButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="3,1" />
+                <Setter Property="MinWidth" Value="22" />
+                <Setter Property="MinHeight" Value="20" />
+            </Style>
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <Grid x:Name="RootGrid" Background="Transparent" SizeChanged="OnRootGridSizeChanged">

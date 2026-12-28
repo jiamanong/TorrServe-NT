@@ -48,42 +48,6 @@ public sealed class MetadataSourceOption : INotifyPropertyChanged
 }
 
 /// <summary>
-/// W12: one entry of the "API keys" picker (macOS
-/// SettingsView.swift:628-643, MetadataAPIKeyMode.builtIn / .custom).
-/// </summary>
-public sealed class MetadataApiKeyOption : INotifyPropertyChanged
-{
-    private string _label;
-
-    public MetadataApiKeyOption(MetadataApiKeyMode mode, string label)
-    {
-        Mode = mode;
-        _label = label;
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    public MetadataApiKeyMode Mode { get; }
-
-    public string Label => _label;
-
-    public void RefreshLocalizedText()
-    {
-        var label = Mode switch
-        {
-            MetadataApiKeyMode.BuiltIn => MetadataOrderStrings.Get("SettingsPage.Metadata.ApiKeys.ComboBuiltIn.Text", "Built-in"),
-            MetadataApiKeyMode.Custom => MetadataOrderStrings.Get("SettingsPage.Metadata.ApiKeys.ComboCustom.Text", "Custom"),
-            _ => _label,
-        };
-        if (_label == label) return;
-        _label = label;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Label)));
-    }
-
-    public override string ToString() => Label;
-}
-
-/// <summary>
 /// W12: one entry of the "Overview translation" picker (macOS
 /// SettingsView.swift:655-668, OverviewTranslationMode.automatic / .original).
 /// </summary>

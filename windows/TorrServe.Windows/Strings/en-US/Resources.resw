@@ -4047,4 +4047,7 @@
     <value>Pause &amp; Exit</value>
   </data>
 
+  <data name="SettingsPage.Metadata.Footer.Keys" xml:space="preserve">
+    <value>Your saved keys are used first; a missing, empty, or cleared key falls back to the built-in key. Keys are stored locally and used only to fetch posters and descriptions.</value>
+  </data>
 </root>

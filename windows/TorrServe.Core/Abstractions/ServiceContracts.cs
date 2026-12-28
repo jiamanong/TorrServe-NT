@@ -65,13 +65,11 @@ public interface IMetadataConfigurationProvider
 }
 
 /// <summary>
-/// W09.6: developer-only built-in API keys compiled into the Windows
-/// binary at build time from <c>Config/MetadataKeys.json</c>
-/// (gitignored). Plaintext at runtime, by design — matches macOS
-/// Info.plist semantics. The <see cref="IMetadataConfigurationProvider"/>
-/// precedence is DPAPI-encrypted user override > this built-in value
-/// > null. <see cref="MetadataProvider.Anilist"/> has no key and is
-/// never queried through this interface.
+/// Beta 2: built-in API keys embedded in the Windows binary in an
+/// obfuscated representation. The <see cref="IMetadataConfigurationProvider"/>
+/// precedence is personal (DPAPI-encrypted) key > this built-in value > null.
+/// <see cref="MetadataProvider.Anilist"/> has no key and is never queried
+/// through this interface.
 /// </summary>
 public interface IBuiltInMetadataKeys
 {
@@ -82,6 +80,14 @@ public interface IBuiltInMetadataKeys
     /// <see cref="MetadataProvider.None"/>.
     /// </summary>
     string? GetApiKey(MetadataProvider provider);
+
+    /// <summary>
+    /// Reports whether a built-in key exists for <paramref name="provider"/>
+    /// without decoding its value. Returns false for
+    /// <see cref="MetadataProvider.Anilist"/> and
+    /// <see cref="MetadataProvider.None"/>.
+    /// </summary>
+    bool HasApiKey(MetadataProvider provider);
 }
 
 public interface IMetadataApiKeyValidator
