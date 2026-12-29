@@ -10,6 +10,10 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
 using TorrServe.Core.Abstractions;
 using TorrServe.Core.Models;
+using TorrServe.Core.Services.AppUpdates;
+using TorrServe.Core.Services.BackendLog;
+using TorrServe.Windows.Services;
+using TorrServe.Windows.Services.AppUpdates;
 using TorrServe.Windows.Settings;
 
 namespace TorrServe.Windows.ViewModels;
@@ -36,15 +40,20 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     // S-D-1: optional dependency on TorrServerProcessManager (for executable /
     // process inspection). Nullable so the test-friendly secondary ctor can
     // stay a pure-VM constructor; DI wires the singleton.
-    private readonly TorrServe.Windows.Services.TorrServerProcessManager? _processManager;
+    private readonly ITorrServerProcessController? _processManager;
     // S-D-1: optional dependency on TorrServerBinaryManager (for executable
     // version probe and Download latest). Nullable + DI-wired same shape.
-    private readonly TorrServe.Windows.Services.TorrServerBinaryManager? _binaryManager;
+    private readonly ITorrServerBinaryManager? _binaryManager;
     private readonly TorrServe.Windows.Services.AppNotifications.INotificationDispatcher? _notificationDispatcher;
     // W09.13: Settings -> Downloads "Downloaded Movies" projection. Nullable so
     // the secondary ctor stays a pure-VM constructor; DI wires the singletons.
     private readonly TorrServe.Windows.Services.OfflineDownloadCoordinator? _offlineDownloadCoordinator;
     private readonly IVideoPlayerLauncher? _videoPlayerLauncher;
+    // PM-006: app self-update and What's New. Nullable in the test ctor.
+    private readonly TorrServe.Windows.Services.AppUpdates.AppUpdateManager? _appUpdateManager;
+    private readonly TorrServe.Windows.Services.AppUpdates.AppUpdateInstaller? _appUpdateInstaller;
+    private readonly AppWhatsNewService? _whatsNewService;
+    private readonly IBackendLogger _logger;
     private bool _isTesting;
     private bool _isSaving;
     private bool _hasFeedback;
@@ -61,13 +70,18 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         TorrServe.Core.Abstractions.IBuiltInMetadataKeys builtInKeys,
         ITorrServerStorageService storageService,
         ITorrServerClient torrServerClient,
-        TorrServe.Windows.Services.TorrServerProcessManager? processManager = null,
-        TorrServe.Windows.Services.TorrServerBinaryManager? binaryManager = null,
+        ITorrServerProcessController? processManager = null,
+        ITorrServerBinaryManager? binaryManager = null,
         TorrServe.Windows.Services.AppNotifications.INotificationDispatcher? notificationDispatcher = null,
         TorrServe.Windows.Services.OfflineDownloadCoordinator? offlineDownloadCoordinator = null,
-        IVideoPlayerLauncher? videoPlayerLauncher = null)
+        IVideoPlayerLauncher? videoPlayerLauncher = null,
+        TorrServe.Windows.Services.AppUpdates.AppUpdateManager? appUpdateManager = null,
+        TorrServe.Windows.Services.AppUpdates.AppUpdateInstaller? appUpdateInstaller = null,
+        AppWhatsNewService? whatsNewService = null,
+        IBackendLogger? logger = null)
         : this(store, defaultEndpoint, storageService, torrServerClient)
     {
+        _logger = logger ?? NullBackendLogger.Instance;
         _credentialStore = credentialStore;
         _apiKeyValidator = apiKeyValidator;
         _libraryViewModel = libraryViewModel;
@@ -77,6 +91,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         _notificationDispatcher = notificationDispatcher;
         _offlineDownloadCoordinator = offlineDownloadCoordinator;
         _videoPlayerLauncher = videoPlayerLauncher;
+        _appUpdateManager = appUpdateManager;
+        _appUpdateInstaller = appUpdateInstaller;
+        _whatsNewService = whatsNewService;
         if (_offlineDownloadCoordinator is not null)
         {
             _offlineDownloadCoordinator.SnapshotChanged += OnOfflineDownloadChanged;
@@ -91,7 +108,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         _ = RefreshConfiguredKeysAsync();
     }
 
-    public SettingsViewModel(IAppSettingsStore store, Uri defaultEndpoint, ITorrServerStorageService? storageService = null, ITorrServerClient? torrServerClient = null, TorrServe.Windows.Services.TorrServerProcessManager? processManager = null, TorrServe.Windows.Services.TorrServerBinaryManager? binaryManager = null)
+    public SettingsViewModel(IAppSettingsStore store, Uri defaultEndpoint, ITorrServerStorageService? storageService = null, ITorrServerClient? torrServerClient = null, ITorrServerProcessController? processManager = null, ITorrServerBinaryManager? binaryManager = null)
     {
         _store = store;
         _defaultEndpoint = defaultEndpoint;
@@ -109,6 +126,10 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         StoragePath = _store is JsonAppSettingsStore json ? json.StoragePath : Localization.Loc.Get("SettingsPage.StoragePath.Unknown", "(unknown)");
         _offlineDownloadCoordinator = null;
         _videoPlayerLauncher = null;
+        _appUpdateManager = null;
+        _appUpdateInstaller = null;
+        _whatsNewService = null;
+        _logger = NullBackendLogger.Instance;
         CompletedDownloads = new ReadOnlyObservableCollection<OfflineDownloadRow>(_completedDownloads);
         // S-E: load configured offline-download folder (synchronous read of
         // local settings.json, mirrors TorrServerEndpointSettings.Get at line 79-80).
@@ -232,6 +253,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         RaisePropertyChanged(nameof(OmdbStatusDisplay));
         RaisePropertyChanged(nameof(KinopoiskStatusDisplay));
         RaisePropertyChanged(nameof(UpdatesActionLabel));
+        RaisePropertyChanged(nameof(CurrentAppVersion));
+        RaisePropertyChanged(nameof(AppUpdateStatusText));
+        RaisePropertyChanged(nameof(WhatsNewTitle));
         RaisePropertyChanged(nameof(DiskCacheStateDisplay));
         RaisePropertyChanged(nameof(StorageNoteDisplay));
         RaisePropertyChanged(nameof(DraftAllocationBarDisplay));
@@ -1575,6 +1599,40 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         set => UpdateMenuBarFlag(ref _menuBarShowSpeed, value, nameof(MenuBarShowSpeed), TorrServe.Windows.Settings.MenuBarSettings.SpeedKey);
     }
 
+    // PM-011: speed display unit preference (Settings -> System tray).
+    public int SpeedUnitIndex
+    {
+        get => (int)TorrServe.Windows.Settings.SpeedDisplaySettings.Current;
+        set
+        {
+            var unit = value switch
+            {
+                1 => TorrServe.Windows.Settings.SpeedDisplayUnit.Megabytes,
+                2 => TorrServe.Windows.Settings.SpeedDisplayUnit.Megabits,
+                _ => TorrServe.Windows.Settings.SpeedDisplayUnit.Automatic,
+            };
+            if (TorrServe.Windows.Settings.SpeedDisplaySettings.Current == unit) return;
+            TorrServe.Windows.Settings.SpeedDisplaySettings.Apply(unit);
+            RaisePropertyChanged();
+            _ = SaveSpeedDisplayUnitAsync(unit);
+        }
+    }
+
+    private async System.Threading.Tasks.Task SaveSpeedDisplayUnitAsync(
+        TorrServe.Windows.Settings.SpeedDisplayUnit unit)
+    {
+        try
+        {
+            await TorrServe.Windows.Settings.SpeedDisplaySettings
+                .SetAsync(_store, unit)
+                .ConfigureAwait(false);
+        }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] SaveSpeedDisplayUnit failed: {ex.GetType().Name}");
+        }
+    }
+
     private bool _menuBarShowRecentMaterial = TorrServe.Windows.Settings.MenuBarSettings.DefaultRecentMaterial;
     public bool MenuBarShowRecentMaterial
     {
@@ -1801,6 +1859,10 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
                 .GetSectionOrderAsync(_store, cancellationToken)
                 .ConfigureAwait(true);
             ApplyMenuBarSectionOrder(order);
+            var speedUnit = await TorrServe.Windows.Settings.SpeedDisplaySettings
+                .GetAsync(_store, cancellationToken)
+                .ConfigureAwait(true);
+            TorrServe.Windows.Settings.SpeedDisplaySettings.Apply(speedUnit);
         }
         catch
         {
@@ -1813,6 +1875,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
         RaisePropertyChanged(nameof(MenuBarIconVisible));
         RaisePropertyChanged(nameof(MenuBarShowSpeed));
+        RaisePropertyChanged(nameof(SpeedUnitIndex));
         RaisePropertyChanged(nameof(MenuBarShowRecentMaterial));
         RaisePropertyChanged(nameof(MenuBarShowQuickActions));
         RaisePropertyChanged(nameof(MenuBarShowServerVersion));
@@ -1865,6 +1928,13 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     // SP-53: mirrors macOS AppDelegate.failedAutomaticTorrServerVersion
     // (AppDelegate.swift:121). In-memory only: a restart retries the release.
     private string? _failedAutomaticTorrServerVersion;
+    private int _autoUpdatePreferenceLoaded;
+    private int _shutdownRequested;
+    private readonly CancellationTokenSource _shutdownCts = new();
+    private readonly object _updateOperationsLock = new();
+    private int _activeUpdateOperations;
+    private TaskCompletionSource? _updateOperationsIdle;
+
     public bool AutoUpdateTorrServer
     {
         get => _autoUpdateTorrServer;
@@ -1872,14 +1942,16 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         {
             if (_autoUpdateTorrServer == value) return;
             _autoUpdateTorrServer = value;
+            Volatile.Write(ref _autoUpdatePreferenceLoaded, 1);
             RaisePropertyChanged();
             _ = SaveAutoUpdateTorrServerAsync(value);
-            if (value)
+            if (value && !IsShuttingDown && !_isDowngrading
+                && !IsCheckingForTorrServerUpdates && !IsInstallingTorrServerUpdate)
             {
-                if (_availableTorrServerUpdate is not null)
-                    _ = InstallAvailableTorrServerUpdateAsync();
-                else if (!IsCheckingForTorrServerUpdates && !IsInstallingTorrServerUpdate)
-                    _ = CheckForTorrServerUpdatesAsync();
+                // Re-run the shared policy check instead of installing the
+                // cached availability directly; that path bypassed downgrade
+                // test mode and active-task checks.
+                _ = CheckForTorrServerUpdatesAsync();
             }
         }
     }
@@ -1913,17 +1985,19 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         }
     }
 
-    // TSB-2: sidebar update notice "details" opens Settings -> Updates.
-    // The page is cached, so the request is both an event (page already
-    // alive) and a stored index (page created by the ensuing navigation).
-    public int SelectedCategoryRequest { get; private set; } = 1;
+    // TSB-2 / PM-008: deep links address categories by stable ID, never by
+    // ListView position. The page is cached, so the request is both an event
+    // (page already alive) and a stored ID (page created by navigation).
+    public SettingsCategoryId SelectedCategoryRequest { get; private set; } =
+        SettingsCategoryCatalog.DefaultCategory;
 
-    public event System.EventHandler<int>? CategoryRequested;
+    public event System.EventHandler<SettingsCategoryId>? CategoryRequested;
 
-    public void RequestCategory(int index)
+    public void RequestCategory(SettingsCategoryId id)
     {
-        SelectedCategoryRequest = index;
-        CategoryRequested?.Invoke(this, index);
+        var visible = SettingsCategoryCatalog.NormalizeVisible(id);
+        SelectedCategoryRequest = visible;
+        CategoryRequested?.Invoke(this, visible);
     }
 
     private bool _isCheckingForTorrServerUpdates;
@@ -1991,11 +2065,108 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         !_isCheckingForTorrServerUpdates && !_isInstallingTorrServerUpdate && _availableTorrServerUpdate is not null;
 
     public bool CanCheckForTorrServerUpdates =>
-        !_isCheckingForTorrServerUpdates && !_isInstallingTorrServerUpdate && _binaryManager is not null;
+        !IsShuttingDown && !_isCheckingForTorrServerUpdates && !_isInstallingTorrServerUpdate && !_isDowngrading && _binaryManager is not null;
 
     public bool CanInstallTorrServerUpdate =>
-        !_isCheckingForTorrServerUpdates && !_isInstallingTorrServerUpdate && _availableTorrServerUpdate is not null
+        !IsShuttingDown && !_isCheckingForTorrServerUpdates && !_isInstallingTorrServerUpdate && !_isDowngrading && _availableTorrServerUpdate is not null
         && _binaryManager is not null && _processManager is not null && _torrServerClient is not null;
+
+    public bool IsShuttingDown => Volatile.Read(ref _shutdownRequested) == 1;
+
+    /// <summary>
+    /// PM-022/023: true while a manual or automatic TorrServer check, update
+    /// install or downgrade owns the update/process flow. The scheduler's
+    /// busy gate and manual buttons consult this to stay single-flight.
+    /// </summary>
+    public bool IsTorrServerOperationBusy =>
+        IsShuttingDown || _isCheckingForTorrServerUpdates || _isInstallingTorrServerUpdate || _isDowngrading;
+
+    private IDisposable? TryBeginUpdateOperation()
+    {
+        lock (_updateOperationsLock)
+        {
+            if (IsShuttingDown) return null;
+            _activeUpdateOperations++;
+            return new UpdateOperationScope(this);
+        }
+    }
+
+    private void EndUpdateOperation()
+    {
+        lock (_updateOperationsLock)
+        {
+            if (_activeUpdateOperations > 0) _activeUpdateOperations--;
+            if (_activeUpdateOperations == 0)
+            {
+                _updateOperationsIdle?.TrySetResult();
+                _updateOperationsIdle = null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// RR-007: rejects new update/downgrade work, cancels the active one via
+    /// its shutdown-linked token, and waits bounded for rollback/finalization.
+    /// </summary>
+    public async Task<bool> ShutdownUpdateOperationsAsync(TimeSpan timeout)
+    {
+        var firstRequest = false;
+        Task idle;
+        lock (_updateOperationsLock)
+        {
+            if (Volatile.Read(ref _shutdownRequested) == 0)
+            {
+                Volatile.Write(ref _shutdownRequested, 1);
+                firstRequest = true;
+            }
+            if (_activeUpdateOperations == 0)
+            {
+                idle = Task.CompletedTask;
+            }
+            else
+            {
+                _updateOperationsIdle ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                idle = _updateOperationsIdle.Task;
+            }
+        }
+        if (firstRequest)
+        {
+            RaisePropertyChanged(nameof(IsShuttingDown));
+            RaisePropertyChanged(nameof(IsTorrServerOperationBusy));
+            RaisePropertyChanged(nameof(CanCheckForTorrServerUpdates));
+            RaisePropertyChanged(nameof(CanInstallTorrServerUpdate));
+            try { _shutdownCts.Cancel(); } catch (ObjectDisposedException) { }
+        }
+        if (idle.IsCompleted) return true;
+        try
+        {
+            await idle.WaitAsync(timeout).ConfigureAwait(false);
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            _logger.Warning("TorrServerUpdates", $"shutdown wait timed out after {timeout.TotalSeconds:0.#}s");
+            return false;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning("TorrServerUpdates", $"shutdown wait failed error={ex.GetType().Name}");
+            return false;
+        }
+    }
+
+    private sealed class UpdateOperationScope : IDisposable
+    {
+        private SettingsViewModel? _owner;
+
+        public UpdateOperationScope(SettingsViewModel owner) => _owner = owner;
+
+        public void Dispose()
+        {
+            var owner = Interlocked.Exchange(ref _owner, null);
+            owner?.EndUpdateOperation();
+        }
+    }
 
     public string UpdatesActionLabel =>
         _isInstallingTorrServerUpdate ? Localization.Loc.Get("SettingsPage.Updates.Action.Installing", "Installing TorrServer...") :
@@ -2009,21 +2180,36 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     /// </summary>
     public event System.EventHandler<string>? TorrServerExecutableChanged;
 
-    public async System.Threading.Tasks.Task LoadUpdatePreferencesAsync(
+    public async System.Threading.Tasks.Task LoadAutoUpdatePreferenceAsync(
         System.Threading.CancellationToken cancellationToken = default)
     {
         try
         {
-            _autoUpdateTorrServer = await TorrServe.Windows.Settings.TorrServerUpdateSettings
+            var value = await TorrServe.Windows.Settings.TorrServerUpdateSettings
                 .GetAutoUpdateAsync(_store, cancellationToken)
                 .ConfigureAwait(true);
+            _autoUpdateTorrServer = value;
+            Volatile.Write(ref _autoUpdatePreferenceLoaded, 1);
             RaisePropertyChanged(nameof(AutoUpdateTorrServer));
         }
         catch (System.OperationCanceledException) { }
         catch (System.Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] Load AutoUpdateTorrServer failed: {ex.GetType().Name}");
+            _logger.Warning("TorrServerUpdates", $"load AutoUpdateTorrServer failed error={ex.GetType().Name}");
         }
+    }
+
+    private async System.Threading.Tasks.Task EnsureAutoUpdatePreferenceLoadedAsync(
+        System.Threading.CancellationToken cancellationToken)
+    {
+        if (Volatile.Read(ref _autoUpdatePreferenceLoaded) == 1) return;
+        await LoadAutoUpdatePreferenceAsync(cancellationToken).ConfigureAwait(true);
+    }
+
+    public async System.Threading.Tasks.Task LoadUpdatePreferencesAsync(
+        System.Threading.CancellationToken cancellationToken = default)
+    {
+        await LoadAutoUpdatePreferenceAsync(cancellationToken).ConfigureAwait(true);
 
         if (_binaryManager is null) return;
         try
@@ -2048,15 +2234,64 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         }
     }
 
-    public async System.Threading.Tasks.Task CheckForTorrServerUpdatesAsync(
+    /// <summary>
+    /// PM-022: scheduler entry point. Marshals the update check onto the UI
+    /// dispatcher when the periodic timer fires on a background thread.
+    /// </summary>
+    public System.Threading.Tasks.Task CheckForTorrServerUpdatesFromSchedulerAsync(
         System.Threading.CancellationToken cancellationToken = default)
     {
-        if (_binaryManager is null || IsCheckingForTorrServerUpdates || IsInstallingTorrServerUpdate) return;
+        if (_dispatcher is null || _dispatcher.HasThreadAccess)
+            return CheckForTorrServerUpdatesAsync(cancellationToken, automaticScheduled: true);
+
+        var completion = new System.Threading.Tasks.TaskCompletionSource<bool>(
+            System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!_dispatcher.TryEnqueue(async () =>
+        {
+            try
+            {
+                await CheckForTorrServerUpdatesAsync(cancellationToken, automaticScheduled: true).ConfigureAwait(true);
+                completion.TrySetResult(true);
+            }
+            catch (System.Exception ex)
+            {
+                completion.TrySetException(ex);
+            }
+        }))
+        {
+            return System.Threading.Tasks.Task.CompletedTask;
+        }
+
+        if (!cancellationToken.CanBeCanceled) return completion.Task;
+        return AwaitWithCancellationAsync(completion.Task, cancellationToken);
+    }
+
+    private static async System.Threading.Tasks.Task AwaitWithCancellationAsync(
+        System.Threading.Tasks.Task task, System.Threading.CancellationToken cancellationToken)
+    {
+        var cancelled = new System.Threading.Tasks.TaskCompletionSource<bool>(
+            System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration = cancellationToken.Register(() => cancelled.TrySetCanceled(cancellationToken));
+        var finished = await System.Threading.Tasks.Task.WhenAny(task, cancelled.Task).ConfigureAwait(false);
+        await finished.ConfigureAwait(false);
+    }
+
+    public async System.Threading.Tasks.Task CheckForTorrServerUpdatesAsync(
+        System.Threading.CancellationToken cancellationToken = default,
+        bool automaticScheduled = false)
+    {
+        if (IsShuttingDown) return;
+        using var operation = TryBeginUpdateOperation();
+        if (operation is null) return;
+        if (_binaryManager is null || IsCheckingForTorrServerUpdates || IsInstallingTorrServerUpdate || _isDowngrading) return;
         IsCheckingForTorrServerUpdates = true;
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownCts.Token);
+        var token = linkedCts.Token;
         try
         {
+            await EnsureAutoUpdatePreferenceLoadedAsync(token).ConfigureAwait(true);
             var path = await TorrServe.Windows.Settings.TorrServerBinarySettings
-                .GetAsync(_store, cancellationToken)
+                .GetAsync(_store, token)
                 .ConfigureAwait(true);
             if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
             {
@@ -2067,7 +2302,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
                 return;
             }
 
-            var installed = await _binaryManager.GetInstalledVersionAsync(path, cancellationToken).ConfigureAwait(true);
+            var installed = await _binaryManager.GetInstalledVersionAsync(path, token).ConfigureAwait(true);
             UpdatesInstalledVersion = installed?.DisplayName ?? "-";
             if (installed is null)
             {
@@ -2080,9 +2315,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             TorrServerAvailableUpdate? update;
             try
             {
-                update = await _binaryManager.GetAvailableUpdateAsync(path, cancellationToken).ConfigureAwait(true);
+                update = await _binaryManager.GetAvailableUpdateAsync(path, token).ConfigureAwait(true);
             }
-            catch (System.OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch (System.OperationCanceledException) when (token.IsCancellationRequested) { throw; }
             catch (System.Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] TorrServer update check failed: {ex.GetType().Name}");
@@ -2099,16 +2334,32 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
                 return;
             }
 
+            var hasActiveTasks = await HasActiveTorrServerTasksAsync(token).ConfigureAwait(true);
             if (TorrServe.Windows.Settings.TorrServerUpdatePolicy.ShouldAutomaticallyInstall(
-                    _autoUpdateTorrServer, _failedAutomaticTorrServerVersion, update.LatestVersion))
+                    _autoUpdateTorrServer, _failedAutomaticTorrServerVersion, update.LatestVersion,
+                    _isDowngradeTestMode, hasActiveTasks))
             {
-                await InstallTorrServerUpdateCoreAsync(update, cancellationToken).ConfigureAwait(true);
+                _logger.Information(
+                    "TorrServerUpdates",
+                    $"auto-install source={(automaticScheduled ? "scheduler" : "manual")} target={update.LatestVersion}");
+                await InstallTorrServerUpdateCoreAsync(update, token).ConfigureAwait(true);
             }
             else
             {
                 SetAvailableTorrServerUpdate(update);
+                var availableMessage = _isDowngradeTestMode
+                    ? Localization.Loc.Format("SettingsPage.Updates.Feedback.AvailableTestMode", "Version {0} is available. Automatic installation is paused in test mode.", update.LatestVersion)
+                    : hasActiveTasks
+                        ? Localization.Loc.Format("SettingsPage.Updates.Feedback.AvailableActiveTasks", "Version {0} is available. Automatic installation is deferred while TorrServer tasks are active.", update.LatestVersion)
+                        : Localization.Loc.Format("SettingsPage.Updates.Feedback.Available", "Version {0} is available.", update.LatestVersion);
                 ReportFeedback(InfoBarSeverity.Informational, Localization.Loc.Get("SettingsPage.Updates.Feedback.Title", "TorrServer updates"),
-                    Localization.Loc.Format("SettingsPage.Updates.Feedback.Available", "Version {0} is available.", update.LatestVersion));
+                    availableMessage);
+                if (_isDowngradeTestMode || hasActiveTasks)
+                {
+                    _logger.Information(
+                        "TorrServerUpdates",
+                        $"auto-install skipped source={(automaticScheduled ? "scheduler" : "manual")} target={update.LatestVersion} reason={(_isDowngradeTestMode ? "test_mode" : "active_tasks")}");
+                }
             }
         }
         catch (System.OperationCanceledException) { }
@@ -2121,16 +2372,21 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     public async System.Threading.Tasks.Task InstallAvailableTorrServerUpdateAsync(
         System.Threading.CancellationToken cancellationToken = default)
     {
+        if (IsShuttingDown || _isDowngrading) return;
+        using var operation = TryBeginUpdateOperation();
+        if (operation is null) return;
         var update = _availableTorrServerUpdate;
         if (update is null || IsCheckingForTorrServerUpdates || IsInstallingTorrServerUpdate) return;
-        await InstallTorrServerUpdateCoreAsync(update, cancellationToken).ConfigureAwait(true);
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownCts.Token);
+        await InstallTorrServerUpdateCoreAsync(update, linkedCts.Token).ConfigureAwait(true);
     }
 
     private async System.Threading.Tasks.Task InstallTorrServerUpdateCoreAsync(
         TorrServerAvailableUpdate update,
         System.Threading.CancellationToken cancellationToken)
     {
-        if (_binaryManager is null || _processManager is null || _torrServerClient is null
+        if (IsShuttingDown || _isDowngrading
+            || _binaryManager is null || _processManager is null || _torrServerClient is null
             || IsInstallingTorrServerUpdate) return;
 
         string? previousPath;
@@ -2162,8 +2418,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         {
             var progress = new System.Progress<double>(value =>
             {
-                TorrServerUpdateProgress = value;
-                TorrServerUpdateProgressText = Localization.Loc.Format("SettingsPage.Updates.Progress.Downloading", "Downloading {0}%", Math.Round(value * 100));
+                // S2-DEF-01: quantize to whole percent so sub-percent callbacks
+                // do not raise redundant text/progress/activity notifications.
+                var percent = Math.Clamp((int)Math.Round(value * 100), 0, 100);
+                TorrServerUpdateProgress = percent / 100.0;
+                TorrServerUpdateProgressText = Localization.Loc.Format("SettingsPage.Updates.Progress.Downloading", "Downloading {0}%", percent);
                 // Progress<T> posts callbacks: ignore one that lands after the
                 // download step already moved the activity to installing.
                 if (TorrServerUpdateActivity is { Stage: TorrServerUpdateActivityStage.Installing
@@ -2171,12 +2430,14 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
                     or TorrServerUpdateActivityStage.Completed })
                     return;
                 var installing = value >= 0.995;
-                TorrServerUpdateActivity = new TorrServerUpdateActivity(
+                var nextActivity = new TorrServerUpdateActivity(
                     installing
                         ? TorrServerUpdateActivityStage.Installing
                         : TorrServerUpdateActivityStage.Downloading,
-                    installing ? 0.93 : 0.06 + (value * 0.84),
+                    installing ? 0.93 : Math.Round(0.06 + ((percent / 100.0) * 0.84), 3),
                     update.LatestVersion);
+                if (!Equals(TorrServerUpdateActivity, nextActivity))
+                    TorrServerUpdateActivity = nextActivity;
             });
             var downloadedPath = await _binaryManager
                 .DownloadLatestAsync(progress, cancellationToken)
@@ -2203,8 +2464,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             ClearLoadedServerSettings();
             _failedAutomaticTorrServerVersion = null;
 
+            // Persist after a successful apply even if shutdown cancelled the
+            // operation during the finalization step; otherwise the restarted
+            // binary and the selected path would be inconsistent.
             await TorrServe.Windows.Settings.TorrServerBinarySettings
-                .SetAsync(_store, downloadedPath, cancellationToken)
+                .SetAsync(_store, downloadedPath, CancellationToken.None)
                 .ConfigureAwait(true);
 
             SetAvailableTorrServerUpdate(null);
@@ -2259,6 +2523,934 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         RaisePropertyChanged(nameof(CanInstallTorrServerUpdate));
         RaisePropertyChanged(nameof(UpdatesActionLabel));
     }
+
+    // PM-023: Downgrade MatriX UI + session-only downgrade test mode.
+    // Test mode is deliberately NOT persisted: it resets on app restart and
+    // never rewrites settings.json on its own. A simulated downgrade only
+    // validates + reports the plan; no binary, process, version or setting is
+    // touched.
+    private bool _isDowngradeTestMode;
+    private bool _isLoadingOlderMatrixReleases;
+    private bool _isDowngrading;
+    private string _matrixDowngradeMessage = string.Empty;
+    private bool _matrixDowngradeMessageIsSimulated;
+    private TorrServerDowngradeRelease? _pendingMatrixDowngrade;
+    private TorrServerDowngradeRelease? _selectedMatrixDowngrade;
+    private System.Threading.CancellationTokenSource? _downgradeCts;
+    private readonly ObservableCollection<TorrServerDowngradeRelease> _olderMatrixReleases = new();
+
+    public ObservableCollection<TorrServerDowngradeRelease> OlderMatrixReleases => _olderMatrixReleases;
+
+    public TorrServerDowngradeRelease? SelectedMatrixDowngrade
+    {
+        get => _selectedMatrixDowngrade;
+        set
+        {
+            if (Equals(_selectedMatrixDowngrade, value)) return;
+            _selectedMatrixDowngrade = value;
+            RaisePropertyChanged();
+            if (_pendingMatrixDowngrade is not null && !Equals(_pendingMatrixDowngrade, value))
+            {
+                _pendingMatrixDowngrade = null;
+            }
+            RaiseMatrixDowngradeState();
+        }
+    }
+
+    public bool IsMatrixDowngradeTestMode
+    {
+        get => _isDowngradeTestMode;
+        set => SetDowngradeTestModeInternal(value, "manual");
+    }
+
+    public bool HasMatrixDowngradeTestMode => _isDowngradeTestMode;
+
+    public string DowngradeTestModeStatusText => _isDowngradeTestMode
+        ? Localization.Loc.Get("SettingsPage.Downgrade.TestMode.Status", "Update test mode: automatic installation is paused and downgrade actions are simulated. No files, binaries, versions, or settings are changed.")
+        : string.Empty;
+
+    public string MatrixDowngradeActionLabel => _isDowngradeTestMode
+        ? Localization.Loc.Get("SettingsPage.Downgrade.Action.Simulate", "Simulate downgrade")
+        : Localization.Loc.Get("SettingsPage.Downgrade.Action.Downgrade", "Downgrade");
+
+    public bool IsLoadingOlderMatrixReleases
+    {
+        get => _isLoadingOlderMatrixReleases;
+        private set
+        {
+            if (_isLoadingOlderMatrixReleases == value) return;
+            _isLoadingOlderMatrixReleases = value;
+            RaisePropertyChanged();
+            RaiseMatrixDowngradeState();
+        }
+    }
+
+    public bool IsDowngrading => _isDowngrading;
+
+    public string MatrixDowngradeMessage
+    {
+        get => _matrixDowngradeMessage;
+        private set
+        {
+            if (_matrixDowngradeMessage == value) return;
+            _matrixDowngradeMessage = value;
+            RaisePropertyChanged();
+            RaisePropertyChanged(nameof(HasMatrixDowngradeMessage));
+        }
+    }
+
+    public bool HasMatrixDowngradeMessage => !string.IsNullOrEmpty(_matrixDowngradeMessage);
+
+    public bool MatrixDowngradeMessageIsSimulated
+    {
+        get => _matrixDowngradeMessageIsSimulated;
+        private set
+        {
+            if (_matrixDowngradeMessageIsSimulated == value) return;
+            _matrixDowngradeMessageIsSimulated = value;
+            RaisePropertyChanged();
+        }
+    }
+
+    public bool ShowMatrixDowngradeConfirm => _pendingMatrixDowngrade is not null && !_isDowngrading;
+
+    public string MatrixDowngradeConfirmMessage => _pendingMatrixDowngrade is null
+        ? string.Empty
+        : Localization.Loc.Format(
+            "SettingsPage.Downgrade.Confirm.Message",
+            "Downgrade TorrServer from {0} to {1}? A running server will restart and playback will be interrupted. The older version uses the current server data. If startup fails, the app restores the previous executable. Automatic updates pause in test mode.",
+            UpdatesInstalledVersion,
+            _pendingMatrixDowngrade.Version);
+
+    public string MatrixDowngradeConfirmLabel => _pendingMatrixDowngrade is null
+        ? string.Empty
+        : Localization.Loc.Format("SettingsPage.Downgrade.Confirm.Action", "Install {0}", _pendingMatrixDowngrade.Version);
+
+    public bool CanLoadOlderMatrixReleases =>
+        !IsTorrServerOperationBusy && !_isLoadingOlderMatrixReleases && _binaryManager is not null;
+
+    public bool CanStartMatrixDowngrade =>
+        !IsTorrServerOperationBusy && !_isLoadingOlderMatrixReleases
+        && _selectedMatrixDowngrade is not null && _pendingMatrixDowngrade is null
+        && _binaryManager is not null && _processManager is not null && _torrServerClient is not null;
+
+    private void SetDowngradeTestModeInternal(bool enabled, string reason)
+    {
+        if (_isDowngradeTestMode == enabled) return;
+        _isDowngradeTestMode = enabled;
+        // PM-023: explicit test-mode marker in backend logs; never persisted.
+        _logger.Information("TorrServerDowngrade", $"test_mode={(enabled ? "on" : "off")} reason={reason} persisted=false");
+        RaisePropertyChanged(nameof(IsMatrixDowngradeTestMode));
+        RaisePropertyChanged(nameof(HasMatrixDowngradeTestMode));
+        RaisePropertyChanged(nameof(DowngradeTestModeStatusText));
+        RaisePropertyChanged(nameof(MatrixDowngradeActionLabel));
+        RaiseMatrixDowngradeState();
+        if (!enabled && !IsTorrServerOperationBusy && !IsShuttingDown)
+        {
+            _ = CheckForTorrServerUpdatesAsync();
+        }
+    }
+
+    private void SetIsDowngrading(bool value)
+    {
+        if (_isDowngrading == value) return;
+        _isDowngrading = value;
+        RaisePropertyChanged(nameof(IsDowngrading));
+        RaisePropertyChanged(nameof(IsTorrServerOperationBusy));
+        RaisePropertyChanged(nameof(CanCheckForTorrServerUpdates));
+        RaisePropertyChanged(nameof(CanInstallTorrServerUpdate));
+        RaiseMatrixDowngradeState();
+    }
+
+    private void RaiseMatrixDowngradeState()
+    {
+        RaisePropertyChanged(nameof(CanLoadOlderMatrixReleases));
+        RaisePropertyChanged(nameof(CanStartMatrixDowngrade));
+        RaisePropertyChanged(nameof(ShowMatrixDowngradeConfirm));
+        RaisePropertyChanged(nameof(MatrixDowngradeConfirmMessage));
+        RaisePropertyChanged(nameof(MatrixDowngradeConfirmLabel));
+    }
+
+    private async System.Threading.Tasks.Task<bool> HasActiveTorrServerTasksAsync(
+        System.Threading.CancellationToken cancellationToken)
+    {
+        if (_offlineDownloadCoordinator is not null)
+        {
+            if (_offlineDownloadCoordinator.HasActiveDownload) return true;
+            foreach (var row in _offlineDownloadCoordinator.Rows)
+            {
+                if (row.Status == OfflineDownloadStatus.Queued) return true;
+            }
+        }
+        if (_torrServerClient is not null)
+        {
+            try
+            {
+                var torrents = await _torrServerClient.ListTorrentsAsync(cancellationToken).ConfigureAwait(true);
+                foreach (var torrent in torrents)
+                {
+                    if (torrent.IsActive) return true;
+                }
+            }
+            catch (System.OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+                // A probe failure is not proof of active work; do not block
+                // manual checks, and the policy gate still requires opt-in.
+            }
+        }
+        return false;
+    }
+
+    public async System.Threading.Tasks.Task LoadOlderMatrixReleasesAsync(
+        System.Threading.CancellationToken cancellationToken = default)
+    {
+        if (IsShuttingDown || _binaryManager is null || IsTorrServerOperationBusy || _isLoadingOlderMatrixReleases) return;
+        IsLoadingOlderMatrixReleases = true;
+        MatrixDowngradeMessage = string.Empty;
+        MatrixDowngradeMessageIsSimulated = false;
+        _olderMatrixReleases.Clear();
+        SelectedMatrixDowngrade = null;
+        try
+        {
+            var path = await TorrServe.Windows.Settings.TorrServerBinarySettings
+                .GetAsync(_store, cancellationToken)
+                .ConfigureAwait(true);
+            if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
+            {
+                MatrixDowngradeMessage = Localization.Loc.Get(
+                    "SettingsPage.Downgrade.NoExecutable",
+                    "Choose a TorrServer executable in Server before looking for older versions.");
+                return;
+            }
+            var installed = await _binaryManager.GetInstalledVersionAsync(path, cancellationToken).ConfigureAwait(true);
+            if (installed is null)
+            {
+                MatrixDowngradeMessage = Localization.Loc.Get(
+                    "SettingsPage.Downgrade.VersionUnavailable",
+                    "The selected TorrServer executable did not report a MatriX version.");
+                return;
+            }
+            UpdatesInstalledVersion = installed.DisplayName;
+            var releases = await _binaryManager.GetDowngradesAsync(path, cancellationToken).ConfigureAwait(true);
+            foreach (var release in releases) _olderMatrixReleases.Add(release);
+            if (_olderMatrixReleases.Count == 0)
+            {
+                MatrixDowngradeMessage = Localization.Loc.Get(
+                    "SettingsPage.Downgrade.None",
+                    "No older stable TorrServer release was found in the latest 100 releases.");
+                return;
+            }
+            SelectedMatrixDowngrade = _olderMatrixReleases[0];
+        }
+        catch (System.OperationCanceledException)
+        {
+        }
+        catch (System.Exception ex)
+        {
+            _logger.Warning("TorrServerDowngrade", $"older release discovery failed error={ex.GetType().Name}");
+            MatrixDowngradeMessage = Localization.Loc.Format(
+                "SettingsPage.Downgrade.LoadFailed",
+                "Could not load older versions: {0}",
+                ex.Message);
+        }
+        finally
+        {
+            IsLoadingOlderMatrixReleases = false;
+        }
+    }
+
+    /// <summary>Downgrade button click: starts simulation in test mode, or opens the inline confirmation step.</summary>
+    public void RequestMatrixDowngrade()
+    {
+        if (IsShuttingDown || IsTorrServerOperationBusy || _isLoadingOlderMatrixReleases) return;
+        var target = _selectedMatrixDowngrade;
+        if (target is null) return;
+        if (_isDowngradeTestMode)
+        {
+            _ = ExecuteMatrixDowngradeAsync(target, simulated: true);
+            return;
+        }
+        _pendingMatrixDowngrade = target;
+        RaiseMatrixDowngradeState();
+    }
+
+    public void CancelMatrixDowngradeConfirm()
+    {
+        if (_pendingMatrixDowngrade is null) return;
+        _pendingMatrixDowngrade = null;
+        RaiseMatrixDowngradeState();
+    }
+
+    public System.Threading.Tasks.Task ConfirmMatrixDowngradeAsync()
+    {
+        var target = _pendingMatrixDowngrade;
+        if (target is null) return System.Threading.Tasks.Task.CompletedTask;
+        _pendingMatrixDowngrade = null;
+        RaiseMatrixDowngradeState();
+        return ExecuteMatrixDowngradeAsync(target, simulated: false);
+    }
+
+    public void CancelMatrixDowngrade()
+    {
+        try { _downgradeCts?.Cancel(); }
+        catch (System.ObjectDisposedException) { }
+    }
+
+    private async System.Threading.Tasks.Task ExecuteMatrixDowngradeAsync(
+        TorrServerDowngradeRelease target, bool simulated)
+    {
+        if (IsShuttingDown) return;
+        using var operation = TryBeginUpdateOperation();
+        if (operation is null) return;
+        if (_binaryManager is null || _processManager is null || _torrServerClient is null
+            || IsCheckingForTorrServerUpdates || IsInstallingTorrServerUpdate || _isDowngrading)
+        {
+            return;
+        }
+
+        string? path;
+        try
+        {
+            path = await TorrServe.Windows.Settings.TorrServerBinarySettings
+                .GetAsync(_store, System.Threading.CancellationToken.None)
+                .ConfigureAwait(true);
+        }
+        catch (System.Exception ex)
+        {
+            _logger.Warning("TorrServerDowngrade", $"settings read failed error={ex.GetType().Name}");
+            MatrixDowngradeMessage = Localization.Loc.Format(
+                "SettingsPage.Downgrade.Result.Failed", "Downgrade failed: {0}", ex.Message);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
+        {
+            MatrixDowngradeMessage = Localization.Loc.Get(
+                "SettingsPage.Downgrade.NoExecutable",
+                "Choose a TorrServer executable in Server before looking for older versions.");
+            return;
+        }
+
+        var available = System.Linq.Enumerable.ToArray(_olderMatrixReleases);
+        var controller = new TorrServe.Windows.Services.TorrServerDowngradeController(
+            _binaryManager, _processManager, _torrServerClient, _store, _logger);
+
+        if (simulated)
+        {
+            SetIsDowngrading(true);
+            MatrixDowngradeMessageIsSimulated = true;
+            try
+            {
+                var outcome = await controller
+                    .ExecuteAsync(path, target, available, simulated: true, progress: null, _shutdownCts.Token)
+                    .ConfigureAwait(true);
+                ApplySimulatedDowngradeOutcome(outcome);
+            }
+            catch (System.Exception ex)
+            {
+                _logger.Warning("TorrServerDowngrade", $"simulation failed error={ex.GetType().Name}");
+                MatrixDowngradeMessageIsSimulated = true;
+                MatrixDowngradeMessage = Localization.Loc.Format(
+                    "SettingsPage.Downgrade.Result.SimulatedFailed", "Test mode (simulated): downgrade could not be simulated: {0}", ex.Message);
+            }
+            finally
+            {
+                SetIsDowngrading(false);
+            }
+            return;
+        }
+
+        SetIsDowngrading(true);
+        _downgradeCts = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(_shutdownCts.Token);
+        var token = _downgradeCts.Token;
+        var previousAvailable = _availableTorrServerUpdate;
+        var executableSelectionChanged = false;
+        SetAvailableTorrServerUpdate(null);
+        MatrixDowngradeMessage = string.Empty;
+        MatrixDowngradeMessageIsSimulated = false;
+        TorrServerUpdateProgress = 0;
+        TorrServerUpdateProgressText = Localization.Loc.Get("SettingsPage.Downgrade.Progress.Preparing", "Preparing downgrade...");
+        TorrServerUpdateActivity = new TorrServerUpdateActivity(
+            TorrServerUpdateActivityStage.Preparing, 0.03, target.Version, TorrServerUpdateActivityKind.Downgrade);
+        _notificationDispatcher?.SetServerLifecycleSuppressed(true);
+        var installed = false;
+        try
+        {
+            var progress = new System.Progress<double>(value =>
+            {
+                // S2-DEF-01: same percent quantization as the update path.
+                var percent = Math.Clamp((int)Math.Round(value * 100), 0, 100);
+                TorrServerUpdateProgress = percent / 100.0;
+                TorrServerUpdateProgressText = Localization.Loc.Format(
+                    "SettingsPage.Downgrade.Progress.Downloading", "Downloading {0}%", percent);
+                if (TorrServerUpdateActivity is { Kind: TorrServerUpdateActivityKind.Downgrade, Stage: TorrServerUpdateActivityStage.Preparing or TorrServerUpdateActivityStage.Downloading })
+                {
+                    var nextActivity = new TorrServerUpdateActivity(
+                        TorrServerUpdateActivityStage.Downloading, Math.Round(0.06 + ((percent / 100.0) * 0.84), 3), target.Version, TorrServerUpdateActivityKind.Downgrade);
+                    if (!Equals(TorrServerUpdateActivity, nextActivity))
+                        TorrServerUpdateActivity = nextActivity;
+                }
+            });
+            var outcome = await controller
+                .ExecuteAsync(path, target, available, simulated: false, progress: progress, cancellationToken: token)
+                .ConfigureAwait(true);
+
+            switch (outcome.Status)
+            {
+                case TorrServerDowngradeStatus.Installed:
+                    installed = true;
+                    executableSelectionChanged = true;
+                    ClearLoadedServerSettings();
+                    _failedAutomaticTorrServerVersion = null;
+                    UpdatesInstalledVersion = outcome.TargetVersion ?? target.Version;
+                    if (!string.IsNullOrWhiteSpace(outcome.InstalledExecutablePath))
+                        TorrServerExecutableChanged?.Invoke(this, outcome.InstalledExecutablePath!);
+                    _olderMatrixReleases.Clear();
+                    SelectedMatrixDowngrade = null;
+                    SetAvailableTorrServerUpdate(null);
+                    MatrixDowngradeMessageIsSimulated = false;
+                    MatrixDowngradeMessage = Localization.Loc.Format(
+                        "SettingsPage.Downgrade.Result.Installed",
+                        "Real downgrade installed {0}. The previous executable was retained. Automatic updates are paused in test mode until you end test mode or restart the app.",
+                        target.Version);
+                    // Match the reference downgrade test pause without letting
+                    // automatic updates immediately re-upgrade.
+                    SetDowngradeTestModeInternal(true, "downgrade_completed");
+                    _notificationDispatcher?.NotifyTorrServerUpdated(target.Version);
+                    var completed = new TorrServerUpdateActivity(
+                        TorrServerUpdateActivityStage.Completed, 1, target.Version, TorrServerUpdateActivityKind.Downgrade);
+                    TorrServerUpdateActivity = completed;
+                    _ = ClearCompletedTorrServerUpdateActivityAsync(completed);
+                    ReportFeedback(InfoBarSeverity.Success,
+                        Localization.Loc.Get("SettingsPage.Downgrade.Feedback.Title", "TorrServer downgrade"),
+                        MatrixDowngradeMessage);
+                    break;
+                case TorrServerDowngradeStatus.Cancelled:
+                    MatrixDowngradeMessage = Localization.Loc.Get(
+                        "SettingsPage.Downgrade.Result.Cancelled", "Downgrade cancelled. Nothing was changed.");
+                    ReportFeedback(InfoBarSeverity.Informational,
+                        Localization.Loc.Get("SettingsPage.Downgrade.Feedback.Title", "TorrServer downgrade"),
+                        MatrixDowngradeMessage);
+                    break;
+                case TorrServerDowngradeStatus.Rejected:
+                    MatrixDowngradeMessage = FormatDowngradeRejection(outcome);
+                    ReportFeedback(InfoBarSeverity.Warning,
+                        Localization.Loc.Get("SettingsPage.Downgrade.Feedback.Title", "TorrServer downgrade"),
+                        MatrixDowngradeMessage);
+                    break;
+                default:
+                    MatrixDowngradeMessage = Localization.Loc.Format(
+                        "SettingsPage.Downgrade.Result.Failed",
+                        "Downgrade failed: {0}",
+                        outcome.Error ?? Localization.Loc.Get("SettingsPage.Downgrade.Result.UnknownError", "unknown error"));
+                    ReportFeedback(InfoBarSeverity.Error,
+                        Localization.Loc.Get("SettingsPage.Downgrade.Feedback.FailedTitle", "TorrServer downgrade failed"),
+                        MatrixDowngradeMessage);
+                    _notificationDispatcher?.NotifyCriticalError(MatrixDowngradeMessage);
+                    break;
+            }
+        }
+        catch (System.OperationCanceledException)
+        {
+            MatrixDowngradeMessage = Localization.Loc.Get(
+                "SettingsPage.Downgrade.Result.Cancelled", "Downgrade cancelled. Nothing was changed.");
+            ReportFeedback(InfoBarSeverity.Informational,
+                Localization.Loc.Get("SettingsPage.Downgrade.Feedback.Title", "TorrServer downgrade"),
+                MatrixDowngradeMessage);
+        }
+        catch (System.Exception ex)
+        {
+            _logger.Warning("TorrServerDowngrade", $"downgrade failed error={ex.GetType().Name}");
+            MatrixDowngradeMessage = Localization.Loc.Format(
+                "SettingsPage.Downgrade.Result.Failed", "Downgrade failed: {0}", ex.Message);
+            ReportFeedback(InfoBarSeverity.Error,
+                Localization.Loc.Get("SettingsPage.Downgrade.Feedback.FailedTitle", "TorrServer downgrade failed"),
+                MatrixDowngradeMessage);
+            _notificationDispatcher?.NotifyCriticalError(MatrixDowngradeMessage);
+        }
+        finally
+        {
+            _notificationDispatcher?.SetServerLifecycleSuppressed(false);
+            if (!installed && previousAvailable is not null)
+            {
+                SetAvailableTorrServerUpdate(previousAvailable);
+            }
+            if (executableSelectionChanged)
+            {
+                ClearLoadedServerSettings();
+            }
+            _downgradeCts?.Dispose();
+            _downgradeCts = null;
+            SetIsDowngrading(false);
+            TorrServerUpdateProgress = 0;
+            TorrServerUpdateProgressText = string.Empty;
+            if (TorrServerUpdateActivity is { IsCompleted: false })
+            {
+                TorrServerUpdateActivity = null;
+            }
+        }
+    }
+
+    private void ApplySimulatedDowngradeOutcome(TorrServerDowngradeOutcome outcome)
+    {
+        MatrixDowngradeMessageIsSimulated = true;
+        switch (outcome.Status)
+        {
+            case TorrServerDowngradeStatus.Simulated:
+                MatrixDowngradeMessage = Localization.Loc.Format(
+                    "SettingsPage.Downgrade.Result.Simulated",
+                    "Test mode (simulated): downgrade from {0} to {1} was NOT applied. No files, binaries, server, version, or settings were changed. Steps that would run: {2}.",
+                    outcome.InstalledVersion ?? UpdatesInstalledVersion,
+                    outcome.TargetVersion ?? "-",
+                    FormatDowngradeSteps(outcome.Steps));
+                ReportFeedback(InfoBarSeverity.Informational,
+                    Localization.Loc.Get("SettingsPage.Downgrade.Feedback.SimulatedTitle", "Downgrade test mode (simulated)"),
+                    MatrixDowngradeMessage);
+                break;
+            case TorrServerDowngradeStatus.Rejected:
+                MatrixDowngradeMessage = Localization.Loc.Format(
+                    "SettingsPage.Downgrade.Result.SimulatedRejected",
+                    "Test mode (simulated): downgrade rejected: {0}",
+                    FormatDowngradeRejection(outcome));
+                ReportFeedback(InfoBarSeverity.Warning,
+                    Localization.Loc.Get("SettingsPage.Downgrade.Feedback.SimulatedTitle", "Downgrade test mode (simulated)"),
+                    MatrixDowngradeMessage);
+                break;
+            default:
+                MatrixDowngradeMessage = Localization.Loc.Format(
+                    "SettingsPage.Downgrade.Result.SimulatedFailed",
+                    "Test mode (simulated): downgrade could not be simulated: {0}",
+                    outcome.Error ?? Localization.Loc.Get("SettingsPage.Downgrade.Result.UnknownError", "unknown error"));
+                ReportFeedback(InfoBarSeverity.Warning,
+                    Localization.Loc.Get("SettingsPage.Downgrade.Feedback.SimulatedTitle", "Downgrade test mode (simulated)"),
+                    MatrixDowngradeMessage);
+                break;
+        }
+    }
+
+    private static string FormatDowngradeRejection(TorrServerDowngradeOutcome outcome)
+    {
+        switch (outcome.Rejection)
+        {
+            case TorrServerDowngradeRejection.MissingExecutable:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Rejection.MissingExecutable", "no TorrServer executable is selected.");
+            case TorrServerDowngradeRejection.InstalledVersionUnavailable:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Rejection.VersionUnavailable", "the installed version could not be determined.");
+            case TorrServerDowngradeRejection.MissingTarget:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Rejection.MissingTarget", "no target version was selected.");
+            case TorrServerDowngradeRejection.TargetNotInAvailableList:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Rejection.NotInList", "the selected version is not in the discovered older-release list.");
+            case TorrServerDowngradeRejection.InvalidTargetVersion:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Rejection.InvalidVersion", "the selected release has an invalid version tag.");
+            case TorrServerDowngradeRejection.TagVersionMismatch:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Rejection.TagMismatch", "the release tag and version do not match.");
+            case TorrServerDowngradeRejection.TargetNotOlder:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Rejection.NotOlder", "the selected version is not older than the installed version.");
+            case TorrServerDowngradeRejection.SelectionChanged:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Rejection.SelectionChanged", "the selected TorrServer executable changed before the downgrade could be applied.");
+            default:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Result.UnknownError", "unknown error");
+        }
+    }
+
+    private static string FormatDowngradeSteps(System.Collections.Generic.IReadOnlyList<TorrServerDowngradeStep> steps)
+    {
+        if (steps is null || steps.Count == 0) return string.Empty;
+        var labels = new System.Collections.Generic.List<string>(steps.Count);
+        foreach (var step in steps) labels.Add(FormatDowngradeStep(step));
+        return string.Join(" -> ", labels);
+    }
+
+    private static string FormatDowngradeStep(TorrServerDowngradeStep step)
+    {
+        switch (step)
+        {
+            case TorrServerDowngradeStep.ValidateTarget:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Step.Validate", "validate target");
+            case TorrServerDowngradeStep.DownloadAndVerify:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Step.Download", "download and verify (host allowlist, checksum, PE x64, version)");
+            case TorrServerDowngradeStep.RetainPrevious:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Step.Retain", "retain previous executable");
+            case TorrServerDowngradeStep.StopServer:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Step.Stop", "stop TorrServer");
+            case TorrServerDowngradeStep.ApplyBinary:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Step.Apply", "select older executable");
+            case TorrServerDowngradeStep.StartAndHealthCheck:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Step.Start", "start and health-check (12 s)");
+            case TorrServerDowngradeStep.RestorePreviousOnFailure:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Step.Restore", "restore previous on failure");
+            case TorrServerDowngradeStep.Complete:
+                return Localization.Loc.Get("SettingsPage.Downgrade.Step.Complete", "complete");
+            default:
+                return step.ToString();
+        }
+    }
+
+    // PM-006: TorrServe NT application self-update (portable ZIP) and What's New.
+    // All network and ZIP work is delegated to AppUpdateManager; applying is
+    // performed only after the app exits by the narrow helper. The VM never
+    // touches install files itself.
+    private AppUpdateRelease? _availableAppUpdate;
+    private StagedAppUpdate? _stagedAppUpdate;
+    private AppUpdateApplySchedule? _appUpdateApplySchedule;
+    private bool _isScoopManagedApp;
+    private bool _isCheckingForAppUpdate;
+    private bool _isDownloadingAppUpdate;
+    private bool _isApplyPending;
+    private double _appUpdateProgress;
+    private string _appUpdateProgressText = string.Empty;
+    private string _appUpdateStatusMessage = string.Empty;
+    private string _whatsNewVersion = string.Empty;
+    private string _whatsNewBody = string.Empty;
+    private bool _hasWhatsNew;
+
+    public string CurrentAppVersion
+    {
+        get
+        {
+            var current = AppUpdateStartup.CurrentVersion();
+            return current is null ? "-" : "v" + current;
+        }
+    }
+
+    public bool IsScoopManagedApp => _isScoopManagedApp;
+
+    public bool ShowAvailableAppUpdate => _availableAppUpdate is not null;
+
+    public string AvailableAppUpdateVersion =>
+        _availableAppUpdate is null ? string.Empty : "v" + _availableAppUpdate.Version;
+
+    public string AvailableAppUpdateNotes => _availableAppUpdate?.ReleaseNotes ?? string.Empty;
+
+    public bool IsCheckingForAppUpdate
+    {
+        get => _isCheckingForAppUpdate;
+        private set
+        {
+            if (_isCheckingForAppUpdate == value) return;
+            _isCheckingForAppUpdate = value;
+            RaisePropertyChanged();
+            RaiseAppUpdateButtonState();
+        }
+    }
+
+    public bool IsDownloadingAppUpdate
+    {
+        get => _isDownloadingAppUpdate;
+        private set
+        {
+            if (_isDownloadingAppUpdate == value) return;
+            _isDownloadingAppUpdate = value;
+            RaisePropertyChanged();
+            RaiseAppUpdateButtonState();
+        }
+    }
+
+    public bool IsApplyPending
+    {
+        get => _isApplyPending;
+        private set
+        {
+            if (_isApplyPending == value) return;
+            _isApplyPending = value;
+            RaisePropertyChanged();
+            RaiseAppUpdateButtonState();
+        }
+    }
+
+    public bool CanCheckForAppUpdate =>
+        _appUpdateManager is not null && !_isCheckingForAppUpdate && !_isDownloadingAppUpdate && !_isApplyPending;
+
+    public bool CanInstallAppUpdate =>
+        _appUpdateManager is not null && _appUpdateInstaller is not null && _availableAppUpdate is not null
+        && !_isCheckingForAppUpdate && !_isDownloadingAppUpdate && !_isApplyPending;
+
+    public bool ShowAppUpdateInstallButton => _availableAppUpdate is not null && !_isApplyPending;
+
+    public bool ShowAppUpdateRestartButton => _isApplyPending;
+
+    public bool CanRestartToApplyAppUpdate => _isApplyPending && !_isDownloadingAppUpdate;
+
+    public double AppUpdateProgress
+    {
+        get => _appUpdateProgress;
+        private set
+        {
+            if (_appUpdateProgress == value) return;
+            _appUpdateProgress = value;
+            RaisePropertyChanged();
+        }
+    }
+
+    public string AppUpdateProgressText
+    {
+        get => _appUpdateProgressText;
+        private set
+        {
+            if (_appUpdateProgressText == value) return;
+            _appUpdateProgressText = value;
+            RaisePropertyChanged();
+        }
+    }
+
+    public string AppUpdateStatusText =>
+        string.IsNullOrEmpty(_appUpdateStatusMessage)
+            ? Localization.Loc.Get("SettingsPage.AppUpdates.Status.Idle", "Check for a newer release from GitHub.")
+            : _appUpdateStatusMessage;
+
+    public bool HasWhatsNew => _hasWhatsNew;
+
+    public string WhatsNewTitle =>
+        string.IsNullOrEmpty(_whatsNewVersion)
+            ? Localization.Loc.Get("SettingsPage.AppUpdates.WhatsNew.Title", "What's new")
+            : Localization.Loc.Format("SettingsPage.AppUpdates.WhatsNew.Title", "What's new in {0}", "v" + _whatsNewVersion);
+
+    public string WhatsNewBody => _whatsNewBody;
+
+    public async System.Threading.Tasks.Task LoadAppUpdateStateAsync(
+        System.Threading.CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var scoop = ScoopInstallDetector.IsScoopManaged(AppContext.BaseDirectory);
+            if (_isScoopManagedApp != scoop)
+            {
+                _isScoopManagedApp = scoop;
+                RaisePropertyChanged(nameof(IsScoopManagedApp));
+                RaiseAppUpdateButtonState();
+            }
+        }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] Scoop detection failed: {ex.GetType().Name}");
+        }
+
+        if (_whatsNewService is null) return;
+        try
+        {
+            var last = _whatsNewService.GetLastApplyResult();
+            if (last is not null && string.IsNullOrEmpty(_appUpdateStatusMessage))
+            {
+                var message = string.Equals(last.Status, "Success", System.StringComparison.OrdinalIgnoreCase)
+                    ? Localization.Loc.Format("SettingsPage.AppUpdates.Status.Installed", "Version {0} was installed.", "v" + last.Version)
+                    : last.Message;
+                SetAppUpdateStatus(message);
+            }
+            var pending = await _whatsNewService.GetPendingAsync(cancellationToken).ConfigureAwait(true);
+            ApplyWhatsNew(pending);
+        }
+        catch (System.OperationCanceledException) { }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] What's New load failed: {ex.GetType().Name}");
+        }
+    }
+
+    public async System.Threading.Tasks.Task CheckForAppUpdateAsync(
+        System.Threading.CancellationToken cancellationToken = default)
+    {
+        if (_appUpdateManager is null || _isCheckingForAppUpdate || _isDownloadingAppUpdate) return;
+        if (_isScoopManagedApp)
+        {
+            var guidance = Localization.Loc.Get(
+                "SettingsPage.AppUpdates.ScoopGuidance",
+                "This installation is managed by Scoop. Update it with 'scoop update torrserve-nt' instead of the in-app updater.");
+            SetAppUpdateStatus(guidance);
+            ReportFeedback(InfoBarSeverity.Warning, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), guidance);
+            return;
+        }
+        IsCheckingForAppUpdate = true;
+        SetAppUpdateStatus(Localization.Loc.Get("SettingsPage.AppUpdates.Status.Checking", "Checking for updates..."));
+        try
+        {
+            var current = AppUpdateStartup.CurrentVersion()
+                ?? throw new AppUpdateException(AppUpdateErrorKind.Unknown, "The current application version could not be determined.");
+            var update = await _appUpdateManager.CheckForUpdateAsync(current, cancellationToken).ConfigureAwait(true);
+            if (update is null)
+            {
+                SetAvailableAppUpdate(null);
+                var upToDate = Localization.Loc.Format("SettingsPage.AppUpdates.Status.UpToDate", "You are running the latest version ({0}).", "v" + current);
+                SetAppUpdateStatus(upToDate);
+                ReportFeedback(InfoBarSeverity.Informational, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), upToDate);
+                return;
+            }
+            SetAvailableAppUpdate(update);
+            var available = Localization.Loc.Format("SettingsPage.AppUpdates.Status.Available", "Version {0} is available.", "v" + update.Version);
+            SetAppUpdateStatus(available);
+            ReportFeedback(InfoBarSeverity.Informational, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), available);
+        }
+        catch (System.OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        catch (AppUpdateException ex)
+        {
+            var message = DescribeAppUpdateError(ex);
+            SetAppUpdateStatus(message);
+            ReportFeedback(InfoBarSeverity.Error, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), message);
+        }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] App update check failed: {ex.GetType().Name}");
+            var message = Localization.Loc.Get("AppUpdate.Error.Unknown", "The update check failed.");
+            SetAppUpdateStatus(message);
+            ReportFeedback(InfoBarSeverity.Error, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), message);
+        }
+        finally
+        {
+            IsCheckingForAppUpdate = false;
+        }
+    }
+
+    public async System.Threading.Tasks.Task DownloadAndInstallAppUpdateAsync(
+        System.Threading.CancellationToken cancellationToken = default)
+    {
+        var update = _availableAppUpdate;
+        if (update is null || _appUpdateManager is null || _appUpdateInstaller is null
+            || _isDownloadingAppUpdate || _isApplyPending) return;
+        IsDownloadingAppUpdate = true;
+        AppUpdateProgress = 0;
+        AppUpdateProgressText = Localization.Loc.Format("SettingsPage.AppUpdates.Progress.Downloading", "Downloading {0}%", 0);
+        SetAppUpdateStatus(Localization.Loc.Get("SettingsPage.AppUpdates.Status.Downloading", "Downloading and verifying the update..."));
+        try
+        {
+            var progress = new System.Progress<AppUpdateProgress>(value =>
+            {
+                AppUpdateProgress = value.Fraction;
+                AppUpdateProgressText = value.Stage switch
+                {
+                    AppUpdateStage.Downloading => Localization.Loc.Format(
+                        "SettingsPage.AppUpdates.Progress.Downloading", "Downloading {0}%", System.Math.Round(value.Fraction * 100)),
+                    AppUpdateStage.Verifying => Localization.Loc.Get(
+                        "SettingsPage.AppUpdates.Progress.Verifying", "Verifying SHA-256 checksum..."),
+                    _ => Localization.Loc.Get("SettingsPage.AppUpdates.Progress.Extracting", "Validating and extracting the update..."),
+                };
+            });
+            var staged = await _appUpdateManager.DownloadAndStageAsync(update, progress, cancellationToken).ConfigureAwait(true);
+            _stagedAppUpdate = staged;
+            var current = AppUpdateStartup.CurrentVersion()
+                ?? throw new AppUpdateException(AppUpdateErrorKind.Unknown, "The current application version could not be determined.");
+            var schedule = await _appUpdateInstaller
+                .PrepareApplyAsync(staged, current, AppContext.BaseDirectory, cancellationToken)
+                .ConfigureAwait(true);
+            _appUpdateApplySchedule = schedule;
+            IsApplyPending = true;
+            var ready = Localization.Loc.Format(
+                "SettingsPage.AppUpdates.Status.ReadyToInstall",
+                "Version {0} is downloaded and verified. Restart to install it.",
+                "v" + update.Version);
+            SetAppUpdateStatus(ready);
+            ReportFeedback(InfoBarSeverity.Success, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), ready);
+        }
+        catch (System.OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        catch (AppUpdateException ex)
+        {
+            _stagedAppUpdate = null;
+            var message = DescribeAppUpdateError(ex);
+            SetAppUpdateStatus(message);
+            ReportFeedback(InfoBarSeverity.Error, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), message);
+        }
+        catch (System.Exception ex)
+        {
+            _stagedAppUpdate = null;
+            System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] App update download failed: {ex.GetType().Name}");
+            var message = Localization.Loc.Get("AppUpdate.Error.Unknown", "The update could not be downloaded.");
+            SetAppUpdateStatus(message);
+            ReportFeedback(InfoBarSeverity.Error, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), message);
+        }
+        finally
+        {
+            IsDownloadingAppUpdate = false;
+            AppUpdateProgress = 0;
+            AppUpdateProgressText = string.Empty;
+        }
+    }
+
+    public async System.Threading.Tasks.Task ApplyPendingAppUpdateAsync()
+    {
+        var schedule = _appUpdateApplySchedule;
+        if (schedule is null || _appUpdateInstaller is null || _isDownloadingAppUpdate) return;
+        if (!_appUpdateInstaller.StartHelper(schedule, System.Environment.ProcessId))
+        {
+            _appUpdateApplySchedule = null;
+            _stagedAppUpdate = null;
+            IsApplyPending = false;
+            var failed = Localization.Loc.Get(
+                "SettingsPage.AppUpdates.Status.HelperFailed",
+                "The update helper could not be started. The current version was kept.");
+            SetAppUpdateStatus(failed);
+            ReportFeedback(InfoBarSeverity.Error, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), failed);
+            return;
+        }
+        SetAppUpdateStatus(Localization.Loc.Get("SettingsPage.AppUpdates.Status.Restarting", "Restarting to finish the update..."));
+        // The helper waits for this process to exit before touching any file.
+        if (Microsoft.UI.Xaml.Application.Current is TorrServe.Windows.App)
+        {
+            await App.ShutdownAsync();
+        }
+    }
+
+    public async System.Threading.Tasks.Task AcknowledgeWhatsNewAsync(
+        System.Threading.CancellationToken cancellationToken = default)
+    {
+        if (_whatsNewService is null || !_hasWhatsNew) return;
+        try
+        {
+            await _whatsNewService.AcknowledgeAsync(_whatsNewVersion, cancellationToken).ConfigureAwait(true);
+        }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] What's New acknowledgement failed: {ex.GetType().Name}");
+        }
+        _hasWhatsNew = false;
+        RaisePropertyChanged(nameof(HasWhatsNew));
+    }
+
+    private void ApplyWhatsNew(AppWhatsNewRecord? record)
+    {
+        if (record is null)
+        {
+            if (_hasWhatsNew)
+            {
+                _hasWhatsNew = false;
+                RaisePropertyChanged(nameof(HasWhatsNew));
+            }
+            return;
+        }
+        _whatsNewVersion = record.Version;
+        _whatsNewBody = record.ReleaseNotes ?? string.Empty;
+        _hasWhatsNew = true;
+        RaisePropertyChanged(nameof(WhatsNewTitle));
+        RaisePropertyChanged(nameof(WhatsNewBody));
+        RaisePropertyChanged(nameof(HasWhatsNew));
+    }
+
+    private void SetAvailableAppUpdate(AppUpdateRelease? update)
+    {
+        _availableAppUpdate = update;
+        RaisePropertyChanged(nameof(ShowAvailableAppUpdate));
+        RaisePropertyChanged(nameof(AvailableAppUpdateVersion));
+        RaisePropertyChanged(nameof(AvailableAppUpdateNotes));
+        RaiseAppUpdateButtonState();
+    }
+
+    private void SetAppUpdateStatus(string message)
+    {
+        _appUpdateStatusMessage = message;
+        RaisePropertyChanged(nameof(AppUpdateStatusText));
+    }
+
+    private void RaiseAppUpdateButtonState()
+    {
+        RaisePropertyChanged(nameof(CanCheckForAppUpdate));
+        RaisePropertyChanged(nameof(CanInstallAppUpdate));
+        RaisePropertyChanged(nameof(ShowAppUpdateInstallButton));
+        RaisePropertyChanged(nameof(ShowAppUpdateRestartButton));
+        RaisePropertyChanged(nameof(CanRestartToApplyAppUpdate));
+    }
+
+    private static string DescribeAppUpdateError(AppUpdateException ex)
+        => Localization.Loc.Get("AppUpdate.Error." + ex.Kind, ex.Message);
 
     // TSB-2: keep the completed checkmark briefly (macOS 1.4 s,
     // AppDelegate+Actions.swift:302-318), then drop the activity.
@@ -2795,13 +3987,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             : GetDefaultOfflineDownloadDirectoryDisplay();
 
     private static string GetDefaultOfflineDownloadDirectoryDisplay()
-    {
-        // Mirrors the hardcoded fallback in AppServices.GetDownloadsDirectory —
-        // "%LOCALAPPDATA%\TorrServe Silicon\TorrServer\Library\Downloads".
-        var local = System.Environment.GetFolderPath(
-            System.Environment.SpecialFolder.LocalApplicationData);
-        return System.IO.Path.Combine(local, "TorrServe Silicon", "TorrServer", "Library", "Downloads");
-    }
+        => TorrServe.Windows.Storage.StoragePaths.DownloadsDirectory;
 
     public async Task ApplyOfflineDownloadDirectoryFromPickerAsync(string path, CancellationToken ct = default)
     {
@@ -3945,7 +5131,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         DownloadError = null;
         try
         {
-            var progress = new Progress<double>(value => DownloadProgress = value);
+            var progress = new Progress<double>(value =>
+            {
+                var percent = Math.Clamp((int)Math.Round(value * 100), 0, 100);
+                DownloadProgress = percent / 100.0;
+            });
             var path = await _binaryManager.DownloadLatestAsync(progress, cancellationToken).ConfigureAwait(true);
             LastDownloadedPath = path;
             await TorrServe.Windows.Settings.TorrServerBinarySettings.SetAsync(_store, path, cancellationToken).ConfigureAwait(true);
@@ -4536,7 +5726,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     private void RaisePropertyChanged([CallerMemberName] string? name = null)
     {
-        if (_dispatcher.HasThreadAccess)
+        if (_dispatcher is null || _dispatcher.HasThreadAccess)
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         else
             _dispatcher.TryEnqueue(() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name)));

@@ -30,6 +30,12 @@ public interface ITorrServerClient
     Task CheckHealthAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// PM-063: MatriX <c>/viewed</c> list for one torrent. Returns an empty
+    /// list when the server has no viewed state for the hash.
+    /// </summary>
+    Task<IReadOnlyList<TorrentViewedFile>> GetViewedFilesAsync(string torrentHash, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Sidebar-speed source, mirroring macOS
     /// <c>Sources/Core/TorrServer/TorrServerSpeedMonitor.swift</c>: GET
     /// <c>/stat</c> and return the cumulative <c>BytesReadData</c> counter
@@ -108,8 +114,10 @@ public interface IJackettClient
     Task CheckAsync(JackettConfiguration configuration, CancellationToken cancellationToken = default);
 
     // SP-11: resolves an HTTP-only result's enclosure into either a magnet
-    // string or the .torrent payload so the add flow can upload it.
-    Task<JackettDownloadPayload> DownloadAsync(TorrentSearchResult result, CancellationToken cancellationToken = default);
+    // string or the .torrent payload so the add flow can upload it. The
+    // configured server is required so every download URL and redirect is
+    // validated against the Jackett origin before it is requested.
+    Task<JackettDownloadPayload> DownloadAsync(JackettConfiguration configuration, TorrentSearchResult result, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -227,8 +235,8 @@ public interface IOfflineDownloader
     /// changes (add / remove / replace). LibraryVM subscribes so the
     /// per-file offline-status cache stays in sync with history rows
     /// that InitializeAsync lands asynchronously after the Library has
-    /// already rendered (race on cold-start — see
-    /// reports/sf1rf122-explorer-localfile.md §1.3).
+    /// already rendered (cold-start race between the asynchronous history
+    /// load and the Library render).
     /// </summary>
     event EventHandler? RowsChanged;
 }

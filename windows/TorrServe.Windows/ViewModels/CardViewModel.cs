@@ -149,9 +149,8 @@ public sealed class CardViewModel : INotifyPropertyChanged
             t.ConnectedSeeders, _owner.SeedsLabel);
         PeersText = string.Format(CultureInfo.CurrentCulture, "{0} {1}",
             Math.Max(t.ActivePeers, t.TotalPeers), _owner.PeersLabel);
-        SpeedText = t.DownloadSpeed > 0
-            ? LibraryViewModel.FormatBytes((long)t.DownloadSpeed) + "/s"
-            : "0 KB/s";
+        SpeedText = TorrServe.Windows.Settings.SpeedFormatter.Format(
+            t.DownloadSpeed, TorrServe.Windows.Settings.SpeedDisplaySettings.Current);
         SizeText = LibraryViewModel.FormatBytes(t.TorrentSize);
 
         BufferingVisible = t.Stat == 2 && t.PreloadSize > 0;

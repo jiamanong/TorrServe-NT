@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -5,6 +6,8 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using TorrServe.Core.Abstractions;
 using TorrServe.Core.Models;
+using TorrServe.Core.Services.BackendLog;
+using TorrServe.Core.Services.TorrentMetainfo;
 
 namespace TorrServe.Core.Services;
 
@@ -32,11 +35,16 @@ public sealed class TorrServerHttpClient : ITorrServerClient
     private static readonly TimeSpan UploadTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan PreloadTimeout = TimeSpan.FromSeconds(60);
 
-    public TorrServerHttpClient(HttpClient httpClient, Uri? baseUri = null)
+    public TorrServerHttpClient(HttpClient httpClient, Uri? baseUri = null, TorrentMetadataStore? metadataStore = null)
     {
         _httpClient = httpClient;
         _baseUri = EnsureTrailingSlash(baseUri ?? httpClient.BaseAddress ?? new Uri("http://127.0.0.1:8090/"));
+        _metadataStore = metadataStore;
     }
+
+    // R-25 A0: raw .torrent capture sink. Null in old compositions/tests, in
+    // which case uploads behave as before and offline content stays Unverified.
+    private readonly TorrentMetadataStore? _metadataStore;
 
     public async Task<IReadOnlyList<NativeTorrent>> ListTorrentsAsync(CancellationToken cancellationToken = default)
     {
@@ -98,12 +106,48 @@ public sealed class TorrServerHttpClient : ITorrServerClient
         Stream torrent, string fileName, string title = "", string poster = "", string category = "",
         CancellationToken cancellationToken = default)
     {
+        // R-25 A0: buffer the raw .torrent bytes before TorrServer sees them.
+        // The multipart form disposes the stream it wraps, so capture must be
+        // complete before construction and the upload uses its own copy.
+        byte[] torrentBytes;
+        using (var buffer = new MemoryStream())
+        {
+            var chunk = new byte[81920];
+            int read;
+            while ((read = await torrent.ReadAsync(chunk.AsMemory(0, chunk.Length), cancellationToken).ConfigureAwait(false)) > 0)
+            {
+                if (buffer.Length + read > TorrentMetadataStore.MaxTorrentBytes)
+                    throw TorrentAddDiagnostics.InvalidData(new TorrentDiagnostic(
+                        TorrentAddError.ResourceLimit, TorrentAddStage.Upload, "upload-too-large",
+                        "Torrent file exceeds the 64 MiB upload limit."));
+                buffer.Write(chunk, 0, read);
+            }
+            torrentBytes = buffer.ToArray();
+        }
+        if (_metadataStore is not null && torrentBytes.Length > 0)
+        {
+            try
+            {
+                await _metadataStore.SaveAsync(torrentBytes, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // Capture is additive: an I/O failure must not break adding the
+                // torrent, and the missing metadata keeps content Unverified.
+                Debug.WriteLine($"[TorrServerHttpClient] Torrent metadata capture failed: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
         using var form = new MultipartFormDataContent();
         form.Add(new StringContent("true"), "save");
         if (!string.IsNullOrEmpty(title)) form.Add(new StringContent(title), "title");
         if (!string.IsNullOrEmpty(poster)) form.Add(new StringContent(poster), "poster");
         if (!string.IsNullOrEmpty(category)) form.Add(new StringContent(category), "category");
-        var fileContent = new StreamContent(torrent);
+        var fileContent = new StreamContent(new MemoryStream(torrentBytes, writable: false));
         fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/x-bittorrent");
         form.Add(fileContent, "file", Path.GetFileName(fileName));
 
@@ -112,18 +156,38 @@ public sealed class TorrServerHttpClient : ITorrServerClient
             idleTimeout: UploadTimeout,
             resourceTimeout: Timeout.InfiniteTimeSpan,
             userToken: cancellationToken);
-        using var response = await _httpClient.PostAsync(new Uri(_baseUri, "torrent/upload"), form, timeout.Token);
-        await EnsureSuccessAsync(response, cancellationToken);
-        await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var document = await JsonDocument.ParseAsync(body, cancellationToken: cancellationToken);
-        if (document.RootElement.ValueKind == JsonValueKind.Array)
-            return document.RootElement.Deserialize<List<NativeTorrent>>(_jsonOptions) ?? [];
-        if (document.RootElement.ValueKind == JsonValueKind.Object)
+        try
         {
-            var single = document.RootElement.Deserialize<NativeTorrent>(_jsonOptions);
-            return single is null ? [] : [single];
+            using var response = await _httpClient.PostAsync(new Uri(_baseUri, "torrent/upload"), form, timeout.Token);
+            await EnsureSuccessAsync(response, cancellationToken, TorrentAddStage.Upload);
+            await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var document = await JsonDocument.ParseAsync(body, cancellationToken: cancellationToken);
+            if (document.RootElement.ValueKind == JsonValueKind.Array)
+                return document.RootElement.Deserialize<List<NativeTorrent>>(_jsonOptions) ?? [];
+            if (document.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                var single = document.RootElement.Deserialize<NativeTorrent>(_jsonOptions);
+                return single is null ? [] : [single];
+            }
+            return [];
         }
-        return [];
+        catch (OperationCanceledException error) when (!cancellationToken.IsCancellationRequested && timeout.IsIdleTimeout)
+        {
+            throw TorrentAddDiagnostics.Http(new TorrentDiagnostic(
+                TorrentAddError.Timeout, TorrentAddStage.Upload, "timeout",
+                "TorrServer did not respond in time."), null, error);
+        }
+        catch (HttpRequestException error) when (!TorrentAddDiagnostics.TryGet(error, out _))
+        {
+            var diagnostic = TorrentAddDiagnostics.Classify(error, TorrentAddStage.Upload);
+            throw TorrentAddDiagnostics.Http(diagnostic, error.StatusCode, error);
+        }
+        catch (JsonException error)
+        {
+            throw TorrentAddDiagnostics.InvalidData(new TorrentDiagnostic(
+                TorrentAddError.Http, TorrentAddStage.Upload, "invalid-upload-response",
+                "TorrServer returned an invalid upload response."), error);
+        }
     }
 
     public async Task UpdateMetadataAsync(
@@ -170,6 +234,17 @@ public sealed class TorrServerHttpClient : ITorrServerClient
             userToken: cancellationToken);
         using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseContentRead, timeout.Token);
         await EnsureSuccessAsync(response, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<TorrentViewedFile>> GetViewedFilesAsync(
+        string torrentHash, CancellationToken cancellationToken = default)
+    {
+        using var response = await PostAsync("viewed", new { action = "list", hash = torrentHash }, JsonTimeout, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+        var json = await response.Content.ReadAsStringAsync(cancellationToken);
+        return string.IsNullOrWhiteSpace(json)
+            ? []
+            : JsonSerializer.Deserialize<List<TorrentViewedFile>>(json, _jsonOptions) ?? [];
     }
 
     public async Task CheckHealthAsync(CancellationToken cancellationToken = default)
@@ -247,13 +322,25 @@ public sealed class TorrServerHttpClient : ITorrServerClient
         return await _httpClient.SendAsync(request, HttpCompletionOption.ResponseContentRead, timeoutPolicy.Token);
     }
 
-    private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken, TorrentAddStage stage = TorrentAddStage.Add)
     {
         if (response.IsSuccessStatusCode) return;
         var body = (await response.Content.ReadAsStringAsync(cancellationToken)).Trim();
         if (body.Length == 0)
             body = $"TorrServer returned HTTP {(int)response.StatusCode} ({response.StatusCode}).";
-        throw new HttpRequestException(body, null, response.StatusCode);
+        var status = (int)response.StatusCode;
+        var error = response.StatusCode switch
+        {
+            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => TorrentAddError.Authentication,
+            HttpStatusCode.NotFound => TorrentAddError.InvalidEndpoint,
+            _ => TorrentAddError.Http,
+        };
+        // TorrServer error bodies are server-supplied text; scrub before it
+        // reaches the UI or the diagnostic log.
+        var message = BackendLogSanitizer.SanitizeSingleLine(body, 300);
+        throw TorrentAddDiagnostics.Http(
+            new TorrentDiagnostic(error, stage, $"http-{status}", message, status),
+            response.StatusCode);
     }
 
     private static Uri EnsureTrailingSlash(Uri uri)

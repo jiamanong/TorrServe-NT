@@ -59,7 +59,6 @@
         <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
         <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
         <converters:LongToByteSizeConverter x:Key="LongToByteSize" />
-        <converters:StringToSafeBitmapImageConverter x:Key="StringToSafeBitmapImage" />
 
         <!--
             V-08 iter4: shared interactive-surface style for Posters tiles and
@@ -461,7 +460,7 @@
                                   HorizontalAlignment="Center"
                                   VerticalAlignment="Center"/>
                         <!-- V-08 (C1): poster from Library metadata; blank URL leaves the placeholder glyph. -->
-                        <Image Source="{x:Bind PosterUrl, Mode=OneTime, Converter={StaticResource StringToSafeBitmapImage}}"
+                        <Image controls:ImageCacheBehavior.Url="{x:Bind PosterUrl, Mode=OneTime}"
                                Stretch="UniformToFill"/>
                     </Grid>
                 </Border>
@@ -516,7 +515,7 @@
                                       HorizontalAlignment="Center"
                                       VerticalAlignment="Center"/>
                             <!-- V-08 (C1): poster from Library metadata; blank URL leaves the placeholder glyph. -->
-                            <Image Source="{x:Bind PosterUrl, Mode=OneTime, Converter={StaticResource StringToSafeBitmapImage}}"
+                            <Image controls:ImageCacheBehavior.Url="{x:Bind PosterUrl, Mode=OneTime}"
                                    Stretch="UniformToFill"/>
                         </Grid>
                     </Border>
@@ -624,7 +623,7 @@
                                               HorizontalAlignment="Center"
                                               VerticalAlignment="Center"/>
                                     <!-- V-08 (C1): poster from Library metadata; blank URL leaves the placeholder glyph. -->
-                                    <Image Source="{x:Bind PosterUrl, Mode=OneTime, Converter={StaticResource StringToSafeBitmapImage}}"
+                                    <Image controls:ImageCacheBehavior.Url="{x:Bind PosterUrl, Mode=OneTime}"
                                            Stretch="UniformToFill"/>
                                 </Grid>
                             </controls:AspectRatioPanel>
@@ -680,7 +679,7 @@
                                       HorizontalAlignment="Center"
                                       VerticalAlignment="Center"/>
                             <!-- V-08 (C1): poster from Library metadata; blank URL leaves the placeholder glyph. -->
-                            <Image Source="{x:Bind PosterUrl, Mode=OneTime, Converter={StaticResource StringToSafeBitmapImage}}"
+                            <Image controls:ImageCacheBehavior.Url="{x:Bind PosterUrl, Mode=OneTime}"
                                    Stretch="UniformToFill"/>
                         </Grid>
                     </Border>

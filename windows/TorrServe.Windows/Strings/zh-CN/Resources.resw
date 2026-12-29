@@ -223,7 +223,7 @@
     <value>更新</value>
   </data>
   <data name="SettingsPage.Category.Updates.Subtitle.Text" xml:space="preserve">
-    <value>检查并安装 TorrServer MatriX 更新。</value>
+    <value>更新 TorrServe NT 和 TorrServer MatriX。</value>
   </data>
   <data name="LibraryPage.Master.ViewModeList.AutomationName" xml:space="preserve">
     <value>列表视图</value>
@@ -1548,6 +1548,9 @@
   <data name="TorrServerStatusView.Status.NoConnection" xml:space="preserve">
     <value>未连接</value>
   </data>
+  <data name="TorrServerStatusView.Status.ChooseOrDownload" xml:space="preserve">
+    <value>选择 TorrServer</value>
+  </data>
   <data name="TorrServerStatusView.Lifecycle.Start" xml:space="preserve">
     <value>启动 TorrServer</value>
   </data>
@@ -2105,18 +2108,6 @@
     <value>可用版本会保留。如果更新后无法启动，应用将恢复上一版本。</value>
   </data>
 
-  <data name="SettingsPage.Updates.SiliconUpdates.Title.Text">
-    <value>TorrServe NT 更新</value>
-  </data>
-
-  <data name="SettingsPage.Updates.SiliconUpdates.Unavailable.Text">
-    <value>此版本不可用</value>
-  </data>
-
-  <data name="SettingsPage.Updates.SiliconUpdates.Description.Text">
-    <value>应用自更新随打包发布流水线（W11）提供，不包含在此开发版本中。</value>
-  </data>
-
   <data name="SettingsPage.Keyboard.Intro.Text">
     <value>媒体库快捷键在主窗口中生效。输入时使用标准 Windows 编辑命令。Ctrl+A 会选择当前搜索结果中可见的项目。</value>
   </data>
@@ -2283,6 +2274,9 @@
   <data name="OfflineDownload.Error.DestinationMismatch">
     <value>上次会话意外结束；目标文件大小与预期不符。</value>
   </data>
+  <data name="OfflineDownload.Error.FinalizationUnconfirmed">
+    <value>上次会话在下载完成前结束。现有文件已保持原样。</value>
+  </data>
   <data name="OfflineDownload.Error.PartialMissingPrevious">
     <value>上次会话意外结束；已保存的部分下载文件丢失。</value>
   </data>
@@ -2432,6 +2426,48 @@
   </data>
   <data name="SearchViewModel.Added">
     <value>已添加：{0}</value>
+  </data>
+  <data name="SearchViewModel.AddError.InvalidConfiguration">
+    <value>请检查设置中的服务器地址和 API 密钥。</value>
+  </data>
+  <data name="SearchViewModel.AddError.InvalidEndpoint">
+    <value>未找到服务器端点。请检查服务器地址。</value>
+  </data>
+  <data name="SearchViewModel.AddError.OriginPolicy">
+    <value>下载链接指向其他服务器，已被阻止。</value>
+  </data>
+  <data name="SearchViewModel.AddError.Dns">
+    <value>无法解析服务器地址。</value>
+  </data>
+  <data name="SearchViewModel.AddError.Connect">
+    <value>无法连接到服务器。</value>
+  </data>
+  <data name="SearchViewModel.AddError.Timeout">
+    <value>服务器未及时响应。</value>
+  </data>
+  <data name="SearchViewModel.AddError.Http">
+    <value>服务器返回了错误响应。</value>
+  </data>
+  <data name="SearchViewModel.AddError.Authentication">
+    <value>身份验证失败。请检查服务器凭据。</value>
+  </data>
+  <data name="SearchViewModel.AddError.MalformedBencode">
+    <value>服务器返回了无效的 torrent 文件。</value>
+  </data>
+  <data name="SearchViewModel.AddError.Unsupported">
+    <value>不支持此 torrent 格式。</value>
+  </data>
+  <data name="SearchViewModel.AddError.InvalidMetadata">
+    <value>torrent 元数据无效。</value>
+  </data>
+  <data name="SearchViewModel.AddError.ResourceLimit">
+    <value>torrent 文件超出大小或复杂度限制。</value>
+  </data>
+  <data name="SearchViewModel.AddError.Cancelled">
+    <value>操作已取消。</value>
+  </data>
+  <data name="SearchViewModel.AddError.Unexpected">
+    <value>无法添加 torrent。</value>
   </data>
   <data name="SearchViewModel.AddFailed">
     <value>添加失败：{0}</value>
@@ -2831,6 +2867,9 @@
   </data>
   <data name="SettingsPage.Handler.Feedback.Unregistered">
     <value>TorrServe NT 处理程序注册已移除。magnet: 和 .torrent 的现有默认应用选择（UserChoice）未受影响，因此你之前设为默认的其他应用仍保持默认。</value>
+  </data>
+  <data name="SettingsPage.Handler.Feedback.UnregisterPreserved">
+    <value>部分 TorrServe NT 处理程序条目未更改，因为无法确认它们属于此安装。其他应用和旧版条目未作修改。</value>
   </data>
   <data name="SettingsPage.Playback.Feedback.BrowseFailed">
     <value>浏览播放器失败</value>
@@ -3348,5 +3387,380 @@
 
   <data name="SettingsPage.Metadata.Footer.Keys" xml:space="preserve">
     <value>优先使用你保存的密钥；密钥缺失、为空或已清除时使用内置密钥。密钥仅保存在本地，用于获取海报和简介。</value>
+  </data>
+  <data name="OfflineDownload.Content.Verified">
+    <value>已验证</value>
+  </data>
+  <data name="OfflineDownload.Content.Unverified">
+    <value>未验证</value>
+  </data>
+  <data name="OfflineDownload.Content.Failed">
+    <value>验证失败</value>
+  </data>
+  <data name="OfflineDownload.Error.ContentVerificationFailed">
+    <value>下载内容未通过 torrent 分片校验。已删除损坏的临时文件；请重试下载。</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Title.Text">
+    <value>TorrServe NT</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.CurrentVersion.Text">
+    <value>已安装版本</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.ScoopGuidance.Text">
+    <value>此安装由 Scoop 管理。请使用“scoop update torrserve-nt”更新，而不是应用内更新。</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.AvailableVersion.Text">
+    <value>可用版本</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Footer.Text">
+    <value>更新以便携 ZIP 包形式发布。构建未签名：发布中的 SHA-256 校验和可防止下载损坏或传输中被篡改，但不能独立验证发布者。如果新版本无法启动，将恢复上一版本。</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.CheckButton.Content">
+    <value>检查</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.InstallButton.Content">
+    <value>下载</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.RestartButton.Content">
+    <value>重启并安装</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.WhatsNew.Acknowledge.Content">
+    <value>知道了</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.Idle">
+    <value>检查 GitHub 上的新版本。</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.Checking">
+    <value>正在检查更新...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.UpToDate">
+    <value>您正在使用最新版本 ({0})。</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.Available">
+    <value>版本 {0} 可用。</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.Downloading">
+    <value>正在下载并验证更新...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.ReadyToInstall">
+    <value>版本 {0} 已下载并验证。请重启以安装。</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.HelperFailed">
+    <value>无法启动更新助手。当前版本已保留。</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.Restarting">
+    <value>正在重启以完成更新...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.Installed">
+    <value>已安装版本 {0}。</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Progress.Downloading">
+    <value>正在下载 {0}%</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Progress.Verifying">
+    <value>正在验证 SHA-256 校验和...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Progress.Extracting">
+    <value>正在验证并解压更新...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Feedback.Title">
+    <value>应用更新</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.WhatsNew.Title">
+    <value>{0} 新功能</value>
+  </data>
+  <data name="AppUpdate.Error.Network">
+    <value>无法连接 GitHub Releases。请检查网络连接后重试。</value>
+  </data>
+  <data name="AppUpdate.Error.ApiUnavailable">
+    <value>GitHub Releases 当前不可用。请稍后重试。</value>
+  </data>
+  <data name="AppUpdate.Error.RateLimited">
+    <value>已达到 GitHub Releases 请求限制。请稍后重试。</value>
+  </data>
+  <data name="AppUpdate.Error.InvalidFeed">
+    <value>无法验证发布信息。</value>
+  </data>
+  <data name="AppUpdate.Error.ChecksumMismatch">
+    <value>下载的更新未通过 SHA-256 验证，已丢弃。</value>
+  </data>
+  <data name="AppUpdate.Error.DownloadInterrupted">
+    <value>更新下载被中断或不完整。</value>
+  </data>
+  <data name="AppUpdate.Error.InsufficientSpace">
+    <value>没有足够的可用磁盘空间来准备更新。</value>
+  </data>
+  <data name="AppUpdate.Error.InvalidArchive">
+    <value>更新压缩包未通过验证，已丢弃。</value>
+  </data>
+  <data name="AppUpdate.Error.NotWritable">
+    <value>安装文件夹不可写。请将 TorrServe NT 移至可写文件夹后再更新。</value>
+  </data>
+  <data name="AppUpdate.Error.ScoopManaged">
+    <value>此安装由 Scoop 管理。请使用“scoop update torrserve-nt”而不是应用内更新。</value>
+  </data>
+  <data name="AppUpdate.Error.ApplyFailed">
+    <value>无法应用更新。已保留上一版本。</value>
+  </data>
+  <data name="AppUpdate.Error.Cancelled">
+    <value>更新已取消。</value>
+  </data>
+  <data name="AppUpdate.Error.Unknown">
+    <value>更新时发生意外错误。</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.FullPlaylist.Text" xml:space="preserve">
+    <value>完整播放列表</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.FromFurthestViewed.Text" xml:space="preserve">
+    <value>从最远观看位置开始</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.NoPlaylistPlayers.Text" xml:space="preserve">
+    <value>未检测到支持播放列表的播放器</value>
+  </data>
+  <data name="LibraryViewModel.Playlist.NoPlayableFile" xml:space="preserve">
+    <value>无法生成播放列表：此种子没有可播放的文件。</value>
+  </data>
+  <data name="LibraryViewModel.Playlist.NoPlayer" xml:space="preserve">
+    <value>所选播放列表播放器不可用。请在 设置 -&gt; 播放 中选择支持播放列表的播放器。</value>
+  </data>
+  <data name="LibraryViewModel.Playlist.UnsupportedPlayer" xml:space="preserve">
+    <value>此播放器无法打开 M3U 播放列表。请选择 MPC-BE、MPC-HC、VLC、PotPlayer 或 SMPlayer。</value>
+  </data>
+  <data name="LibraryViewModel.Playlist.BuildFailed" xml:space="preserve">
+    <value>无法生成播放列表：{0}</value>
+  </data>
+  <data name="LibraryViewModel.Playlist.Failed" xml:space="preserve">
+    <value>无法在所选播放器中打开播放列表。</value>
+  </data>
+  <data name="SettingsPage.Updates.SchedulerNote.Text" xml:space="preserve">
+    <value>每 6 小时、应用启动时和应用激活时检查更新。当 TorrServer 任务处于活动状态或开启降级测试模式时，自动安装会暂停。</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.AvailableTestMode" xml:space="preserve">
+    <value>版本 {0} 可用。测试模式下已暂停自动安装。</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.AvailableActiveTasks" xml:space="preserve">
+    <value>版本 {0} 可用。TorrServer 任务处于活动状态时，自动安装已推迟。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Title.Text" xml:space="preserve">
+    <value>降级 MatriX</value>
+  </data>
+  <data name="SettingsPage.Downgrade.CurrentVersion.Text" xml:space="preserve">
+    <value>当前 TorrServer 版本</value>
+  </data>
+  <data name="SettingsPage.Downgrade.TestMode.Toggle.Header" xml:space="preserve">
+    <value>降级测试模式（模拟）</value>
+  </data>
+  <data name="SettingsPage.Downgrade.TestMode.Toggle.Description" xml:space="preserve">
+    <value>暂停自动安装并模拟降级，不更改文件、二进制文件、版本或设置。应用重启后重置。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.TestMode.EndButton.Content" xml:space="preserve">
+    <value>结束测试模式</value>
+  </data>
+  <data name="SettingsPage.Downgrade.TestMode.Status" xml:space="preserve">
+    <value>更新测试模式：已暂停自动安装，降级操作仅模拟。不会更改文件、二进制文件、版本或设置。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.OlderVersions.Header.Text" xml:space="preserve">
+    <value>较旧的 MatriX 版本</value>
+  </data>
+  <data name="SettingsPage.Downgrade.OlderVersions.Description.Text" xml:space="preserve">
+    <value>来自 GitHub 最近 100 个发布版的稳定旧版本。保留之前的可执行文件。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.FindButton.Content" xml:space="preserve">
+    <value>查找旧版本</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Action.Simulate" xml:space="preserve">
+    <value>模拟降级</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Action.Downgrade" xml:space="preserve">
+    <value>降级</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Confirm.Message" xml:space="preserve">
+    <value>将 TorrServer 从 {0} 降级到 {1}？正在运行的服务器将重启，播放会中断。旧版本使用当前服务器数据。如果启动失败，应用会恢复之前的可执行文件。测试模式下自动更新会暂停。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Confirm.Action" xml:space="preserve">
+    <value>安装 {0}</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Confirm.CancelButton.Content" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Progress.CancelButton.Content" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Progress.Preparing" xml:space="preserve">
+    <value>正在准备降级...</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Progress.Downloading" xml:space="preserve">
+    <value>正在下载 {0}%</value>
+  </data>
+  <data name="SettingsPage.Downgrade.NoExecutable" xml:space="preserve">
+    <value>请先在“服务器”中选择 TorrServer 可执行文件，然后再查找旧版本。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.VersionUnavailable" xml:space="preserve">
+    <value>所选 TorrServer 可执行文件未报告 MatriX 版本。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.None" xml:space="preserve">
+    <value>在最近 100 个发布版中未找到较旧的稳定 TorrServer 版本。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.LoadFailed" xml:space="preserve">
+    <value>无法加载旧版本：{0}</value>
+  </data>
+  <data name="SettingsPage.Downgrade.SimulatedBadge.Text" xml:space="preserve">
+    <value>模拟 - 测试模式</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Footer.Text" xml:space="preserve">
+    <value>降级是明确且可逆的：保留之前的可执行文件，复用当前服务器数据和设置；如果启动失败，则恢复之前的版本。测试模式仅模拟，不更改任何内容。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Feedback.Title" xml:space="preserve">
+    <value>TorrServer 降级</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Feedback.FailedTitle" xml:space="preserve">
+    <value>TorrServer 降级失败</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Feedback.SimulatedTitle" xml:space="preserve">
+    <value>降级测试模式（模拟）</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.Installed" xml:space="preserve">
+    <value>真实降级已安装 {0}。已保留之前的可执行文件。自动更新已在测试模式下暂停，直到结束测试模式或重启应用。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.Cancelled" xml:space="preserve">
+    <value>降级已取消。未做任何更改。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.Failed" xml:space="preserve">
+    <value>降级失败：{0}</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.UnknownError" xml:space="preserve">
+    <value>未知错误</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.Simulated" xml:space="preserve">
+    <value>测试模式（模拟）：未应用从 {0} 到 {1} 的降级。未更改文件、二进制文件、服务器、版本或设置。将执行的步骤：{2}。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.SimulatedRejected" xml:space="preserve">
+    <value>测试模式（模拟）：降级被拒绝：{0}</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.SimulatedFailed" xml:space="preserve">
+    <value>测试模式（模拟）：无法模拟降级：{0}</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.MissingExecutable" xml:space="preserve">
+    <value>未选择 TorrServer 可执行文件。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.VersionUnavailable" xml:space="preserve">
+    <value>无法确定已安装的版本。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.MissingTarget" xml:space="preserve">
+    <value>未选择目标版本。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.NotInList" xml:space="preserve">
+    <value>所选版本不在已发现的旧版本列表中。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.InvalidVersion" xml:space="preserve">
+    <value>所选发布版的版本标签无效。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.TagMismatch" xml:space="preserve">
+    <value>发布版标签与版本不匹配。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.NotOlder" xml:space="preserve">
+    <value>所选版本并不比已安装版本旧。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.SelectionChanged" xml:space="preserve">
+    <value>在应用降级之前，所选 TorrServer 可执行文件已更改。</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Validate" xml:space="preserve">
+    <value>验证目标版本</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Download" xml:space="preserve">
+    <value>下载并校验（主机白名单、校验和、PE x64、版本）</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Retain" xml:space="preserve">
+    <value>保留之前的可执行文件</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Stop" xml:space="preserve">
+    <value>停止 TorrServer</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Apply" xml:space="preserve">
+    <value>选择旧的可执行文件</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Start" xml:space="preserve">
+    <value>启动并进行健康检查（12 秒）</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Restore" xml:space="preserve">
+    <value>失败时恢复之前的版本</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Complete" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="UpdateActivity.Title.Downgrading" xml:space="preserve">
+    <value>正在降级</value>
+  </data>
+  <data name="UpdateActivity.Title.DowngradeComplete" xml:space="preserve">
+    <value>降级完成</value>
+  </data>
+  <data name="UpdateActivity.Detail.DowngradePreparing" xml:space="preserve">
+    <value>正在准备降级{0}：</value>
+  </data>
+  <data name="UpdateActivity.Detail.Downgraded" xml:space="preserve">
+    <value>TorrServer 已降级</value>
+  </data>
+  <data name="UpdateActivity.Detail.DowngradedVersion" xml:space="preserve">
+    <value>已降级到 {0}</value>
+  </data>
+  <data name="SettingsPage.Category.Developer.Text" xml:space="preserve">
+    <value>开发者</value>
+  </data>
+  <data name="SettingsPage.Category.Developer.Title.Text" xml:space="preserve">
+    <value>开发者</value>
+  </data>
+  <data name="SettingsPage.Category.Developer.Subtitle.Text" xml:space="preserve">
+    <value>诊断与维护工具。</value>
+  </data>
+  <data name="SettingsPage.Developer.Diagnostics.Title.Text" xml:space="preserve">
+    <value>诊断与维护</value>
+  </data>
+  <data name="SettingsPage.CategorySearch.NoResults.Text" xml:space="preserve">
+    <value>无结果</value>
+  </data>
+  <data name="SettingsPage.SystemTray.SpeedUnit.AutomationName" xml:space="preserve">
+    <value>速度显示单位</value>
+  </data>
+  <data name="SettingsPage.SystemTray.SpeedUnit.Header.Text" xml:space="preserve">
+    <value>速度显示单位</value>
+  </data>
+  <data name="SettingsPage.SystemTray.SpeedUnit.Description.Text" xml:space="preserve">
+    <value>适用于侧边栏、媒体库和系统托盘的速度显示。</value>
+  </data>
+  <data name="SettingsPage.SystemTray.SpeedUnit.Automatic.Content" xml:space="preserve">
+    <value>自动 (KB/s, MB/s)</value>
+  </data>
+  <data name="SettingsPage.SystemTray.SpeedUnit.Megabytes.Content" xml:space="preserve">
+    <value>MB/s</value>
+  </data>
+  <data name="SettingsPage.SystemTray.SpeedUnit.Megabits.Content" xml:space="preserve">
+    <value>Mbit/s</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Title.Text" xml:space="preserve">
+    <value>卸载清理</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Description.Text" xml:space="preserve">
+    <value>卸载 TorrServe NT 前，请移除此应用注册的每用户启动项和 magnet/.torrent 处理程序项。你的设置、媒体库和下载内容不会被删除。</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Confirm.Text" xml:space="preserve">
+    <value>立即移除 TorrServe NT 的启动项和处理程序项？</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Button.Content" xml:space="preserve">
+    <value>移除集成项</value>
+  </data>
+  <data name="SettingsPage.Uninstall.CancelButton.Content" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="SettingsPage.Uninstall.ConfirmButton.Content" xml:space="preserve">
+    <value>移除集成项</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Feedback.Title" xml:space="preserve">
+    <value>卸载清理</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Feedback.Removed" xml:space="preserve">
+    <value>已移除 TorrServe NT 的启动项和处理程序项。设置、媒体库和下载内容未更改。</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Feedback.Preserved" xml:space="preserve">
+    <value>部分项未更改，因为无法确认其属于 TorrServe NT。其他应用和旧版项未被修改。</value>
   </data>
 </root>

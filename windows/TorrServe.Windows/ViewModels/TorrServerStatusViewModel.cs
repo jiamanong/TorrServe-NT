@@ -57,6 +57,32 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
     private string? _lifecycleError;
     private bool _connectionIssue;
 
+    // S2-DEF-01: snapshot of the derived status properties last raised so a
+    // settings update (for example update progress) only notifies the ones
+    // whose values actually changed.
+    private UpdateDerivedSnapshot _updateSnapshot;
+
+    private readonly record struct UpdateDerivedSnapshot(
+        bool HasUpdateActivity,
+        bool UpdateCompleted,
+        bool HasAvailableUpdate,
+        string AvailableUpdateVersion,
+        string UpdateActivityDetail,
+        double UpdateActivityProgress,
+        bool ShowProgressRing,
+        bool ShowUpdateRing,
+        bool ShowUpdateCompleted,
+        bool ShowButtonGlyph,
+        bool CanInstallUpdate,
+        string InstallUpdateTooltip,
+        bool CanStart,
+        bool CanStop,
+        bool CanInteract,
+        string LifecycleTooltip,
+        string SidebarStatusText,
+        string SidebarTooltip,
+        TorrServerStatusKind StatusKind);
+
     public TorrServerStatusViewModel(
         ITorrServerClient client,
         TorrServe.Windows.Services.TorrServerProcessManager processManager,
@@ -76,11 +102,18 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
         // TSB-2: single update owner is SettingsViewModel; mirror its offered
         // update and activity into the sidebar.
         _settings.PropertyChanged += OnSettingsPropertyChanged;
+        // RR-008: follow executable selection changes even when Settings and
+        // the tray have never been opened; SettingsViewModel raises this only
+        // after the new path has been persisted.
+        _settings.TorrServerExecutableChanged += OnTorrServerExecutableChanged;
         // W11-rf1: live language switch for the composed status captions/tooltips.
         TorrServe.Windows.Settings.AppLanguageSettings.Changed += OnAppLanguageChanged;
+        // PM-011: repaint the speed readout when the display unit changes.
+        TorrServe.Windows.Settings.SpeedDisplaySettings.Changed += OnSpeedDisplaySettingsChanged;
 
         // H13 review-fix: capture the UI DispatcherQueue on construction.
         _dispatcher = DispatcherQueue.GetForCurrentThread();
+        _updateSnapshot = CaptureUpdateSnapshot();
 
         // W10.7: persisted path load moved to InitializeAsync() to avoid
         // sync-over-async on the UI dispatcher. MainWindow.OnActivated
@@ -105,6 +138,7 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
             RaisePropertyChanged(nameof(SidebarTooltip));
             RaisePropertyChanged(nameof(StatusKind));
             RaisePropertyChanged(nameof(ActiveBrush));
+            _updateSnapshot = CaptureUpdateSnapshot();
         }
     }
 
@@ -129,6 +163,7 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
         _isLifecycleBusy ? Localization.Loc.Get("TorrServerStatusView.Status.Working", "Working") :
         _lifecycleKind == TorrServerLifecycleKind.Error ? Localization.Loc.Get("TorrServerStatusView.Status.Error", "Error") :
         _status == TorrServerHealthState.Healthy ? Localization.Loc.Get("TorrServerStatusView.Status.Running", "Running") :
+        !_hasExecutablePath ? Localization.Loc.Get("TorrServerStatusView.Status.ChooseOrDownload", "Choose TorrServer") :
         Localization.Loc.Get("TorrServerStatusView.Status.Stopped", "Stopped");
 
     public string StatusTooltip =>
@@ -154,15 +189,23 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
     // isDownloading branch (AppDelegate+Monitoring.swift:34-53).
     // SP-68: derived from StatusKind so red (failed / connection issue) wins
     // over working-orange, matching macOS effectiveStatusKind.
+    // S2-DEF-01: brush instances are cached; allocating a SolidColorBrush on
+    // every refresh kept the UI thread busy during progress storms.
+    private Brush? _failedBrush;
+    private Brush? _workingBrush;
+    private Brush? _runningBrush;
+    private Brush? _stoppedBrush;
+    private Brush? _updateCompletedBrush;
+
     public Brush ActiveBrush => StatusKind switch
     {
-        TorrServerStatusKind.Failed => new SolidColorBrush(Color.FromArgb(0xFF, 0xFF, 0x3B, 0x30)),
-        TorrServerStatusKind.Working => new SolidColorBrush(Color.FromArgb(0xFF, 0xFF, 0x95, 0x00)),
-        TorrServerStatusKind.Running => new SolidColorBrush(Color.FromArgb(0xFF, 0x28, 0xCD, 0x41)),
-        _ => new SolidColorBrush(Colors.Gray),
+        TorrServerStatusKind.Failed => _failedBrush ??= new SolidColorBrush(Color.FromArgb(0xFF, 0xFF, 0x3B, 0x30)),
+        TorrServerStatusKind.Working => _workingBrush ??= new SolidColorBrush(Color.FromArgb(0xFF, 0xFF, 0x95, 0x00)),
+        TorrServerStatusKind.Running => _runningBrush ??= new SolidColorBrush(Color.FromArgb(0xFF, 0x28, 0xCD, 0x41)),
+        _ => _stoppedBrush ??= new SolidColorBrush(Colors.Gray),
     };
 
-    public Brush UpdateCompletedBrush => new SolidColorBrush(Color.FromArgb(0xFF, 0x28, 0xCD, 0x41));
+    public Brush UpdateCompletedBrush => _updateCompletedBrush ??= new SolidColorBrush(Color.FromArgb(0xFF, 0x28, 0xCD, 0x41));
 
     // W10.5: sidebar lifecycle button state. _lifecycleKind mirrors the
     // TorrServerProcessStatus enum + an extra "ExternalRunning" value the
@@ -237,8 +280,12 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
             RaisePropertyChanged(nameof(LifecycleTooltip));
             RaisePropertyChanged(nameof(InstallUpdateTooltip));
             RaisePropertyChanged(nameof(MaterialsTooltip));
+            _updateSnapshot = CaptureUpdateSnapshot();
         });
     }
+
+    private void OnTorrServerExecutableChanged(object? sender, string path)
+        => SetExecutablePath(path);
 
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -247,35 +294,75 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
             && e.PropertyName != nameof(SettingsViewModel.CanInstallTorrServerUpdate)
             && !string.IsNullOrEmpty(e.PropertyName))
             return;
-        Raise(() =>
-        {
-            RaisePropertyChanged(nameof(HasUpdateActivity));
-            RaisePropertyChanged(nameof(UpdateCompleted));
-            RaisePropertyChanged(nameof(HasAvailableUpdate));
+        Raise(RaiseUpdateDerivedChanged);
+    }
+
+    private UpdateDerivedSnapshot CaptureUpdateSnapshot() => new(
+        HasUpdateActivity,
+        UpdateCompleted,
+        HasAvailableUpdate,
+        AvailableUpdateVersion,
+        UpdateActivityDetail,
+        UpdateActivityProgress,
+        ShowProgressRing,
+        ShowUpdateRing,
+        ShowUpdateCompleted,
+        ShowButtonGlyph,
+        CanInstallUpdate,
+        InstallUpdateTooltip,
+        CanStart,
+        CanStop,
+        CanInteract,
+        LifecycleTooltip,
+        SidebarStatusText,
+        SidebarTooltip,
+        StatusKind);
+
+    // S2-DEF-01: notify only derived properties whose value changed since the
+    // last raise instead of fanning out all twenty on every progress tick.
+    private void RaiseUpdateDerivedChanged()
+    {
+        var next = CaptureUpdateSnapshot();
+        var previous = _updateSnapshot;
+        _updateSnapshot = next;
+        if (previous.HasUpdateActivity != next.HasUpdateActivity) RaisePropertyChanged(nameof(HasUpdateActivity));
+        if (previous.UpdateCompleted != next.UpdateCompleted) RaisePropertyChanged(nameof(UpdateCompleted));
+        if (previous.HasAvailableUpdate != next.HasAvailableUpdate) RaisePropertyChanged(nameof(HasAvailableUpdate));
+        if (!string.Equals(previous.AvailableUpdateVersion, next.AvailableUpdateVersion, StringComparison.Ordinal))
             RaisePropertyChanged(nameof(AvailableUpdateVersion));
+        if (!string.Equals(previous.UpdateActivityDetail, next.UpdateActivityDetail, StringComparison.Ordinal))
             RaisePropertyChanged(nameof(UpdateActivityDetail));
+        if (previous.UpdateActivityProgress != next.UpdateActivityProgress)
             RaisePropertyChanged(nameof(UpdateActivityProgress));
-            RaisePropertyChanged(nameof(ShowProgressRing));
-            RaisePropertyChanged(nameof(ShowUpdateRing));
-            RaisePropertyChanged(nameof(ShowUpdateCompleted));
-            RaisePropertyChanged(nameof(ShowButtonGlyph));
-            RaisePropertyChanged(nameof(CanInstallUpdate));
+        if (previous.ShowProgressRing != next.ShowProgressRing) RaisePropertyChanged(nameof(ShowProgressRing));
+        if (previous.ShowUpdateRing != next.ShowUpdateRing) RaisePropertyChanged(nameof(ShowUpdateRing));
+        if (previous.ShowUpdateCompleted != next.ShowUpdateCompleted) RaisePropertyChanged(nameof(ShowUpdateCompleted));
+        if (previous.ShowButtonGlyph != next.ShowButtonGlyph) RaisePropertyChanged(nameof(ShowButtonGlyph));
+        if (previous.CanInstallUpdate != next.CanInstallUpdate) RaisePropertyChanged(nameof(CanInstallUpdate));
+        if (!string.Equals(previous.InstallUpdateTooltip, next.InstallUpdateTooltip, StringComparison.Ordinal))
             RaisePropertyChanged(nameof(InstallUpdateTooltip));
-            RaisePropertyChanged(nameof(CanStart));
-            RaisePropertyChanged(nameof(CanStop));
-            RaisePropertyChanged(nameof(CanInteract));
+        if (previous.CanStart != next.CanStart) RaisePropertyChanged(nameof(CanStart));
+        if (previous.CanStop != next.CanStop) RaisePropertyChanged(nameof(CanStop));
+        if (previous.CanInteract != next.CanInteract) RaisePropertyChanged(nameof(CanInteract));
+        if (!string.Equals(previous.LifecycleTooltip, next.LifecycleTooltip, StringComparison.Ordinal))
             RaisePropertyChanged(nameof(LifecycleTooltip));
+        if (!string.Equals(previous.SidebarStatusText, next.SidebarStatusText, StringComparison.Ordinal))
             RaisePropertyChanged(nameof(SidebarStatusText));
+        if (!string.Equals(previous.SidebarTooltip, next.SidebarTooltip, StringComparison.Ordinal))
             RaisePropertyChanged(nameof(SidebarTooltip));
+        if (previous.StatusKind != next.StatusKind)
+        {
             RaisePropertyChanged(nameof(StatusKind));
             RaisePropertyChanged(nameof(ActiveBrush));
-        });
+        }
     }
 
     // macOS sidebar metrics (AppSidebarView.swift:225-232, 334-353): both
     // cells are always visible - "0 KB/s" while the server is idle and the
     // material count from the last successful /torrents list.
-    private string _speedText = "0 KB/s";
+    private string _speedText = TorrServe.Windows.Settings.SpeedFormatter.Format(
+        0, TorrServe.Windows.Settings.SpeedDisplaySettings.Current);
+    private double _lastSpeedBytesPerSecond;
     private string _materialsCountText = "0";
 
     // W10.28-rf1: last 30 /stat speed samples (2 s apart = 60 s), the Windows
@@ -321,6 +408,7 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
             RaisePropertyChanged();
             RaisePropertyChanged(nameof(StatusTooltip));
             RaisePropertyChanged(nameof(SidebarTooltip));
+            _updateSnapshot = CaptureUpdateSnapshot();
         }
     }
 
@@ -340,6 +428,8 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
     // W10.7: bump _initGeneration BEFORE the UI update so an in-flight
     // InitializeAsync sees the stale generation check and bails out,
     // keeping the user's explicit selection over the persisted fallback.
+    public string? ExecutablePath => _currentExecutablePath;
+
     public void SetExecutablePath(string? path)
     {
         Interlocked.Increment(ref _initGeneration);
@@ -350,7 +440,12 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
             RaisePropertyChanged(nameof(CanStart));
             RaisePropertyChanged(nameof(CanStop));
             RaisePropertyChanged(nameof(CanInteract));
+            RaisePropertyChanged(nameof(StatusText));
+            RaisePropertyChanged(nameof(StatusTooltip));
+            RaisePropertyChanged(nameof(SidebarStatusText));
+            RaisePropertyChanged(nameof(SidebarTooltip));
             RaisePropertyChanged(nameof(LifecycleTooltip));
+            _updateSnapshot = CaptureUpdateSnapshot();
         });
     }
 
@@ -478,7 +573,14 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
             RaisePropertyChanged(nameof(SpeedSamples));
         }
 
+        _lastSpeedBytesPerSecond = speed;
         _speedText = FormatSpeed(speed);
+        RaisePropertyChanged(nameof(SpeedText));
+    }
+
+    private void OnSpeedDisplaySettingsChanged(object? sender, EventArgs e)
+    {
+        _speedText = FormatSpeed(_lastSpeedBytesPerSecond);
         RaisePropertyChanged(nameof(SpeedText));
     }
 
@@ -520,6 +622,7 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
             RaisePropertyChanged(nameof(SidebarStatusText));
             RaisePropertyChanged(nameof(SidebarTooltip));
             RaisePropertyChanged(nameof(ActiveBrush));
+            _updateSnapshot = CaptureUpdateSnapshot();
 
             // macOS materialCount comes from the library and survives a
             // failed refresh, so the cell keeps its last sampled value.
@@ -575,16 +678,14 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
             RaisePropertyChanged(nameof(SidebarStatusText));
             RaisePropertyChanged(nameof(SidebarTooltip));
             RaisePropertyChanged(nameof(ActiveBrush));
+            _updateSnapshot = CaptureUpdateSnapshot();
         }
     }
 
-    // macOS SpeedFormatter .automatic (Core/Formatting/TransferFormatting.swift):
-    // "%.1f MB/s" from 1 MB/s up, "%.0f KB/s" below that (so idle reads 0 KB/s).
-    // String(format:) is not locale-aware, hence the invariant number format.
+    // PM-011: shared formatter mirrors SpeedFormatter (TransferFormatting.swift).
     private static string FormatSpeed(double bytesPerSecond) =>
-        bytesPerSecond >= 1024 * 1024
-            ? (bytesPerSecond / 1024 / 1024).ToString("0.0", CultureInfo.InvariantCulture) + " MB/s"
-            : (bytesPerSecond / 1024).ToString("0", CultureInfo.InvariantCulture) + " KB/s";
+        TorrServe.Windows.Settings.SpeedFormatter.Format(
+            bytesPerSecond, TorrServe.Windows.Settings.SpeedDisplaySettings.Current);
 
     // W10.5: lifecycle start. Called from TorrServerStatusView.xaml.cs
     // OnLifecycleButtonClick when LifecycleKind == Stopped and
@@ -609,6 +710,7 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
         RaisePropertyChanged(nameof(SidebarTooltip));
         RaisePropertyChanged(nameof(StatusKind));
         RaisePropertyChanged(nameof(ActiveBrush));
+        _updateSnapshot = CaptureUpdateSnapshot();
         try
         {
             // W10.6: persisted path is the value seeded in the ctor (or set
@@ -637,6 +739,7 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
             RaisePropertyChanged(nameof(SidebarTooltip));
             RaisePropertyChanged(nameof(StatusKind));
             RaisePropertyChanged(nameof(ActiveBrush));
+            _updateSnapshot = CaptureUpdateSnapshot();
         }
         finally
         {
@@ -653,6 +756,7 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
             RaisePropertyChanged(nameof(SidebarTooltip));
             RaisePropertyChanged(nameof(StatusKind));
             RaisePropertyChanged(nameof(ActiveBrush));
+            _updateSnapshot = CaptureUpdateSnapshot();
         }
     }
 
@@ -675,6 +779,7 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
         RaisePropertyChanged(nameof(SidebarTooltip));
         RaisePropertyChanged(nameof(StatusKind));
         RaisePropertyChanged(nameof(ActiveBrush));
+        _updateSnapshot = CaptureUpdateSnapshot();
         try
         {
             await _processManager.StopAsync().ConfigureAwait(false);
@@ -695,6 +800,7 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
             RaisePropertyChanged(nameof(SidebarTooltip));
             RaisePropertyChanged(nameof(StatusKind));
             RaisePropertyChanged(nameof(ActiveBrush));
+            _updateSnapshot = CaptureUpdateSnapshot();
         }
         finally
         {
@@ -711,6 +817,7 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
             RaisePropertyChanged(nameof(SidebarTooltip));
             RaisePropertyChanged(nameof(StatusKind));
             RaisePropertyChanged(nameof(ActiveBrush));
+            _updateSnapshot = CaptureUpdateSnapshot();
         }
     }
 
@@ -747,6 +854,7 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
                 RaisePropertyChanged(nameof(SidebarTooltip));
                 RaisePropertyChanged(nameof(StatusKind));
                 RaisePropertyChanged(nameof(ActiveBrush));
+                _updateSnapshot = CaptureUpdateSnapshot();
             }
         });
     }
@@ -768,7 +876,9 @@ public sealed class TorrServerStatusViewModel : INotifyPropertyChanged, IDisposa
         // defensive against a final raise from the manager's Dispose path.
         _processManager.StateChanged -= OnProcessManagerStateChanged;
         _settings.PropertyChanged -= OnSettingsPropertyChanged;
+        _settings.TorrServerExecutableChanged -= OnTorrServerExecutableChanged;
         TorrServe.Windows.Settings.AppLanguageSettings.Changed -= OnAppLanguageChanged;
+        TorrServe.Windows.Settings.SpeedDisplaySettings.Changed -= OnSpeedDisplaySettingsChanged;
         try { _shutdownCts.Cancel(); } catch (ObjectDisposedException) { }
         _shutdownCts.Dispose();
     }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Threading;
@@ -153,6 +154,8 @@ public sealed class OfflineDownloadCoordinatorSafetyTests
         Assert.Equal("external", File.ReadAllText(request.DestinationPath));
         Assert.True(File.Exists(request.PartialFilePath));
         Assert.Equal(payload.Length, new FileInfo(request.PartialFilePath).Length);
+        Assert.NotNull(store.Checkpoint);
+        Assert.False(store.Checkpoint!.StreamFinalized);
         Assert.DoesNotContain(store.History, record => record.DestinationPath == request.DestinationPath);
     }
 
@@ -192,6 +195,337 @@ public sealed class OfflineDownloadCoordinatorSafetyTests
         Assert.DoesNotContain(coordinator.Rows, row => row.Request?.DestinationPath != request.DestinationPath);
         await WaitUntilAsync(() => !coordinator.HasActiveDownload);
         Assert.Equal(1, Volatile.Read(ref attempts));
+    }
+
+    [Fact]
+    public async Task RunDownload_Http200Complete_StreamsFileAndPersistsFinalizedMarkerBeforeCompletion()
+    {
+        using var dir = new TempDirectory();
+        var request = CreateRequest(dir.Path, 10, "happy.mkv", expectedLength: 4);
+        var payload = new byte[] { 1, 2, 3, 4 };
+        var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(CreateOkResponse(payload)));
+        var store = new FakeOfflineStore();
+        using var coordinator = CreateCoordinator(store, new HttpClient(handler));
+
+        await coordinator.EnqueueAsync(request);
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Completed));
+        await WaitUntilAsync(() => !coordinator.HasActiveDownload);
+
+        Assert.Equal(payload, File.ReadAllBytes(request.DestinationPath));
+        Assert.False(File.Exists(request.PartialFilePath));
+        var history = Assert.Single(store.History);
+        Assert.Equal(request.DestinationPath, history.DestinationPath);
+        var finalized = store.CheckpointWrites.Single(c => c is { StreamFinalized: true });
+        Assert.Equal(4, finalized!.BytesWritten);
+        Assert.Equal(4, finalized.StreamIdentity.ContentLength);
+        Assert.Null(store.Checkpoint);
+    }
+
+    [Fact]
+    public async Task RunDownload_Http206Resume_AppendsRangeAndCompletes()
+    {
+        using var dir = new TempDirectory();
+        var request = CreateRequest(dir.Path, 11, "resume.mkv", expectedLength: 4);
+        File.WriteAllBytes(request.PartialFilePath, new byte[] { 1, 2 });
+        var store = new FakeOfflineStore
+        {
+            Checkpoint = new OfflineDownloadCheckpoint(
+                request, new OfflineDownloadStreamIdentity(4, "\"etag\""), BytesWritten: 2),
+        };
+        var sawRange = false;
+        var sawIfRange = false;
+        var handler = new StubHttpMessageHandler((req, _) =>
+        {
+            sawRange = req.Headers.Range?.Ranges.Any(r => r.From == 2 && r.To is null) == true;
+            sawIfRange = req.Headers.TryGetValues("If-Range", out var values) && values.Contains("\"etag\"");
+            var content = new ByteArrayContent(new byte[] { 3, 4 });
+            content.Headers.TryAddWithoutValidation("Content-Range", "bytes 2-3/4");
+            content.Headers.TryAddWithoutValidation("Content-Length", "2");
+            var response = new HttpResponseMessage(HttpStatusCode.PartialContent) { Content = content };
+            response.Headers.TryAddWithoutValidation("Accept-Ranges", "bytes");
+            response.Headers.TryAddWithoutValidation("ETag", "\"etag\"");
+            return Task.FromResult(response);
+        });
+        using var coordinator = CreateCoordinator(store, new HttpClient(handler));
+
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Paused));
+        await coordinator.ResumeAsync(request.DestinationPath);
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Completed));
+        await WaitUntilAsync(() => !coordinator.HasActiveDownload);
+
+        Assert.True(sawRange);
+        Assert.True(sawIfRange);
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, File.ReadAllBytes(request.DestinationPath));
+        Assert.Single(store.History);
+        Assert.Null(store.Checkpoint);
+    }
+
+    [Fact]
+    public async Task RunDownload_PrematureEof_FailsKeepsPartialAndNeverPublishes()
+    {
+        using var dir = new TempDirectory();
+        var request = CreateRequest(dir.Path, 12, "eof.mkv", expectedLength: 4);
+        var handler = new StubHttpMessageHandler((_, _) =>
+        {
+            var content = new StreamContent(new MemoryStream(new byte[] { 1, 2 }));
+            content.Headers.TryAddWithoutValidation("Content-Length", "4");
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+            response.Headers.TryAddWithoutValidation("Accept-Ranges", "bytes");
+            response.Headers.TryAddWithoutValidation("ETag", "\"etag\"");
+            return Task.FromResult(response);
+        });
+        var store = new FakeOfflineStore();
+        using var coordinator = CreateCoordinator(store, new HttpClient(handler));
+
+        await coordinator.EnqueueAsync(request);
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Failed));
+        await WaitUntilAsync(() => !coordinator.HasActiveDownload);
+
+        var row = coordinator.Rows.Single(r => r.Status == OfflineDownloadStatus.Failed);
+        Assert.NotNull(row.Error);
+        Assert.False(File.Exists(request.DestinationPath));
+        Assert.Equal(new byte[] { 1, 2 }, File.ReadAllBytes(request.PartialFilePath));
+        Assert.NotNull(store.Checkpoint);
+        Assert.False(store.Checkpoint!.StreamFinalized);
+        Assert.Equal(2, store.Checkpoint.BytesWritten);
+        Assert.Empty(store.History);
+    }
+
+    [Fact]
+    public async Task RunDownload_EmptyResponse_FailsWithoutPublishing()
+    {
+        using var dir = new TempDirectory();
+        var request = CreateRequest(dir.Path, 13, "empty.mkv", expectedLength: 4);
+        var handler = new StubHttpMessageHandler((_, _) =>
+        {
+            var content = new ByteArrayContent(Array.Empty<byte>());
+            content.Headers.ContentLength = 4;
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+            response.Headers.TryAddWithoutValidation("Accept-Ranges", "bytes");
+            response.Headers.TryAddWithoutValidation("ETag", "\"etag\"");
+            return Task.FromResult(response);
+        });
+        var store = new FakeOfflineStore();
+        using var coordinator = CreateCoordinator(store, new HttpClient(handler));
+
+        await coordinator.EnqueueAsync(request);
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Failed));
+        await WaitUntilAsync(() => !coordinator.HasActiveDownload);
+
+        Assert.False(File.Exists(request.DestinationPath));
+        Assert.False(File.Exists(request.PartialFilePath));
+        Assert.Null(store.Checkpoint);
+        Assert.Empty(store.History);
+    }
+
+    [Fact]
+    public async Task RunDownload_ExtraBytes_FailsAndLeavesUnfinalizedCheckpointWithoutPublishing()
+    {
+        using var dir = new TempDirectory();
+        var request = CreateRequest(dir.Path, 14, "extra.mkv", expectedLength: 4);
+        var handler = new StubHttpMessageHandler((_, _) =>
+        {
+            var content = new StreamContent(new FixedChunkStream(new byte[] { 1, 2, 3, 4, 5 }, maxChunk: 4));
+            content.Headers.TryAddWithoutValidation("Content-Length", "4");
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+            response.Headers.TryAddWithoutValidation("Accept-Ranges", "bytes");
+            response.Headers.TryAddWithoutValidation("ETag", "\"etag\"");
+            return Task.FromResult(response);
+        });
+        var store = new FakeOfflineStore();
+        using var coordinator = CreateCoordinator(store, new HttpClient(handler));
+
+        await coordinator.EnqueueAsync(request);
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Failed));
+        await WaitUntilAsync(() => !coordinator.HasActiveDownload);
+
+        Assert.False(File.Exists(request.DestinationPath));
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, File.ReadAllBytes(request.PartialFilePath));
+        Assert.NotNull(store.Checkpoint);
+        Assert.False(store.Checkpoint!.StreamFinalized);
+        Assert.Equal(4, store.Checkpoint.BytesWritten);
+        Assert.Empty(store.History);
+    }
+
+    [Fact]
+    public async Task RunDownload_ReadError_FailsAndKeepsPartial()
+    {
+        using var dir = new TempDirectory();
+        var request = CreateRequest(dir.Path, 15, "read-error.mkv", expectedLength: 4);
+        var handler = new StubHttpMessageHandler((_, _) =>
+        {
+            var content = new StreamContent(new SideEffectStream(
+                new byte[] { 1, 2 }, () => throw new IOException("read failed")));
+            content.Headers.TryAddWithoutValidation("Content-Length", "4");
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+            response.Headers.TryAddWithoutValidation("Accept-Ranges", "bytes");
+            response.Headers.TryAddWithoutValidation("ETag", "\"etag\"");
+            return Task.FromResult(response);
+        });
+        var store = new FakeOfflineStore();
+        using var coordinator = CreateCoordinator(store, new HttpClient(handler));
+
+        await coordinator.EnqueueAsync(request);
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Failed));
+        await WaitUntilAsync(() => !coordinator.HasActiveDownload);
+
+        var row = coordinator.Rows.Single(r => r.Status == OfflineDownloadStatus.Failed);
+        Assert.Contains("read failed", row.Error, StringComparison.Ordinal);
+        Assert.False(File.Exists(request.DestinationPath));
+        Assert.Equal(new byte[] { 1, 2 }, File.ReadAllBytes(request.PartialFilePath));
+        Assert.NotNull(store.Checkpoint);
+        Assert.False(store.Checkpoint!.StreamFinalized);
+        Assert.Empty(store.History);
+    }
+
+    [Fact]
+    public async Task RunDownload_WhenPartialPathCannotBeOpened_FailsWithoutTouchingPath()
+    {
+        using var dir = new TempDirectory();
+        var request = CreateRequest(dir.Path, 16, "write-error.mkv", expectedLength: 4);
+        Directory.CreateDirectory(request.PartialFilePath);
+        var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(CreateOkResponse(new byte[] { 1, 2, 3, 4 })));
+        var store = new FakeOfflineStore();
+        using var coordinator = CreateCoordinator(store, new HttpClient(handler));
+
+        await coordinator.EnqueueAsync(request);
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Failed));
+        await WaitUntilAsync(() => !coordinator.HasActiveDownload);
+
+        Assert.True(Directory.Exists(request.PartialFilePath));
+        Assert.False(File.Exists(request.DestinationPath));
+        Assert.Null(store.Checkpoint);
+        Assert.Empty(store.History);
+    }
+
+    [Fact]
+    public async Task CancelAsync_WhileReadingBody_CleansOwnedPartial()
+    {
+        using var dir = new TempDirectory();
+        var request = CreateRequest(dir.Path, 17, "cancel.mkv", expectedLength: 4);
+        var handler = new StubHttpMessageHandler((_, _) =>
+        {
+            var content = new StreamContent(new BlockingReadStream());
+            content.Headers.TryAddWithoutValidation("Content-Length", "4");
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+            response.Headers.TryAddWithoutValidation("Accept-Ranges", "bytes");
+            response.Headers.TryAddWithoutValidation("ETag", "\"etag\"");
+            return Task.FromResult(response);
+        });
+        var store = new FakeOfflineStore();
+        using var coordinator = CreateCoordinator(store, new HttpClient(handler));
+
+        await coordinator.EnqueueAsync(request);
+        await WaitUntilAsync(() => File.Exists(request.PartialFilePath));
+        await coordinator.CancelAsync(request.DestinationPath);
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Cancelled));
+        await WaitUntilAsync(() => !coordinator.HasActiveDownload);
+
+        Assert.False(File.Exists(request.PartialFilePath));
+        Assert.False(File.Exists(request.DestinationPath));
+        Assert.Null(store.Checkpoint);
+        Assert.Empty(store.History);
+    }
+
+    [Fact]
+    public async Task Startup_FullLengthPartialWithoutFinalizationMarker_FailsAndKeepsPartial()
+    {
+        using var dir = new TempDirectory();
+        var request = CreateRequest(dir.Path, 20, "unfinalized.mkv", expectedLength: 4);
+        File.WriteAllBytes(request.PartialFilePath, new byte[] { 1, 2, 3, 4 });
+        var store = new FakeOfflineStore
+        {
+            Checkpoint = new OfflineDownloadCheckpoint(
+                request, new OfflineDownloadStreamIdentity(4, "\"etag\""), BytesWritten: 4),
+        };
+        using var coordinator = CreateCoordinator(store, CreateFailingClient());
+
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Failed));
+        await WaitUntilAsync(() => !coordinator.HasActiveDownload);
+
+        var row = coordinator.Rows.Single(r => r.Status == OfflineDownloadStatus.Failed);
+        Assert.NotNull(row.Error);
+        Assert.False(File.Exists(request.DestinationPath));
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, File.ReadAllBytes(request.PartialFilePath));
+        Assert.Empty(store.History);
+    }
+
+    [Fact]
+    public async Task Startup_FullLengthPartialWithFinalizationMarker_CompletesAndPublishes()
+    {
+        using var dir = new TempDirectory();
+        var request = CreateRequest(dir.Path, 21, "finalized.mkv", expectedLength: 4);
+        var payload = new byte[] { 1, 2, 3, 4 };
+        File.WriteAllBytes(request.PartialFilePath, payload);
+        var store = new FakeOfflineStore
+        {
+            Checkpoint = new OfflineDownloadCheckpoint(
+                request, new OfflineDownloadStreamIdentity(4, "\"etag\""), BytesWritten: 4, StreamFinalized: true),
+        };
+        using var coordinator = CreateCoordinator(store, CreateFailingClient());
+
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Completed));
+        await WaitUntilAsync(() => !coordinator.HasActiveDownload);
+
+        Assert.Equal(payload, File.ReadAllBytes(request.DestinationPath));
+        Assert.False(File.Exists(request.PartialFilePath));
+        Assert.Single(store.History);
+        Assert.Null(store.Checkpoint);
+    }
+
+    [Fact]
+    public async Task Startup_MatchingDestinationWithoutFinalizationMarker_IsNotMarkedCompleted()
+    {
+        using var dir = new TempDirectory();
+        var request = CreateRequest(dir.Path, 22, "foreign.mkv", expectedLength: 4);
+        var payload = new byte[] { 9, 8, 7, 6 };
+        File.WriteAllBytes(request.DestinationPath, payload);
+        var store = new FakeOfflineStore
+        {
+            Checkpoint = new OfflineDownloadCheckpoint(
+                request, new OfflineDownloadStreamIdentity(4, "\"etag\""), BytesWritten: 4),
+        };
+        using var coordinator = CreateCoordinator(store, CreateFailingClient());
+
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Failed));
+        await WaitUntilAsync(() => !coordinator.HasActiveDownload);
+
+        Assert.Equal(payload, File.ReadAllBytes(request.DestinationPath));
+        Assert.Empty(store.History);
+    }
+
+    [Fact]
+    public async Task Startup_MatchingDestinationWithFinalizationMarker_CompletesWithoutTouchingFile()
+    {
+        using var dir = new TempDirectory();
+        var request = CreateRequest(dir.Path, 23, "moved.mkv", expectedLength: 4);
+        var payload = new byte[] { 1, 2, 3, 4 };
+        File.WriteAllBytes(request.DestinationPath, payload);
+        var store = new FakeOfflineStore
+        {
+            Checkpoint = new OfflineDownloadCheckpoint(
+                request, new OfflineDownloadStreamIdentity(4, "\"etag\""), BytesWritten: 4, StreamFinalized: true),
+        };
+        using var coordinator = CreateCoordinator(store, CreateFailingClient());
+
+        await WaitUntilAsync(() => coordinator.Rows.Any(r => r.Status == OfflineDownloadStatus.Completed));
+        await WaitUntilAsync(() => !coordinator.HasActiveDownload);
+
+        Assert.Equal(payload, File.ReadAllBytes(request.DestinationPath));
+        Assert.Single(store.History);
+        Assert.Null(store.Checkpoint);
+    }
+
+    private static HttpResponseMessage CreateOkResponse(byte[] payload)
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(payload),
+        };
+        response.Headers.TryAddWithoutValidation("Accept-Ranges", "bytes");
+        response.Headers.TryAddWithoutValidation("ETag", "\"etag\"");
+        response.Content.Headers.TryAddWithoutValidation("Content-Length", payload.Length.ToString());
+        return response;
     }
 
     private static OfflineDownloadRequest CreateRequest(string destinationDir, int fileId, string displayName, long expectedLength = 4)
@@ -280,10 +614,80 @@ public sealed class OfflineDownloadCoordinatorSafetyTests
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
+    private sealed class FixedChunkStream(byte[] data, int maxChunk) : Stream
+    {
+        private int _position;
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+            => ReadCore(buffer.AsSpan(offset, count));
+
+        public override int Read(Span<byte> buffer) => ReadCore(buffer);
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+            => new(ReadCore(buffer.Span));
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+            => Task.FromResult(ReadCore(buffer.AsSpan(offset, count)));
+
+        private int ReadCore(Span<byte> buffer)
+        {
+            if (_position >= data.Length) return 0;
+            var count = Math.Min(Math.Min(buffer.Length, maxChunk), data.Length - _position);
+            data.AsSpan(_position, count).CopyTo(buffer);
+            _position += count;
+            return count;
+        }
+
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    private sealed class BlockingReadStream : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return 0;
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+            => ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
     private sealed class FakeOfflineStore : IOfflineDownloadStore
     {
         public List<OfflineDownloadRequest> Queue { get; } = new();
         public OfflineDownloadCheckpoint? Checkpoint { get; set; }
+        public List<OfflineDownloadCheckpoint?> CheckpointWrites { get; } = new();
         public List<OfflineDownloadRecord> History { get; } = new();
 
         public Task<IReadOnlyList<OfflineDownloadRequest>> LoadQueueAsync(CancellationToken cancellationToken = default)
@@ -301,6 +705,7 @@ public sealed class OfflineDownloadCoordinatorSafetyTests
 
         public Task SaveCheckpointAsync(OfflineDownloadCheckpoint? checkpoint, CancellationToken cancellationToken = default)
         {
+            CheckpointWrites.Add(checkpoint);
             Checkpoint = checkpoint;
             return Task.CompletedTask;
         }
@@ -363,6 +768,7 @@ public sealed class OfflineDownloadCoordinatorSafetyTests
         public Task<Stream> OpenStreamAsync(NativeTorrent torrent, TorrentFile file, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task PreloadAsync(string torrentHash, int fileId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task CheckHealthAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<TorrentViewedFile>> GetViewedFilesAsync(string torrentHash, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<long?> GetStatReadDataBytesAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 }

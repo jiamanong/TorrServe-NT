@@ -1,5 +1,4 @@
 using System;
-using System.ComponentModel;
 using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
@@ -11,7 +10,8 @@ namespace TorrServe.Windows.Services.SystemTray;
 /// <summary>
 /// W10.28: connects the existing status/settings singletons with the tray icon
 /// and the compact widget window. No new polling loop: the icon and tooltip
-/// follow PropertyChanged on the shared singletons.
+/// follow PropertyChanged on the shared singletons through the single
+/// <see cref="SystemTrayRefreshDispatcher"/> owner.
 /// </summary>
 public sealed class SystemTrayController : IDisposable
 {
@@ -20,6 +20,7 @@ public sealed class SystemTrayController : IDisposable
     private readonly SettingsViewModel _settings;
     private readonly SystemTrayService _tray;
     private readonly DispatcherQueue _dispatcher;
+    private readonly SystemTrayRefreshDispatcher _refreshDispatcher;
     private SystemTrayWidgetWindow? _widget;
     private bool _disposed;
 
@@ -31,8 +32,13 @@ public sealed class SystemTrayController : IDisposable
         _dispatcher = mainWindow.DispatcherQueue;
         _tray = new SystemTrayService();
         _tray.Clicked += OnTrayClicked;
-        _status.PropertyChanged += OnStatusPropertyChanged;
-        _settings.PropertyChanged += OnSettingsPropertyChanged;
+        _refreshDispatcher = new SystemTrayRefreshDispatcher(
+            _status,
+            _settings,
+            _dispatcher,
+            RefreshTray,
+            () => _widget?.IsShownNow == true,
+            () => _widget?.RefreshWidget());
         _settings.MenuBarPreferencesChanged += OnMenuBarPreferencesChanged;
     }
 
@@ -53,7 +59,7 @@ public sealed class SystemTrayController : IDisposable
     private void RefreshTray()
     {
         if (_disposed || !_settings.MenuBarIconVisible) return;
-        _tray.Update(ResolveIconPath(), Localization.Loc.Format("Tray.TooltipPrefix", "TorrServe — {0}", _status.SidebarStatusText));
+        _tray.Update(ResolveIconPath(), Localization.Loc.Format("Tray.TooltipPrefix", "TorrServe - {0}", _status.SidebarStatusText));
     }
 
     private string ResolveIconPath()
@@ -69,31 +75,6 @@ public sealed class SystemTrayController : IDisposable
         };
 
         return Path.Combine(AppContext.BaseDirectory, "Assets", "tray", $"tray-{variant}.ico");
-    }
-
-    private void OnStatusPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        => OnUi(() =>
-        {
-            RefreshTray();
-            _widget?.RefreshWidget();
-        });
-
-    private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(SettingsViewModel.UpdatesInstalledVersion)
-            or nameof(SettingsViewModel.AvailableTorrServerUpdate)
-            or nameof(SettingsViewModel.TorrServerUpdateActivity)
-            or nameof(SettingsViewModel.IsCheckingForTorrServerUpdates)
-            or nameof(SettingsViewModel.IsInstallingTorrServerUpdate)
-            or null
-            or "")
-        {
-            OnUi(() =>
-            {
-                RefreshTray();
-                _widget?.RefreshWidget();
-            });
-        }
     }
 
     private void OnMenuBarPreferencesChanged(object? sender, EventArgs e)
@@ -140,8 +121,7 @@ public sealed class SystemTrayController : IDisposable
         if (_disposed) return;
         _disposed = true;
         _tray.Clicked -= OnTrayClicked;
-        _status.PropertyChanged -= OnStatusPropertyChanged;
-        _settings.PropertyChanged -= OnSettingsPropertyChanged;
+        _refreshDispatcher.Dispose();
         _settings.MenuBarPreferencesChanged -= OnMenuBarPreferencesChanged;
         _tray.Dispose();
     }

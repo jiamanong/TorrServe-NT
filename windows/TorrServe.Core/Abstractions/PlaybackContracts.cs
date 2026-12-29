@@ -25,4 +25,12 @@ public interface IVideoPlayerLauncher
     /// the file does not exist.
     /// </summary>
     Task<PlaybackOutcome> LaunchWithPlayerAsync(System.Uri streamUri, string playerPath, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// PM-063: launch a generated <c>.m3u8</c> playlist file with a specific
+    /// player executable. The playlist path is validated as an existing
+    /// local <c>.m3u8</c> and the player path as an existing <c>.exe</c>
+    /// before the process starts; the existing stream allowlist is untouched.
+    /// </summary>
+    Task<PlaybackOutcome> LaunchPlaylistAsync(string playlistPath, string playerPath, CancellationToken cancellationToken = default);
 }

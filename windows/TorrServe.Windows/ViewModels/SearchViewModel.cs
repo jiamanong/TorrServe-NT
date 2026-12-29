@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using TorrServe.Core.Abstractions;
 using TorrServe.Core.Models;
 using TorrServe.Core.Services;
+using TorrServe.Core.Services.BackendLog;
+using TorrServe.Core.Services.TorrentMetainfo;
 using TorrServe.Windows.Models;
 using TorrServe.Windows.Settings;
 
@@ -73,6 +75,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
     private readonly IAppSettingsStore _settingsStore;
     private readonly ICredentialStore _credentialStore;
     private readonly IJackettClient? _jackettClient;
+    private readonly IBackendLogger? _logger;
     private readonly CancellationTokenSource _shutdownCts = new();
     private bool _disposed;
 
@@ -356,7 +359,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
 
     public bool CanSaveJackett => !IsTestingJackett && JackettInput.IsComplete;
 
-    public bool CanOpenJackett => JackettInput.NormalizedServerUri is not null;
+    public bool CanOpenJackett => JackettInput.NormalizedServerUri is { UserInfo: "" };
 
     private bool _isTestingJackett;
     public bool IsTestingJackett
@@ -504,6 +507,10 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
         {
             SetJackettConnection(false, ex.Message);
         }
+        catch (HttpRequestException ex) when (TorrentAddDiagnostics.TryGet(ex, out var diagnostic) && diagnostic.Error == TorrentAddError.Timeout)
+        {
+            SetJackettConnection(false, Localization.Loc.Get("SettingsPage.Jackett.Error.Timeout", "Jackett did not respond in time. Check the address and try again."));
+        }
         catch (HttpRequestException ex)
         {
             SetJackettConnection(false, string.IsNullOrWhiteSpace(ex.Message)
@@ -536,7 +543,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
     public void OpenJackett()
     {
         var uri = JackettInput.NormalizedServerUri;
-        if (uri is null) return;
+        if (uri is null || !string.IsNullOrEmpty(uri.UserInfo)) return;
         try { _ = global::Windows.System.Launcher.LaunchUriAsync(uri); }
         catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[SearchViewModel] open Jackett failed: {ex.GetType().Name}"); }
     }
@@ -616,7 +623,8 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
         IVideoPlayerLauncher? playerLauncher,
         IAppSettingsStore settingsStore,
         ICredentialStore credentialStore,
-        IJackettClient? jackettClient)
+        IJackettClient? jackettClient,
+        IBackendLogger? logger = null)
     {
         _searchClient = searchClient;
         _torrClient = torrClient;
@@ -625,6 +633,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
         _settingsStore = settingsStore;
         _credentialStore = credentialStore;
         _jackettClient = jackettClient;
+        _logger = logger;
         // H11 review-fix #1: forward TorrServerStatusViewModel.Status
         // changes as ServerIsRunning notifications. Status VM is a
         // singleton with the same lifetime as the process, so no
@@ -1406,7 +1415,8 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
                 }
                 catch (Exception ex)
                 {
-                    return new TorrentSearchSourceOutcome(JackettSourceName, Array.Empty<TorrentSearchResult>(), ex.Message);
+                    var diagnostic = TorrentAddDiagnostics.GetTorrentAddDiagnostic(ex, TorrentAddStage.Request);
+                    return new TorrentSearchSourceOutcome(JackettSourceName, Array.Empty<TorrentSearchResult>(), diagnostic.Message);
                 }
             }
 
@@ -1579,20 +1589,35 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
             {
                 var source = row.Source;
                 if (source?.BestDownloadUrl is null)
-                    throw new InvalidDataException("The search source did not provide a torrent or magnet link.");
-                if (_jackettClient is null)
-                    throw new InvalidDataException("Search downloads are not available.");
-                var payload = await _jackettClient.DownloadAsync(source, linked.Token).ConfigureAwait(true);
+                    throw TorrentAddDiagnostics.InvalidData(new TorrentDiagnostic(
+                        TorrentAddError.InvalidMetadata, TorrentAddStage.Prepare, "missing-download-link",
+                        "The search source did not provide a torrent or magnet link."));
+                var jackettConfiguration = _savedJackettConfiguration;
+                if (_jackettClient is null || jackettConfiguration is null)
+                    throw TorrentAddDiagnostics.InvalidData(new TorrentDiagnostic(
+                        TorrentAddError.InvalidConfiguration, TorrentAddStage.Prepare, "jackett-unavailable",
+                        "Search downloads are not available."));
+                var payload = await _jackettClient.DownloadAsync(jackettConfiguration, source, linked.Token).ConfigureAwait(true);
                 if (payload.IsMagnet)
                 {
                     torrent = await _torrClient.AddMagnetAsync(payload.Magnet!, title: title, poster: poster, category: category, cancellationToken: linked.Token).ConfigureAwait(true);
                 }
                 else
                 {
-                    var data = payload.Torrent ?? throw new InvalidDataException("The search source returned an empty torrent file.");
+                    var data = payload.Torrent ?? throw TorrentAddDiagnostics.InvalidData(new TorrentDiagnostic(
+                        TorrentAddError.MalformedBencode, TorrentAddStage.Validate, "empty-torrent",
+                        "The search source returned an empty torrent file."));
+                    // Torrent Resolver-Validation layer validates again before the
+                    // TorrServer Engine sees the payload; the validator never throws.
+                    var validation = TorrentFileValidator.Validate(data);
+                    if (!validation.IsValid)
+                        throw TorrentAddDiagnostics.InvalidData(new TorrentDiagnostic(
+                            validation.Error!.Value, TorrentAddStage.Validate, validation.Code, validation.Message));
                     using var stream = new MemoryStream(data);
                     var uploaded = await _torrClient.UploadTorrentAsync(stream, payload.FileName ?? "download.torrent", title: title, poster: poster, category: category, cancellationToken: linked.Token).ConfigureAwait(true);
-                    torrent = uploaded.FirstOrDefault() ?? throw new InvalidDataException("TorrServer did not return the added torrent.");
+                    torrent = uploaded.FirstOrDefault() ?? throw TorrentAddDiagnostics.InvalidData(new TorrentDiagnostic(
+                        TorrentAddError.InvalidMetadata, TorrentAddStage.Upload, "empty-upload-response",
+                        "TorrServer did not return the added torrent."));
                 }
             }
             // Canonical identity for re-search membership: TorrServer can echo
@@ -1612,11 +1637,21 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
         }
         catch (OperationCanceledException)
         {
+            // Cancellation is never a server error; let the caller decide.
             throw;
         }
         catch (Exception ex)
         {
-            var message = Localization.Loc.Format("SearchViewModel.AddFailed", "Add failed: {0}", ex.Message);
+            var diagnostic = TorrentAddDiagnostics.GetTorrentAddDiagnostic(ex, TorrentAddStage.Add);
+            _logger?.Warning("Search", diagnostic.DescribeForLog());
+            var summary = LocalizeAddError(diagnostic);
+            var detail = TorrentAddDiagnostics.RedactSecrets(diagnostic.Message, 200);
+            var display = detail.Length > 0
+                && !string.Equals(detail, summary, StringComparison.OrdinalIgnoreCase)
+                && !summary.Contains(detail, StringComparison.OrdinalIgnoreCase)
+                ? $"{summary} ({detail})"
+                : summary;
+            var message = Localization.Loc.Format("SearchViewModel.AddFailed", "Add failed: {0}", display);
             StatusText = message;
             // SP-13: surface the message in the detail-pane InfoBar (LastAddError).
             // SP-14: Failed does not disable SelectedCanAdd, so Retry stays enabled.
@@ -1631,6 +1666,28 @@ public sealed class SearchViewModel : INotifyPropertyChanged, IDisposable
                 SetSelectedAddStatus(SearchAddStatus.Idle);
             }
         }
+    }
+
+    private static string LocalizeAddError(TorrentDiagnostic diagnostic)
+    {
+        var (key, fallback) = diagnostic.Error switch
+        {
+            TorrentAddError.InvalidConfiguration => ("SearchViewModel.AddError.InvalidConfiguration", "Check the server address and API key in settings."),
+            TorrentAddError.InvalidEndpoint => ("SearchViewModel.AddError.InvalidEndpoint", "The server endpoint was not found. Check the server address."),
+            TorrentAddError.OriginPolicy => ("SearchViewModel.AddError.OriginPolicy", "The download link points to a different server and was blocked."),
+            TorrentAddError.Dns => ("SearchViewModel.AddError.Dns", "The server address could not be resolved."),
+            TorrentAddError.Connect => ("SearchViewModel.AddError.Connect", "Could not connect to the server."),
+            TorrentAddError.Timeout => ("SearchViewModel.AddError.Timeout", "The server did not respond in time."),
+            TorrentAddError.Http => ("SearchViewModel.AddError.Http", "The server returned an error response."),
+            TorrentAddError.Authentication => ("SearchViewModel.AddError.Authentication", "Authentication failed. Check the server credentials."),
+            TorrentAddError.MalformedBencode => ("SearchViewModel.AddError.MalformedBencode", "The server returned an invalid torrent file."),
+            TorrentAddError.Unsupported => ("SearchViewModel.AddError.Unsupported", "This torrent format is not supported."),
+            TorrentAddError.InvalidMetadata => ("SearchViewModel.AddError.InvalidMetadata", "The torrent metadata is invalid."),
+            TorrentAddError.ResourceLimit => ("SearchViewModel.AddError.ResourceLimit", "The torrent file exceeds the size or complexity limit."),
+            TorrentAddError.Cancelled => ("SearchViewModel.AddError.Cancelled", "The operation was cancelled."),
+            _ => ("SearchViewModel.AddError.Unexpected", "Could not add the torrent."),
+        };
+        return Localization.Loc.Get(key, fallback);
     }
 
     /// <summary>

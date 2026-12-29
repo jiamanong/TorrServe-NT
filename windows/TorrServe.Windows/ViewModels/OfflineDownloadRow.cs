@@ -83,6 +83,8 @@ public sealed class OfflineDownloadRow : INotifyPropertyChanged
         OnPropertyChanged(nameof(StatusGlyph));
         OnPropertyChanged(nameof(StatusBrush));
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(ContentVerification));
+        OnPropertyChanged(nameof(ContentVerificationText));
         OnPropertyChanged(nameof(ProgressFraction));
         OnPropertyChanged(nameof(ShowProgress));
         OnPropertyChanged(nameof(CanCancel));
@@ -108,6 +110,13 @@ public sealed class OfflineDownloadRow : INotifyPropertyChanged
     public string? Error => Snapshot.Error;
     public string? CompletedPath => Snapshot.CompletedPath;
     public DateTimeOffset? CompletedAt => Snapshot.CompletedAt;
+    public OfflineContentVerification ContentVerification => Snapshot.ContentVerification;
+    public string ContentVerificationText => ContentVerification switch
+    {
+        OfflineContentVerification.Verified => Localization.Loc.Get("OfflineDownload.Content.Verified", "Verified"),
+        OfflineContentVerification.Failed => Localization.Loc.Get("OfflineDownload.Content.Failed", "Verification failed"),
+        _ => Localization.Loc.Get("OfflineDownload.Content.Unverified", "Unverified"),
+    };
 
     // V-08 (D4): physical path stays the same (tooltip + actions);
     // DisplayName drops the extension and the downloader's "{file.Id}_"
@@ -174,11 +183,9 @@ public sealed class OfflineDownloadRow : INotifyPropertyChanged
                 OfflineDownloadStatus.Cancelling => Localization.Loc.Get("OfflinePage.Status.Cancelling", "Cancelling..."),
                 // V-07: macOS shows the completed file size (ByteCountFormatter,
                 // OfflineDownloadsView.swift:212-214); fall back to "Completed" for
-                // pre-rf2 rows that have no ExpectedLength.
-                OfflineDownloadStatus.Completed => Request?.ExpectedLength is long expectedLength && expectedLength > 0
-                    ? ByteSizeConverter.Convert(expectedLength, typeof(string), null!, string.Empty) as string
-                        ?? Localization.Loc.Get("OfflinePage.Status.Completed", "Completed")
-                    : Localization.Loc.Get("OfflinePage.Status.Completed", "Completed"),
+                // pre-rf2 rows that have no ExpectedLength. R-25 A0 appends the
+                // content-verification outcome next to the size.
+                OfflineDownloadStatus.Completed => CompletedStatusText(),
                 OfflineDownloadStatus.Cancelled => Localization.Loc.Get("OfflinePage.Status.Cancelled", "Cancelled"),
                 OfflineDownloadStatus.Failed => Error is not null
                     ? Localization.Loc.Format("OfflinePage.Status.FailedWithError", "Failed: {0}", Error)
@@ -186,6 +193,15 @@ public sealed class OfflineDownloadRow : INotifyPropertyChanged
                 _ => string.Empty
             };
         }
+    }
+
+    private string CompletedStatusText()
+    {
+        var size = Request?.ExpectedLength is long expectedLength && expectedLength > 0
+            ? ByteSizeConverter.Convert(expectedLength, typeof(string), null!, string.Empty) as string
+            : null;
+        var completed = size ?? Localization.Loc.Get("OfflinePage.Status.Completed", "Completed");
+        return $"{completed} \u00B7 {ContentVerificationText}";
     }
 
     public double ProgressFraction => Progress is { } p && p.TotalBytes > 0

@@ -19,7 +19,7 @@ namespace TorrServe.Windows.Security;
 /// <para>
 /// Each provider key lives under its own <c>IAppSettingsStore</c> key
 /// <c>metadata.apiKey.&lt;provider&gt;</c> (e.g. <c>metadata.apiKey.tmdb</c>) inside the
-/// existing settings file at <c>%LOCALAPPDATA%\TorrServe\settings.json</c>. The
+/// existing settings file at <c>%LOCALAPPDATA%\TorrServe NT\settings.json</c>. The
 /// pre-W09.2-revision legacy container key <c>metadata.apiKey.ciphertexts</c> is
 /// auto-migrated on first read.
 /// </para>

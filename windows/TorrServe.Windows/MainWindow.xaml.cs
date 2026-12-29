@@ -95,6 +95,9 @@ public sealed partial class MainWindow : Window
         // window regains focus, so returning from Windows Settings updates
         // the General tab caption without a restart.
         Activated += OnWindowActivatedRefreshNotifications;
+        // PM-022: activation trigger for the TorrServer update scheduler
+        // (deduped/coalesced by the scheduler; never awaited on the UI thread).
+        Activated += OnWindowActivatedUpdateCheck;
 
         // W07.4: drain cold-launch activations. The first launch arrives
         // here as an ordinary Activated event; the runtime has already
@@ -122,9 +125,9 @@ public sealed partial class MainWindow : Window
         Activate();
     }
 
-    public void OpenSettingsCategory(int index)
+    public void OpenSettingsCategory(TorrServe.Windows.Settings.SettingsCategoryId category)
     {
-        _settings.RequestCategory(index);
+        _settings.RequestCategory(category);
         ShowMainWindow();
         OpenSettings();
     }
@@ -246,6 +249,20 @@ public sealed partial class MainWindow : Window
 
     private void OnWindowActivatedRefreshNotifications(object sender, WindowActivatedEventArgs args)
         => _settings.RefreshNotificationPermission();
+
+    private void OnWindowActivatedUpdateCheck(object sender, WindowActivatedEventArgs args)
+    {
+        if (args.WindowActivationState == WindowActivationState.Deactivated) return;
+        try
+        {
+            _ = _services.GetRequiredService<TorrServe.Windows.Services.TorrServerUpdateScheduler>()
+                .NotifyActivationAsync();
+        }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[MainWindow] update scheduler activation trigger failed: {ex.GetType().Name}");
+        }
+    }
 
     /// <summary>
     /// W09.7: the persisted executable-path load, plus the General-tab
@@ -375,10 +392,10 @@ public sealed partial class MainWindow : Window
     private void OnSettingsNavItemTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
         => OpenSettings();
 
-    // TSB-2: sidebar update notice details link opens Settings -> Updates (index 4).
+    // TSB-2: sidebar update notice details link opens Settings -> Updates.
     private void OnUpdateNoticeDetailsRequested(object? sender, System.EventArgs e)
     {
-        _settings.RequestCategory(4);
+        _settings.RequestCategory(TorrServe.Windows.Settings.SettingsDeepLinks.UpdateNotice);
         OpenSettings();
     }
 
@@ -548,49 +565,31 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    // W10.23: window-level navigation shortcuts (macOS Cmd+1 / Cmd+2 /
-    // Cmd+,). Registered in code on the always-present NavigationView, so
+    // PM-080: window-level navigation shortcuts come from the shared
+    // AppKeyboardShortcuts model (same source as the Keyboard settings
+    // reference). Registered in code on the always-present NavigationView so
     // they stay active on every page; markup accelerators crashed startup
-    // with 0xC000027B (see LibraryPage.RegisterKeyboardAccelerators).
-    // Ctrl+1 reuses NavigateToLibrary, Ctrl+2 assigns the Search row so the
-    // existing OnNavigationSelectionChanged routing runs, Ctrl+, reuses
-    // OpenSettings.
+    // with 0xC000027B.
     private void RegisterKeyboardAccelerators()
+        => TorrServe.Windows.Services.Keyboard.AppKeyboardShortcuts.RegisterAccelerators(
+            AppNavigation.KeyboardAccelerators,
+            TorrServe.Windows.Services.Keyboard.AppShortcutScope.Window,
+            OnAppShortcutInvoked);
+
+    private void OnAppShortcutInvoked(TorrServe.Windows.Services.Keyboard.AppShortcutId id)
     {
-        void Add(
-            global::Windows.System.VirtualKey key,
-            global::Windows.System.VirtualKeyModifiers modifiers,
-            global::Windows.Foundation.TypedEventHandler<KeyboardAccelerator, KeyboardAcceleratorInvokedEventArgs> handler)
+        switch (id)
         {
-            var accelerator = new KeyboardAccelerator { Key = key, Modifiers = modifiers };
-            accelerator.Invoked += handler;
-            AppNavigation.KeyboardAccelerators.Add(accelerator);
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.Library:
+                NavigateToLibrary();
+                break;
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.Search:
+                SelectPrimaryNavItem("Search");
+                break;
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.Settings:
+                OpenSettings();
+                break;
         }
-
-        Add(global::Windows.System.VirtualKey.Number1, global::Windows.System.VirtualKeyModifiers.Control, OnLibraryAccelerator);
-        Add(global::Windows.System.VirtualKey.Number2, global::Windows.System.VirtualKeyModifiers.Control, OnSearchAccelerator);
-        // 188 = the OemComma key (the "," of Ctrl+,). Windows.System.VirtualKey
-        // as projected into this project has no named OemComma member.
-        Add((global::Windows.System.VirtualKey)188, global::Windows.System.VirtualKeyModifiers.Control, OnSettingsAccelerator);
-    }
-
-    // W10.23: handlers for the three navigation accelerators above.
-    private void OnLibraryAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        NavigateToLibrary();
-    }
-
-    private void OnSearchAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        SelectPrimaryNavItem("Search");
-    }
-
-    private void OnSettingsAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        OpenSettings();
     }
 
     private void SelectPrimaryNavItem(string tag)

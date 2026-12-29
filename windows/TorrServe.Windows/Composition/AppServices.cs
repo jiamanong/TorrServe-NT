@@ -4,7 +4,10 @@ using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using TorrServe.Core.Abstractions;
 using TorrServe.Core.Services;
+using TorrServe.Core.Services.BackendLog;
+using TorrServe.Core.Services.TorrentMetainfo;
 using TorrServe.Windows.Services;
+using TorrServe.Windows.Services.AppUpdates;
 using TorrServe.Windows.Settings;
 using TorrServe.Windows.Storage;
 using TorrServe.Windows.ViewModels;
@@ -65,37 +68,22 @@ public static class AppServices
 
     /// <summary>
     /// Build a Windows path under
-    /// <c>%LOCALAPPDATA%\TorrServe Silicon\TorrServer\Library\</c>.
-    /// Mirrors the convention established by
-    /// <see cref="TorrServerProcessManager"/> at
-    /// line 143 of <c>TorrServerProcessManager.cs</c> (the binary's
-    /// <c>%LOCALAPPDATA%\TorrServe Silicon\TorrServer\</c> root) and
-    /// <see cref="TorrServerBinaryManager"/> (which nests <c>Versions\</c>
-    /// under it). The <c>Library\</c> subfolder keeps the W05 metadata
-    /// files separate from the binary/version layout and matches the
-    /// W05.4 plan target.
+    /// <c>%LOCALAPPDATA%\TorrServe NT\TorrServer\Library\</c> via the central
+    /// Clean Break resolver. All app-owned metadata files live here.
     /// </summary>
     public static string GetAppDataFilePath(string fileName)
-    {
-        // Probe seam (same shape as JsonAppSettingsStore's TORRSERVE_SETTINGS_PATH):
-        // lets a throwaway verification run keep the library metadata, cache and
-        // translation cache away from the user's files.
-        var probeDir = Environment.GetEnvironmentVariable("TORRSERVE_LIBRARY_DIR");
-        if (!string.IsNullOrWhiteSpace(probeDir)) return Path.Combine(probeDir, fileName);
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(local, "TorrServe Silicon", "TorrServer", "Library", fileName);
-    }
+        => StoragePaths.LibraryFile(fileName);
 
     /// <summary>
     /// Build the per-torrent downloads directory. Reads the user-configured
     /// root from settings.json key "OfflineDownloadConfiguredDirectory" via
-    /// OfflineDownloadSettings; falls back to %LOCALAPPDATA%\TorrServe Silicon\
-    /// TorrServer\Library\Downloads when no override is set. The Library page's
-    /// EnqueueOfflineDownloadAsync uses this helper so all destinations share
-    /// one root. macOS parity: changing the configured directory does NOT
-    /// migrate active downloads; in-flight requests and persisted checkpoints
-    /// keep the previously-configured DestinationPath (see
-    /// OfflineDownloadCoordinator.ReconcileCheckpointAsync).
+    /// OfflineDownloadSettings; falls back to the new default
+    /// <c>%LOCALAPPDATA%\TorrServe NT\TorrServer\Library\Downloads</c> when no
+    /// override is set. The Library page's EnqueueOfflineDownloadAsync uses
+    /// this helper so all destinations share one root. macOS parity: changing
+    /// the configured directory does NOT migrate active downloads; in-flight
+    /// requests and persisted checkpoints keep the previously-configured
+    /// DestinationPath (see OfflineDownloadCoordinator.ReconcileCheckpointAsync).
     /// </summary>
     public static string GetDownloadsDirectory(string hash, IAppSettingsStore store)
     {
@@ -103,7 +91,7 @@ public static class AppServices
             .AsTask().GetAwaiter().GetResult();
         var root = !string.IsNullOrWhiteSpace(configured)
             ? configured
-            : GetAppDataFilePath("Downloads");
+            : StoragePaths.DownloadsDirectory;
         return Path.Combine(root, hash.ToLowerInvariant());
     }
 
@@ -134,6 +122,18 @@ public static class AppServices
 
     public static IServiceCollection Register(IServiceCollection services)
     {
+        // PM-016: one app-owned rolling log writer under the Clean Break root.
+        // TORRSERVE_LOG_LEVEL is an optional diagnostic override; the default
+        // level is Information so Debug/Trace stays off unless requested.
+        var minimumLogLevel = BackendLogLevelParser.ParseOrDefault(
+            Environment.GetEnvironmentVariable("TORRSERVE_LOG_LEVEL"));
+        services.AddSingleton(_ => new RollingBackendLogger(new BackendLogOptions
+        {
+            DirectoryPath = StoragePaths.LogsDirectory,
+            MinimumLevel = minimumLogLevel,
+        }));
+        services.AddSingleton<IBackendLogger>(sp => sp.GetRequiredService<RollingBackendLogger>());
+
         // Singleton HttpClient + ITorrServerClient. Base URI is read from
         // IAppSettingsStore at composition time so the W09.1 Settings
         // page can change it (the change applies on the next launch — the
@@ -183,6 +183,12 @@ public static class AppServices
                 GetAppDataFilePath("offline-checkpoint.json"),
                 GetAppDataFilePath("offline-history.json")));
 
+        // R-25 A0: raw .torrent capture store under the app-owned Library
+        // root; consumed by TorrServerHttpClient (upload capture) and the
+        // offline coordinator (piece-hash verification).
+        services.AddSingleton(_ =>
+            new TorrentMetadataStore(Path.Combine(StoragePaths.LibraryDirectory, "Torrents")));
+
         // W06.2: dedicated HttpClient for the offline-download stream.
         // Distinct from the typed ITorrServerClient HttpClient above;
         // InfiniteTimeSpan matches the W06.1/06.2 review-fix policy (W09 +
@@ -218,8 +224,61 @@ public static class AppServices
         // request left the process and resolve as Unavailable, so no metadata
         // ever resolved. The policy's own message asks for this exact setting,
         // and it cannot be mutated after the first request.
-        services.AddHttpClient<TorrServe.Core.Abstractions.IMetadataProviderClient, TorrServe.Core.Services.TmdbClient>(
-            (_, http) => http.Timeout = Timeout.InfiniteTimeSpan);
+        // PM-042: TMDB metadata gets the Secure DNS fallback pipeline. Only
+        // TmdbClient is wired through TmdbSecureDnsHttpHandler; OMDb, Kinopoisk,
+        // AniList, Jackett, TorrentSearch, TorrServer and the updater keep their
+        // existing clients. The DoH resolver uses its own pinned transport and
+        // never calls this handler.
+        services.AddSingleton(sp =>
+            new TorrServe.Core.Services.TmdbSecureDnsResolver(TorrServe.Core.Services.TmdbSecureDnsTransport.CreateDohClient()));
+        services.AddHttpClient<TorrServe.Core.Services.TmdbClient>(
+                (_, http) => http.Timeout = Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                ConnectTimeout = TimeSpan.FromSeconds(5),
+            })
+            .AddHttpMessageHandler(sp =>
+                new TorrServe.Core.Services.TmdbSecureDnsHttpHandler(
+                    sp.GetRequiredService<TorrServe.Core.Services.TmdbSecureDnsResolver>(),
+                    logger: sp.GetRequiredService<IBackendLogger>()));
+        services.AddTransient<TorrServe.Core.Abstractions.IMetadataProviderClient>(sp =>
+            sp.GetRequiredService<TorrServe.Core.Services.TmdbClient>());
+        // PM-043: TMDB poster/image requests use their own typed client wired
+        // to the same PM-042 Secure DNS fallback. Other image hosts use a
+        // stock HTTPS client below; the handler is not registered globally.
+        services.AddHttpClient<TmdbImageClient>(
+                (_, http) => http.Timeout = Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                ConnectTimeout = TimeSpan.FromSeconds(5),
+            })
+            .AddHttpMessageHandler(sp =>
+                new TmdbSecureDnsHttpHandler(
+                    sp.GetRequiredService<TmdbSecureDnsResolver>(),
+                    logger: sp.GetRequiredService<IBackendLogger>()));
+        services.AddSingleton<IImageDownloader>(sp =>
+        {
+            var otherImageClient = new HttpClient(new System.Net.Http.SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                ConnectTimeout = TimeSpan.FromSeconds(5),
+            })
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+            };
+            return new ImageHttpDownloader(sp.GetRequiredService<TmdbImageClient>(), otherImageClient);
+        });
+        services.AddSingleton(sp =>
+            new ImageDiskCache(
+                StoragePaths.ImagesCacheDirectory,
+                sp.GetRequiredService<IImageDownloader>(),
+                logger: sp.GetRequiredService<IBackendLogger>()));
+        services.AddSingleton<IImageCache>(sp => sp.GetRequiredService<ImageDiskCache>());
         services.AddHttpClient<TorrServe.Core.Abstractions.IMetadataProviderClient, TorrServe.Core.Services.OmdbClient>(
             (_, http) => http.Timeout = Timeout.InfiniteTimeSpan);
         services.AddHttpClient<TorrServe.Core.Abstractions.IMetadataProviderClient, TorrServe.Core.Services.KinopoiskClient>(
@@ -231,7 +290,7 @@ public static class AppServices
         services.AddSingleton<MetadataResolver>();
 
         // W12: overview translation through MyMemory (free, keyless). The
-        // cache store writes %LOCALAPPDATA%\...\Library\Cache\overview-translations.json.
+        // cache store writes under the Clean Break Library\Cache directory.
         services.AddSingleton<TorrServe.Windows.Services.OverviewTranslator>();
         services.AddSingleton(_ => new TorrServe.Windows.Services.OverviewTranslationCacheStore());
 
@@ -244,6 +303,16 @@ public static class AppServices
         // hop is checked against the download-host allowlist.
         services.AddHttpClient<TorrServe.Windows.Services.TorrServerBinaryManager>()
             .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false });
+
+        // PM-006: app self-update feed/download. Redirects are followed manually
+        // so every hop is checked against the download host allowlist; the
+        // client has no overall timeout because AppUpdateManager owns bounded
+        // per-request deadlines.
+        services.AddHttpClient<AppUpdateManager>()
+            .ConfigureHttpClient(http => http.Timeout = Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false });
+        services.AddSingleton<AppUpdateInstaller>();
+        services.AddSingleton(sp => new AppWhatsNewService(sp.GetRequiredService<IAppSettingsStore>()));
 
         // Per-page VMs. Both LibraryViewModel and SearchViewModel are
         // singletons matching Swift AppDelegate's `lazy var libraryModel`
@@ -298,7 +367,8 @@ public static class AppServices
                 sp.GetRequiredService<TorrServe.Core.Abstractions.IVideoPlayerLauncher>(),
                 sp.GetRequiredService<IAppSettingsStore>(),
                 sp.GetRequiredService<ICredentialStore>(),
-                sp.GetRequiredService<IJackettClient>()));
+                sp.GetRequiredService<IJackettClient>(),
+                sp.GetRequiredService<IBackendLogger>()));
         // S-F: OfflineViewModel ctor grew IVideoPlayerLauncher for the
         // Watch affordance on completed rows. IVideoPlayerLauncher is a
         // singleton (L240) so DI auto-resolves; status VM + coordinator
@@ -341,12 +411,18 @@ public static class AppServices
         // InfiniteTimeSpan at composition time. S1.4: JackettClient follows
         // redirects manually (same-origin only), so the handler must not
         // follow them itself.
+        // PM-036: no ambient cookie jar; every redirect hop is validated against
+        // the configured Jackett origin by JackettClient.
         services.AddHttpClient<TorrServe.Core.Abstractions.IJackettClient, TorrServe.Core.Services.JackettClient>(
             (_, http) => http.Timeout = Timeout.InfiniteTimeSpan)
-            .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false });
+            .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false
+            });
 
         // W09.1: Settings persistence. JsonAppSettingsStore writes to
-        // %LOCALAPPDATA%\TorrServe\settings.json. Singleton so all readers
+        // %LOCALAPPDATA%\TorrServe NT\settings.json. Singleton so all readers
         // (the typed-client factory and the SettingsViewModel) hit one
         // gated file-backed store. SettingsViewModel is also a singleton
         // so the endpoint input survives navigation away/back (the page
@@ -374,7 +450,21 @@ public static class AppServices
                 sp.GetRequiredService<TorrServe.Windows.Services.TorrServerBinaryManager>(),
                 sp.GetRequiredService<TorrServe.Windows.Services.AppNotifications.INotificationDispatcher>(),
                 sp.GetRequiredService<TorrServe.Windows.Services.OfflineDownloadCoordinator>(),
-                sp.GetRequiredService<TorrServe.Core.Abstractions.IVideoPlayerLauncher>()));
+                sp.GetRequiredService<TorrServe.Core.Abstractions.IVideoPlayerLauncher>(),
+                sp.GetRequiredService<AppUpdateManager>(),
+                sp.GetRequiredService<AppUpdateInstaller>(),
+                sp.GetRequiredService<AppWhatsNewService>(),
+                sp.GetRequiredService<IBackendLogger>()));
+
+        // PM-022: 6 h TorrServer update scheduler + launch/activation triggers.
+        // Registered after both VMs; execution callbacks resolve them lazily so
+        // no construction cycle exists.
+        services.AddSingleton(sp => new TorrServe.Windows.Services.TorrServerUpdateScheduler(
+            checkAsync: cancellationToken => sp.GetRequiredService<TorrServe.Windows.ViewModels.SettingsViewModel>()
+                .CheckForTorrServerUpdatesFromSchedulerAsync(cancellationToken),
+            canRun: () => !sp.GetRequiredService<TorrServe.Windows.ViewModels.SettingsViewModel>().IsTorrServerOperationBusy
+                         && !sp.GetRequiredService<TorrServe.Windows.ViewModels.TorrServerStatusViewModel>().IsLifecycleBusy,
+            logger: sp.GetRequiredService<IBackendLogger>()));
 
         return services;
     }

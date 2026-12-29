@@ -113,6 +113,35 @@ public static class PlayerSettings
         await RememberCustomPathAsync(store, await GetAsync(store, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// PM-064: player choices that can open an M3U playlist, combining detected
+    /// known players with saved custom paths whose executable is known to
+    /// support playlists. System default and unknown custom players are
+    /// excluded (no false-positive compatibility).
+    /// </summary>
+    public static List<(string DisplayName, string Path)> GetPlaylistCapablePlayers(
+        string? mode,
+        string? path,
+        IReadOnlyList<string> savedCustomPaths,
+        IReadOnlyList<TorrServe.Windows.Services.KnownPlayers.DetectedPlayer> installed)
+    {
+        var result = new List<(string DisplayName, string Path)>();
+        foreach (var player in installed)
+        {
+            if (!player.SupportsPlaylist || string.IsNullOrWhiteSpace(player.Path)) continue;
+            if (result.Any(existing => SamePath(existing.Path, player.Path))) continue;
+            result.Add((player.DisplayName, player.Path));
+        }
+        foreach (var customPath in GetPickerCustomPaths(mode, path, savedCustomPaths, installed))
+        {
+            if (!Services.KnownPlayers.IsPlaylistCapablePath(customPath)) continue;
+            if (result.Any(existing => SamePath(existing.Path, customPath))) continue;
+            var name = Path.GetFileNameWithoutExtension(customPath);
+            result.Add((string.IsNullOrEmpty(name) ? customPath : name, customPath));
+        }
+        return result;
+    }
+
     /// <summary>Case-, quote- and slash-insensitive full-path comparison.</summary>
     public static bool SamePath(string? left, string? right)
     {

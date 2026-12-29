@@ -1,4 +1,5 @@
 using System;
+using TorrServe.Core;
 using TorrServe.Windows.AppLifecycle;
 
 namespace TorrServe.Windows;
@@ -9,7 +10,10 @@ namespace TorrServe.Windows;
 // AppLanguage setting; TORRSERVE_UI_LANGUAGE stays as a probe override.
 internal static class Program
 {
-    internal const string InstanceKey = "TorrServeSilicon";
+    internal const string InstanceKey = AppIdentity.InstanceKey;
+
+    /// <summary>PM-016: pre-composition recovery failure reported once the rolling logger exists.</summary>
+    internal static string? StartupRecoveryError { get; private set; }
 
     /// <summary>
     /// W07.4 / F-01: the AppInstance registered for <see cref="InstanceKey"/>
@@ -27,6 +31,22 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // PM-006: exit-helper mode runs before WinRT init and before the
+        // single-instance gate so it never opens a window or redirects.
+        if (TorrServe.Windows.Services.AppUpdates.AppUpdateApplyHelper.TryRun(args, out var helperExitCode))
+        {
+            Environment.Exit(helperExitCode);
+            return;
+        }
+
+        // PM-105 / PM-110: uninstall cleanup runs before WinRT init and the
+        // single-instance gate so it never opens a window or redirects.
+        if (TorrServe.Windows.Services.IntegrationCleanup.TryRun(args, out var cleanupExitCode))
+        {
+            Environment.Exit(cleanupExitCode);
+            return;
+        }
+
         WinRT.ComWrappersSupport.InitializeComWrappers();
 
         // W07.4 / F-01: single-instance gate. Runs before any settings read,
@@ -78,6 +98,17 @@ internal static class Program
             {
                 SolidBackground = true;
             }
+        }
+        // PM-006: rolls back an update interrupted before launch confirmation.
+        // Confirmation itself happens in App.OnLaunched once the window starts.
+        // Recovery is best-effort and must never block app startup.
+        try
+        {
+            TorrServe.Windows.Services.AppUpdates.AppUpdateStartup.RecoverIfNeeded();
+        }
+        catch (Exception ex)
+        {
+            StartupRecoveryError = ex.GetType().Name;
         }
         var probeOverride = Environment.GetEnvironmentVariable("TORRSERVE_UI_LANGUAGE");
         var preference = string.IsNullOrWhiteSpace(probeOverride)

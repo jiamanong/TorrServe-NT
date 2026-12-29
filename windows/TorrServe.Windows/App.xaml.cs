@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using TorrServe.Core.Services.BackendLog;
 using TorrServe.Windows.AppLifecycle;
 using TorrServe.Windows.Composition;
 using TorrServe.Windows.Services.SystemTray;
@@ -14,6 +15,7 @@ public partial class App : Application
     private WindowsAppActivationService? _activationService;
     private SystemTrayController? _tray;
     private TorrServe.Windows.Services.AppNotifications.INotificationDispatcher? _notifications;
+    private IBackendLogger _logger = NullBackendLogger.Instance;
 
     /// <summary>
     /// Composition root for the W08 Library vertical slice. Built once
@@ -39,6 +41,10 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         Services = AppServices.Build();
+        _logger = Services.GetRequiredService<IBackendLogger>();
+        _logger.Information("App", $"startup version={TorrServe.Windows.Services.AppUpdates.AppUpdateStartup.CurrentVersion()}");
+        if (Program.StartupRecoveryError is { } recoveryError)
+            _logger.Warning("App", $"startup update recovery failed error={recoveryError}");
 
         // W07.4 / F-01: the single-instance gate (FindOrRegisterForKey +
         // RedirectActivationToAsync + Environment.Exit for a second launch)
@@ -65,6 +71,17 @@ public partial class App : Application
         _window = new MainWindow(Services);
         _window.Activate();
 
+        // PM-006: after the window is up, confirm a pending self-update so the
+        // exit helper keeps the new files; failures before this roll back.
+        try
+        {
+            TorrServe.Windows.Services.AppUpdates.AppUpdateStartup.ConfirmLaunchIfPending();
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning("App", $"update launch confirmation failed error={ex.GetType().Name}", ex);
+        }
+
         // W10.28: system tray (Windows counterpart of the macOS menu bar).
         // Load the persisted tray preferences first so the close-to-tray
         // behaviour in MainWindow sees the saved value even before Settings
@@ -73,6 +90,26 @@ public partial class App : Application
         _ = Services.GetRequiredService<SettingsViewModel>().LoadMenuBarPreferencesAsync();
         _tray = new SystemTrayController(Services, (MainWindow)_window);
         _tray.Start();
+
+        // PM-022: load the persisted TorrServer update preference before
+        // starting the scheduler so the launch check evaluates the real
+        // setting instead of the in-memory default.
+        _ = StartUpdateSchedulerAsync();
+    }
+
+    private async System.Threading.Tasks.Task StartUpdateSchedulerAsync()
+    {
+        try
+        {
+            var settings = Services.GetRequiredService<SettingsViewModel>();
+            await settings.LoadAutoUpdatePreferenceAsync();
+            if (System.Threading.Volatile.Read(ref _shutdownStarted) != 0) return;
+            Services.GetRequiredService<TorrServe.Windows.Services.TorrServerUpdateScheduler>().Start();
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning("App", $"update scheduler start failed error={ex.GetType().Name}", ex);
+        }
     }
 
     private int _shutdownStarted;
@@ -90,6 +127,7 @@ public partial class App : Application
     private async System.Threading.Tasks.Task ShutdownCoreAsync()
     {
         if (System.Threading.Interlocked.Exchange(ref _shutdownStarted, 1) != 0) return;
+        _logger.Information("App", "shutdown requested");
         try
         {
             try
@@ -99,7 +137,53 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[App.Shutdown] Offline pause failed: {ex.GetType().Name}: {ex.Message}");
+                _logger.Warning("App", $"shutdown offline pause failed error={ex.GetType().Name}", ex);
+            }
+
+            // RR-007: stop the scheduler and cancel an in-flight update or
+            // downgrade before touching the TorrServer process, so the
+            // coordinator can finish its rollback/restore while the app is
+            // still alive. All waits are bounded.
+            try
+            {
+                if (Services.GetService(typeof(TorrServe.Windows.Services.TorrServerUpdateScheduler)) is TorrServe.Windows.Services.TorrServerUpdateScheduler scheduler)
+                {
+                    try
+                    {
+                        await scheduler.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                    }
+                    catch (TimeoutException ex)
+                    {
+                        _logger.Warning("App", "shutdown update scheduler stop timed out", ex);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Warning("App", $"shutdown update scheduler stop failed error={ex.GetType().Name}", ex);
+                    }
+                    finally
+                    {
+                        try { scheduler.Dispose(); }
+                        catch (Exception ex) { _logger.Warning("App", $"shutdown update scheduler dispose failed error={ex.GetType().Name}", ex); }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning("App", $"shutdown update scheduler failed error={ex.GetType().Name}", ex);
+            }
+
+            try
+            {
+                if (Services.GetService(typeof(SettingsViewModel)) is SettingsViewModel settings)
+                {
+                    var completed = await settings.ShutdownUpdateOperationsAsync(TimeSpan.FromSeconds(13));
+                    if (!completed)
+                        _logger.Warning("App", "shutdown update operations still running after timeout");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning("App", $"shutdown update operations failed error={ex.GetType().Name}", ex);
             }
 
             try
@@ -116,9 +200,9 @@ public partial class App : Application
                         // still-running StopAsync (app never exited).
                         await processManager.StopAsync(TimeSpan.FromSeconds(3)).WaitAsync(TimeSpan.FromSeconds(6));
                     }
-                    catch (TimeoutException)
+                    catch (TimeoutException ex)
                     {
-                        System.Diagnostics.Debug.WriteLine("[App.Shutdown] TorrServer stop timed out; forcing kill");
+                        _logger.Warning("App", "shutdown TorrServer stop timed out, forcing kill", ex);
                         try
                         {
                             if (processManager.ProcessId is int pid)
@@ -129,14 +213,14 @@ public partial class App : Application
                         }
                         catch (Exception killEx)
                         {
-                            System.Diagnostics.Debug.WriteLine($"[App.Shutdown] TorrServer force kill failed: {killEx.GetType().Name}: {killEx.Message}");
+                            _logger.Warning("App", $"shutdown TorrServer force kill failed error={killEx.GetType().Name}", killEx);
                         }
                     }
                 }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[App.Shutdown] TorrServer stop failed: {ex.GetType().Name}: {ex.Message}");
+                _logger.Warning("App", $"shutdown TorrServer stop failed error={ex.GetType().Name}", ex);
             }
 
             try { _notifications?.NotificationActivated -= OnNotificationActivated; } catch { }
@@ -145,6 +229,8 @@ public partial class App : Application
         }
         finally
         {
+            _logger.Information("App", "shutdown complete");
+            try { await _logger.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2)); } catch { }
             // Tray Quit previously called Environment.Exit directly; the
             // process still terminates the same way after the bounded work.
             Environment.Exit(0);
@@ -210,23 +296,22 @@ public partial class App : Application
     {
         try
         {
-            // W07.7 review-fix: emit a kind-only Debug trace BEFORE handing
+            // W07.7 review-fix: emit a kind-only log entry BEFORE handing
             // off so a future W07.7 warm run can prove the primary instance
             // actually received the redirected activation (and not just
             // that the second process exited via RedirectActivationToAsync).
-            // No payload is logged — only args.Kind and the parser's verdict
+            // No payload is logged - only args.Kind and the parser's verdict
             // (request count and per-request Kind), so magnet URIs and
-            // .torrent paths do not leak through DebugView.
-            var requests = service.Capture(args);
-            System.Diagnostics.Debug.WriteLine(
-                $"[App.OnRedirectedActivation] received Kind={args.Kind}; routed={requests.Count} request(s) " +
-                $"[{string.Join(",", requests.Select(r => r.Kind.ToString()))}]");
+            // .torrent paths do not leak into the backend log.
+            var requests = service.CaptureRedirected(args);
+            _logger.Information(
+                "App",
+                $"redirected activation kind={args.Kind} routed={requests.Count} requests=[{string.Join(",", requests.Select(r => r.Kind.ToString()))}]");
             await service.RouteAsync(router, requests).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"[App.OnRedirectedActivation] route failed: {ex.GetType().Name}: {ex.Message}");
+            _logger.Warning("App", $"redirected activation route failed error={ex.GetType().Name}", ex);
         }
     }
 }

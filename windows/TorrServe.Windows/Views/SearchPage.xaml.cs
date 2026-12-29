@@ -48,8 +48,10 @@ public sealed partial class SearchPage : Page
         // as LibraryPage - markup accelerators crashed startup with
         // 0xC000027B. Bare F5 goes through OnKeyDown below, since WinUI does
         // not invoke a KeyboardAccelerator for a modifier-less key.
-        AddKeyboardAccelerator(VirtualKey.F, VirtualKeyModifiers.Control, OnFocusSearchAccelerator);
-        AddKeyboardAccelerator(VirtualKey.R, VirtualKeyModifiers.Control, OnRefreshAccelerator);
+        TorrServe.Windows.Services.Keyboard.AppKeyboardShortcuts.RegisterAccelerators(
+            KeyboardAccelerators,
+            TorrServe.Windows.Services.Keyboard.AppShortcutScope.Search,
+            OnAppShortcutInvoked);
         _viewModel.SourcesConfigurationRequested += OnSourcesConfigurationRequested;
         AppLanguageSettings.Changed += OnAppLanguageChanged;
     }
@@ -74,21 +76,26 @@ public sealed partial class SearchPage : Page
     {
         base.OnKeyDown(e);
         if (e.Handled) return;
-        if (e.Key == VirtualKey.F5)
+        if (TorrServe.Windows.Services.Keyboard.AppKeyboardShortcuts.TryMatchBareKey(
+                TorrServe.Windows.Services.Keyboard.AppShortcutScope.Search, e.Key, out var id)
+            && id == TorrServe.Windows.Services.Keyboard.AppShortcutId.Refresh)
         {
             OnSearchClick(this, new RoutedEventArgs());
             e.Handled = true;
         }
     }
 
-    private void AddKeyboardAccelerator(
-        VirtualKey key,
-        VirtualKeyModifiers modifiers,
-        global::Windows.Foundation.TypedEventHandler<KeyboardAccelerator, KeyboardAcceleratorInvokedEventArgs> handler)
+    private void OnAppShortcutInvoked(TorrServe.Windows.Services.Keyboard.AppShortcutId id)
     {
-        var accelerator = new KeyboardAccelerator { Key = key, Modifiers = modifiers };
-        accelerator.Invoked += handler;
-        KeyboardAccelerators.Add(accelerator);
+        switch (id)
+        {
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.FocusSearch:
+                QueryInput.Focus(FocusState.Programmatic);
+                break;
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.Refresh:
+                OnSearchClick(this, new RoutedEventArgs());
+                break;
+        }
     }
 
     // Funnel through this helper so an exception escaping the VM's
@@ -106,19 +113,6 @@ public sealed partial class SearchPage : Page
 
     private void OnSearchClick(object sender, RoutedEventArgs e)
         => RunSafelyAsync(_viewModel.SearchAsync());
-
-    // W10.23: macOS Cmd+F / Cmd+R in AppKeyboardShortcuts.swift.
-    private void OnFocusSearchAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        QueryInput.Focus(FocusState.Programmatic);
-    }
-
-    private void OnRefreshAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        OnSearchClick(this, new RoutedEventArgs());
-    }
 
     private void OnSearchKeyDown(object sender, KeyRoutedEventArgs e)
     {

@@ -38,8 +38,8 @@
       and Product maps to AssemblyProductAttribute (ProductName).
       Neither affects <AssemblyName> (still unset; the output file
       remains TorrServe.Windows.exe), <RootNamespace>, the
-      app.manifest assemblyIdentity, the icon, or the %LOCALAPPDATA%
-      data directory paths.
+      app.manifest assemblyIdentity, the icon, or the Clean Break
+      %LOCALAPPDATA%\TorrServe NT data directory paths.
 
       Verified empirically on this worktree at HEAD be7f9d1:
       [System.Diagnostics.FileVersionInfo]::GetVersionInfo(exe)

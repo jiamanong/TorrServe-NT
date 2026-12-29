@@ -4,12 +4,12 @@ namespace TorrServe.Windows.Services;
 
 public sealed class TorrServerUpdateCoordinator
 {
-    private readonly TorrServerProcessManager _processManager;
+    private readonly ITorrServerProcessController _processManager;
     private readonly TorrServe.Core.Abstractions.ITorrServerClient _server;
     private readonly TimeSpan _readinessTimeout;
 
     public TorrServerUpdateCoordinator(
-        TorrServerProcessManager processManager,
+        ITorrServerProcessController processManager,
         TorrServe.Core.Abstractions.ITorrServerClient server,
         TimeSpan? readinessTimeout = null)
     {

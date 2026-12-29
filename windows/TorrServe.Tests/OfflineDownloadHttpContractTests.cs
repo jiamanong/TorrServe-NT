@@ -140,4 +140,130 @@ public sealed class OfflineDownloadHttpContractTests
 
         Assert.Equal(OfflineDownloadHttpContractErrorKind.MissingOrWeakEntityTag, error.Kind);
     }
+
+    [Fact]
+    public void ValidateInitialResponse_RejectsWrongContentLength()
+    {
+        using var response = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(new byte[] { 1, 2, 3, 4 }),
+        };
+        response.Headers.TryAddWithoutValidation("Accept-Ranges", "bytes");
+        response.Headers.TryAddWithoutValidation("ETag", "\"abc123\"");
+        response.Content.Headers.ContentLength = 5;
+
+        var error = Assert.Throws<OfflineDownloadHttpContractException>(
+            () => OfflineDownloadHttpContract.ValidateInitialResponse(response, 4));
+
+        Assert.Equal(OfflineDownloadHttpContractErrorKind.InvalidContentLength, error.Kind);
+    }
+
+    [Fact]
+    public void ValidateInitialResponse_RejectsMissingAcceptRanges()
+    {
+        using var response = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(new byte[] { 1, 2, 3, 4 }),
+        };
+        response.Headers.TryAddWithoutValidation("ETag", "\"abc123\"");
+
+        var error = Assert.Throws<OfflineDownloadHttpContractException>(
+            () => OfflineDownloadHttpContract.ValidateInitialResponse(response, 4));
+
+        Assert.Equal(OfflineDownloadHttpContractErrorKind.ByteRangesUnsupported, error.Kind);
+    }
+
+    [Fact]
+    public void ValidateInitialResponse_RejectsUnexpectedStatus()
+    {
+        using var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+        {
+            Content = new ByteArrayContent(Array.Empty<byte>()),
+        };
+
+        var error = Assert.Throws<OfflineDownloadHttpContractException>(
+            () => OfflineDownloadHttpContract.ValidateInitialResponse(response, 4));
+
+        Assert.Equal(OfflineDownloadHttpContractErrorKind.UnexpectedStatus, error.Kind);
+    }
+
+    [Fact]
+    public void ValidateResumeResponse_AcceptsExactRange()
+    {
+        var identity = new OfflineDownloadStreamIdentity(4, "\"etag\"");
+        using var response = CreateResumeResponse("\"etag\"", "bytes 2-3/4", new byte[] { 3, 4 });
+
+        var range = OfflineDownloadHttpContract.ValidateResumeResponse(response, 2, identity);
+
+        Assert.Equal(new OfflineDownloadByteRange(2, 3, 4), range);
+    }
+
+    [Fact]
+    public void ValidateResumeResponse_RejectsChangedEtag()
+    {
+        var identity = new OfflineDownloadStreamIdentity(4, "\"etag\"");
+        using var response = CreateResumeResponse("\"other\"", "bytes 2-3/4", new byte[] { 3, 4 });
+
+        var error = Assert.Throws<OfflineDownloadHttpContractException>(
+            () => OfflineDownloadHttpContract.ValidateResumeResponse(response, 2, identity));
+
+        Assert.Equal(OfflineDownloadHttpContractErrorKind.EntityTagChanged, error.Kind);
+    }
+
+    [Theory]
+    [InlineData("bytes 1-3/4", OfflineDownloadHttpContractErrorKind.UnexpectedContentRange)]
+    [InlineData("bytes 2-3/5", OfflineDownloadHttpContractErrorKind.UnexpectedContentRange)]
+    [InlineData("bytes nope", OfflineDownloadHttpContractErrorKind.InvalidContentRange)]
+    public void ValidateResumeResponse_RejectsInvalidOrUnexpectedContentRange(
+        string contentRange, OfflineDownloadHttpContractErrorKind expectedKind)
+    {
+        var identity = new OfflineDownloadStreamIdentity(4, "\"etag\"");
+        using var response = CreateResumeResponse("\"etag\"", contentRange, new byte[] { 3, 4 });
+
+        var error = Assert.Throws<OfflineDownloadHttpContractException>(
+            () => OfflineDownloadHttpContract.ValidateResumeResponse(response, 2, identity));
+
+        Assert.Equal(expectedKind, error.Kind);
+    }
+
+    [Fact]
+    public void ValidateResumeResponse_RejectsServerIgnoredRange()
+    {
+        var identity = new OfflineDownloadStreamIdentity(4, "\"etag\"");
+        using var response = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(new byte[] { 1, 2, 3, 4 }),
+        };
+
+        var error = Assert.Throws<OfflineDownloadHttpContractException>(
+            () => OfflineDownloadHttpContract.ValidateResumeResponse(response, 2, identity));
+
+        Assert.Equal(OfflineDownloadHttpContractErrorKind.ServerIgnoredRange, error.Kind);
+    }
+
+    [Fact]
+    public void ValidateResumeResponse_RejectsWrongContentLength()
+    {
+        var identity = new OfflineDownloadStreamIdentity(4, "\"etag\"");
+        using var response = CreateResumeResponse("\"etag\"", "bytes 2-3/4", new byte[] { 3, 4 });
+        response.Content.Headers.ContentLength = 1;
+
+        var error = Assert.Throws<OfflineDownloadHttpContractException>(
+            () => OfflineDownloadHttpContract.ValidateResumeResponse(response, 2, identity));
+
+        Assert.Equal(OfflineDownloadHttpContractErrorKind.InvalidContentLength, error.Kind);
+    }
+
+    private static HttpResponseMessage CreateResumeResponse(string etag, string contentRange, byte[] body)
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.PartialContent)
+        {
+            Content = new ByteArrayContent(body),
+        };
+        response.Headers.TryAddWithoutValidation("Accept-Ranges", "bytes");
+        response.Headers.TryAddWithoutValidation("ETag", etag);
+        response.Content.Headers.TryAddWithoutValidation("Content-Range", contentRange);
+        response.Content.Headers.TryAddWithoutValidation("Content-Length", body.Length.ToString());
+        return response;
+    }
 }

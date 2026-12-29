@@ -58,12 +58,11 @@ public sealed partial class SettingsPage : Page
     {
         _viewModel = viewModel;
         InitializeComponent();
-        // W09.4: seed the category selection before Loaded so the first
-        // render shows the Server category (the historical default entry
-        // point from the W09.1 single-column Settings). The selection
-        // handler updates the right-pane header and per-category body
-        // visibility — see OnCategorySelectionChanged below.
-        CategoryList.SelectedIndex = _viewModel.SelectedCategoryRequest;
+        BuildKeyboardShortcutReference();
+        // PM-008: seed the category selection from the stable category ID;
+        // a fresh page lands on General (SettingsCategoryCatalog.DefaultCategory).
+        CategoryList.SelectedIndex = Math.Max(0,
+            TorrServe.Windows.Settings.SettingsCategoryCatalog.IndexOf(_viewModel.SelectedCategoryRequest));
         // W11-rf1: seed the language picker from the active language (a
         // "system" preference shows the resolved language, like macOS).
         _syncingLanguage = true;
@@ -84,8 +83,13 @@ public sealed partial class SettingsPage : Page
         _viewModel.CategoryRequested += OnCategoryRequested;
     }
 
-    private void OnCategoryRequested(object? sender, int index)
+    private void OnCategoryRequested(
+        object? sender,
+        TorrServe.Windows.Settings.SettingsCategoryId category)
     {
+        if (!string.IsNullOrEmpty(CategorySearchBox.Text))
+            CategorySearchBox.Text = string.Empty;
+        var index = TorrServe.Windows.Settings.SettingsCategoryCatalog.IndexOf(category);
         if (index >= 0 && index < CategoryList.Items.Count)
             CategoryList.SelectedIndex = index;
     }
@@ -137,6 +141,8 @@ public sealed partial class SettingsPage : Page
             await _viewModel.LoadMenuBarPreferencesAsync();
             // S-G: load the Updates auto-update toggle and installed version.
             await _viewModel.LoadUpdatePreferencesAsync();
+            // PM-006: load the app self-update state and pending What's New.
+            await _viewModel.LoadAppUpdateStateAsync();
             // S-B: load storage metrics once on first Settings mount so
             // the user sees real numbers without clicking Refresh.
             // Subsequent manual Refreshes use the VM's own CancellationTokenSource.
@@ -412,7 +418,16 @@ public sealed partial class SettingsPage : Page
     {
         try
         {
-            TorrServe.Windows.Services.ActivationRegistrar.UnregisterMagnetAndTorrent();
+            if (!TorrServe.Windows.Services.ActivationRegistrar.UnregisterMagnetAndTorrent())
+            {
+                _viewModel.ReportFeedback(
+                    Microsoft.UI.Xaml.Controls.InfoBarSeverity.Warning,
+                    Localization.Loc.Get("SettingsPage.Handler.Title.Text", "Default app handler"),
+                    Localization.Loc.Get(
+                        "SettingsPage.Handler.Feedback.UnregisterPreserved",
+                        "Some TorrServe NT handler entries were left unchanged because they could not be verified as belonging to this installation. Foreign and legacy entries were not modified."));
+                return;
+            }
             _viewModel.HandlerStatus = null;
             _viewModel.ReportFeedback(
                 Microsoft.UI.Xaml.Controls.InfoBarSeverity.Success,
@@ -425,6 +440,54 @@ public sealed partial class SettingsPage : Page
             _viewModel.ReportFeedback(
                 Microsoft.UI.Xaml.Controls.InfoBarSeverity.Error,
                 Localization.Loc.Get("SettingsPage.Handler.Title.Text", "Default app handler"),
+                ex.Message);
+        }
+    }
+
+    // PM-105 / PM-110: uninstall cleanup uses an inline two-step confirm
+    // because ContentDialog crashes the unpackaged WinAppSDK build.
+    private void OnUninstallCleanupClick(object sender, RoutedEventArgs e)
+    {
+        UninstallCleanupButton.Visibility = Visibility.Collapsed;
+        UninstallCleanupConfirmPanel.Visibility = Visibility.Visible;
+    }
+
+    private void OnCancelUninstallCleanupClick(object sender, RoutedEventArgs e)
+    {
+        UninstallCleanupConfirmPanel.Visibility = Visibility.Collapsed;
+        UninstallCleanupButton.Visibility = Visibility.Visible;
+    }
+
+    private void OnConfirmUninstallCleanupClick(object sender, RoutedEventArgs e)
+    {
+        UninstallCleanupConfirmPanel.Visibility = Visibility.Collapsed;
+        UninstallCleanupButton.Visibility = Visibility.Visible;
+        try
+        {
+            var result = TorrServe.Windows.Services.IntegrationCleanup.Run();
+            if (result.HandlerEntriesClean)
+            {
+                _viewModel.HandlerStatus = null;
+            }
+            _ = _viewModel.LoadBehaviorPreferencesAsync();
+            _viewModel.ReportFeedback(
+                result.Completed
+                    ? Microsoft.UI.Xaml.Controls.InfoBarSeverity.Success
+                    : Microsoft.UI.Xaml.Controls.InfoBarSeverity.Warning,
+                Localization.Loc.Get("SettingsPage.Uninstall.Feedback.Title", "Uninstall cleanup"),
+                result.Completed
+                    ? Localization.Loc.Get(
+                        "SettingsPage.Uninstall.Feedback.Removed",
+                        "TorrServe NT startup and handler entries were removed. Settings, library, and downloads were not changed.")
+                    : Localization.Loc.Get(
+                        "SettingsPage.Uninstall.Feedback.Preserved",
+                        "Some entries were left unchanged because they could not be verified as belonging to TorrServe NT. Foreign and legacy entries were not modified."));
+        }
+        catch (System.Exception ex)
+        {
+            _viewModel.ReportFeedback(
+                Microsoft.UI.Xaml.Controls.InfoBarSeverity.Error,
+                Localization.Loc.Get("SettingsPage.Uninstall.Feedback.Title", "Uninstall cleanup"),
                 ex.Message);
         }
     }
@@ -750,6 +813,93 @@ public sealed partial class SettingsPage : Page
     {
         try { await _viewModel.InstallAvailableTorrServerUpdateAsync(); }
         catch (System.OperationCanceledException) { }
+    }
+
+    // PM-023: Downgrade MatriX card handlers. All destructive work is in the
+    // VM/controller; the page only forwards clicks (async void guarded like
+    // the existing update handlers).
+    private async void OnFindOlderMatrixReleasesClick(object sender, RoutedEventArgs e)
+    {
+        try { await _viewModel.LoadOlderMatrixReleasesAsync(); }
+        catch (System.OperationCanceledException) { }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Settings] load older TorrServer versions failed: {ex.GetType().Name}");
+        }
+    }
+
+    private void OnMatrixDowngradeClick(object sender, RoutedEventArgs e)
+    {
+        try { _viewModel.RequestMatrixDowngrade(); }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Settings] request TorrServer downgrade failed: {ex.GetType().Name}");
+        }
+    }
+
+    private async void OnConfirmMatrixDowngradeClick(object sender, RoutedEventArgs e)
+    {
+        try { await _viewModel.ConfirmMatrixDowngradeAsync(); }
+        catch (System.OperationCanceledException) { }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Settings] confirm TorrServer downgrade failed: {ex.GetType().Name}");
+        }
+    }
+
+    private void OnCancelMatrixDowngradeConfirmClick(object sender, RoutedEventArgs e)
+        => _viewModel.CancelMatrixDowngradeConfirm();
+
+    private void OnCancelMatrixDowngradeClick(object sender, RoutedEventArgs e)
+        => _viewModel.CancelMatrixDowngrade();
+
+    private void OnEndDowngradeTestModeClick(object sender, RoutedEventArgs e)
+    {
+        try { _viewModel.IsMatrixDowngradeTestMode = false; }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Settings] end downgrade test mode failed: {ex.GetType().Name}");
+        }
+    }
+
+    private async void OnCheckForAppUpdateClick(object sender, RoutedEventArgs e)
+    {
+        try { await _viewModel.CheckForAppUpdateAsync(); }
+        catch (System.OperationCanceledException) { }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Settings] App update check failed: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    private async void OnDownloadAndInstallAppUpdateClick(object sender, RoutedEventArgs e)
+    {
+        try { await _viewModel.DownloadAndInstallAppUpdateAsync(); }
+        catch (System.OperationCanceledException) { }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Settings] App update download failed: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    private async void OnApplyPendingAppUpdateClick(object sender, RoutedEventArgs e)
+    {
+        try { await _viewModel.ApplyPendingAppUpdateAsync(); }
+        catch (System.OperationCanceledException) { }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Settings] App update apply failed: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    private async void OnAcknowledgeWhatsNewClick(object sender, RoutedEventArgs e)
+    {
+        try { await _viewModel.AcknowledgeWhatsNewAsync(); }
+        catch (System.OperationCanceledException) { }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Settings] What's New acknowledgement failed: {ex.GetType().Name}: {ex.Message}");
+        }
     }
 
     // macOS MainWindowView.swift:131-135 shows the installed TorrServer version
@@ -1306,48 +1456,21 @@ public sealed partial class SettingsPage : Page
     // Visibility toggling keeps the PasswordBox state alive across
     // Metadata re-selections — collapsed controls retain their XAML
     // state (including Password) because only Visibility flips.
-    private static (string TitleKey, string SubtitleKey) CategoryHeaderKeys(int index) => index switch
-    {
-        0 => ("SettingsPage.Category.General.Title", "SettingsPage.Category.General.Subtitle"),
-        1 => ("SettingsPage.Category.Server.Title", "SettingsPage.Category.Server.Subtitle"),
-        2 => ("SettingsPage.Category.InterfaceSearch.Title", "SettingsPage.Category.InterfaceSearch.Subtitle"),
-        3 => ("SettingsPage.Category.MenuBar.Title", "SettingsPage.Category.MenuBar.Subtitle"),
-        4 => ("SettingsPage.Category.Updates.Title", "SettingsPage.Category.Updates.Subtitle"),
-        5 => ("SettingsPage.Category.Playback.Title", "SettingsPage.Category.Playback.Subtitle"),
-        6 => ("SettingsPage.Category.Downloads.Title", "SettingsPage.Category.Downloads.Subtitle"),
-        7 => ("SettingsPage.Category.Metadata.Title", "SettingsPage.Category.Metadata.Subtitle"),
-        8 => ("SettingsPage.Category.Keyboard.Title", "SettingsPage.Category.Keyboard.Subtitle"),
-        _ => ("SettingsPage.Category.Server.Title", "SettingsPage.Category.Server.Subtitle"),
-    };
+    private TorrServe.Windows.Settings.SettingsCategoryId SelectedCategoryId =>
+        TorrServe.Windows.Settings.SettingsCategoryCatalog.GetAt(CategoryList.SelectedIndex);
 
     private void ApplyCategoryHeader()
     {
-        var (titleKey, subtitleKey) = CategoryHeaderKeys(CategoryList.SelectedIndex);
-        CategoryTitle.Text = TorrServe.Windows.Localization.Loc.Get(titleKey + ".Text");
-        CategorySubtitle.Text = TorrServe.Windows.Localization.Loc.Get(subtitleKey + ".Text");
+        var descriptor = TorrServe.Windows.Settings.SettingsCategoryCatalog.ResolveVisible(SelectedCategoryId);
+        CategoryTitle.Text = TorrServe.Windows.Localization.Loc.Get(descriptor.TitleKey + ".Text");
+        CategorySubtitle.Text = TorrServe.Windows.Localization.Loc.Get(descriptor.SubtitleKey + ".Text");
     }
 
     private void OnCategorySelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        var index = CategoryList.SelectedIndex;
-        // W10.13: added Menu Bar (3) and Updates (4) categories. The
-        // indices are positional — they MUST match the order of
-        // ListViewItem entries in CategoryList (SettingsPage.xaml:136-303). The default
-        // landing index stays 1 (Server) so the historical first-paint
-        // for users landing here via the sidebar gear entry is unchanged.
-        var bodyName = index switch
-        {
-            0 => nameof(GeneralBody),
-            1 => nameof(ServerBody),
-            2 => nameof(InterfaceSearchBody),
-            3 => nameof(MenuBarBody),
-            4 => nameof(UpdatesBody),
-            5 => nameof(PlaybackBody),
-            6 => nameof(DownloadsBody),
-            7 => nameof(MetadataBody),
-            8 => nameof(KeyboardBody),
-            _ => nameof(ServerBody),
-        };
+        var id = SelectedCategoryId;
+        var bodyName = TorrServe.Windows.Settings.SettingsCategoryCatalog
+            .ResolveVisible(id).BodyName;
         ApplyCategoryHeader();
 
         // Hide every body, then show only the selected one.
@@ -1379,27 +1502,171 @@ public sealed partial class SettingsPage : Page
         }
     }
 
-    // Sidebar search: hides the rows whose label does not contain the typed
-    // text. Selection and the right pane stay as they are, so a search never
-    // changes what the user is looking at.
+    // PM-010: row-index settings search over the rendered tree. While the query
+    // is non-empty the results replace the category rail; clearing it restores
+    // the categories. Opening a result switches by stable category ID, expands
+    // enclosing Expanders, scrolls the row into view and focuses it.
+    private System.Collections.Generic.List<TorrServe.Windows.Services.SettingsSearchEntry>? _searchEntries;
+
     private void OnCategorySearchTextChanged(object sender, TextChangedEventArgs e)
+        => RefreshSearchResults((sender as TextBox)?.Text ?? string.Empty);
+
+    private void OnCategorySearchKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
-        var query = (sender as TextBox)?.Text ?? string.Empty;
-        foreach (var item in CategoryList.Items)
+        if (e.Key == VirtualKey.Escape)
         {
-            if (item is not ListViewItem row) continue;
-            var label = string.Empty;
-            if (row.Content is StackPanel panel)
-            {
-                foreach (var child in panel.Children)
-                {
-                    if (child is TextBlock text) { label = text.Text; break; }
-                }
-            }
-            row.Visibility = label.Contains(query, StringComparison.OrdinalIgnoreCase)
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            CategorySearchBox.Text = string.Empty;
+            e.Handled = true;
+            return;
         }
+        if (e.Key == VirtualKey.Enter
+            && SearchResultsList.Items.Count > 0
+            && SearchResultsList.Items[0] is ListViewItem
+            {
+                Tag: TorrServe.Windows.Services.SettingsSearchEntry first
+            })
+        {
+            OpenSearchResult(first);
+            e.Handled = true;
+        }
+    }
+
+    private void RefreshSearchResults(string query)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            ExitSearchMode();
+            return;
+        }
+
+        var results = TorrServe.Windows.Services.SettingsSearchIndex.Search(query, GetSearchEntries());
+        SearchResultsList.Items.Clear();
+        foreach (var entry in results)
+        {
+            var title = new TextBlock
+            {
+                Text = entry.Title,
+                TextWrapping = TextWrapping.Wrap,
+            };
+            var location = new TextBlock
+            {
+                Text = SearchResultLocation(entry),
+                Style = TryGetPageStyle("SettingsCaptionTextStyle"),
+                TextWrapping = TextWrapping.Wrap,
+            };
+            var labels = new StackPanel { Spacing = 2 };
+            labels.Children.Add(title);
+            labels.Children.Add(location);
+            SearchResultsList.Items.Add(new ListViewItem
+            {
+                Content = labels,
+                Tag = entry,
+            });
+        }
+
+        var hasResults = results.Count > 0;
+        SearchResultsList.Visibility = hasResults ? Visibility.Visible : Visibility.Collapsed;
+        SearchNoResultsText.Visibility = hasResults ? Visibility.Collapsed : Visibility.Visible;
+        CategoryList.Visibility = Visibility.Collapsed;
+    }
+
+    private Style? TryGetPageStyle(string key)
+    {
+        if (Resources.TryGetValue(key, out var value) && value is Style style) return style;
+        if (Application.Current?.Resources is { } appResources
+            && appResources.TryGetValue(key, out var appValue)
+            && appValue is Style appStyle)
+        {
+            return appStyle;
+        }
+        return null;
+    }
+
+    private System.Collections.Generic.IReadOnlyList<TorrServe.Windows.Services.SettingsSearchEntry> GetSearchEntries()
+    {
+        if (_searchEntries is not null) return _searchEntries;
+        static TorrServe.Windows.Settings.SettingsCategoryDescriptor Descriptor(
+            TorrServe.Windows.Settings.SettingsCategoryId id)
+            => TorrServe.Windows.Settings.SettingsCategoryCatalog.ResolveVisible(id);
+        var styles = new TorrServe.Windows.Services.SettingsSearchStyles(
+            TryGetPageStyle("SettingsSectionTitleTextStyle"),
+            TryGetPageStyle("SettingsRowStyle"),
+            TryGetPageStyle("SettingsRowLabelTextStyle"),
+            TryGetPageStyle("SettingsToggleRowHeaderTextStyle"),
+            TryGetPageStyle("SettingsCaptionTextStyle"),
+            TryGetPageStyle("SettingsToggleRowDescriptionTextStyle"));
+        var bodies = new System.Collections.Generic.List<(
+            TorrServe.Windows.Settings.SettingsCategoryDescriptor,
+            Panel)>
+        {
+            (Descriptor(TorrServe.Windows.Settings.SettingsCategoryId.General), GeneralBody),
+            (Descriptor(TorrServe.Windows.Settings.SettingsCategoryId.Server), ServerBody),
+            (Descriptor(TorrServe.Windows.Settings.SettingsCategoryId.Interface), InterfaceSearchBody),
+            (Descriptor(TorrServe.Windows.Settings.SettingsCategoryId.MenuBar), MenuBarBody),
+            (Descriptor(TorrServe.Windows.Settings.SettingsCategoryId.Updates), UpdatesBody),
+            (Descriptor(TorrServe.Windows.Settings.SettingsCategoryId.Playback), PlaybackBody),
+            (Descriptor(TorrServe.Windows.Settings.SettingsCategoryId.Downloads), DownloadsBody),
+            (Descriptor(TorrServe.Windows.Settings.SettingsCategoryId.Metadata), MetadataBody),
+            (Descriptor(TorrServe.Windows.Settings.SettingsCategoryId.Keyboard), KeyboardBody),
+        };
+        _searchEntries = new System.Collections.Generic.List<TorrServe.Windows.Services.SettingsSearchEntry>(
+            TorrServe.Windows.Services.SettingsSearchBuilder.Build(bodies, styles));
+        return _searchEntries;
+    }
+
+    private static string SearchResultLocation(TorrServe.Windows.Services.SettingsSearchEntry entry)
+        => string.IsNullOrEmpty(entry.Group)
+            ? entry.CategoryName
+            : entry.CategoryName + " > " + entry.Group;
+
+    private void OnSearchResultItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is ListViewItem
+            {
+                Tag: TorrServe.Windows.Services.SettingsSearchEntry entry
+            })
+        {
+            OpenSearchResult(entry);
+        }
+    }
+
+    private void OpenSearchResult(TorrServe.Windows.Services.SettingsSearchEntry entry)
+    {
+        var index = TorrServe.Windows.Settings.SettingsCategoryCatalog.IndexOf(entry.CategoryId);
+        if (index >= 0) CategoryList.SelectedIndex = index;
+        if (!string.IsNullOrEmpty(CategorySearchBox.Text)) CategorySearchBox.Text = string.Empty;
+        if (entry.Target is FrameworkElement target)
+        {
+            RevealSearchTarget(target);
+        }
+    }
+
+    private void RevealSearchTarget(FrameworkElement target)
+    {
+        Microsoft.UI.Xaml.DependencyObject? node = target;
+        while (node is not null)
+        {
+            if (node is Expander expander) expander.IsExpanded = true;
+            node = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(node)
+                ?? (node as FrameworkElement)?.Parent;
+        }
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            target.UpdateLayout();
+            target.StartBringIntoView();
+            if (target is Control control)
+            {
+                control.Focus(FocusState.Programmatic);
+            }
+        });
+    }
+
+    private void ExitSearchMode()
+    {
+        SearchResultsList.Visibility = Visibility.Collapsed;
+        SearchResultsList.Items.Clear();
+        SearchNoResultsText.Visibility = Visibility.Collapsed;
+        CategoryList.Visibility = Visibility.Visible;
     }
 
     // ---- Server card helpers (x:Bind function sources) -------------------
@@ -1544,9 +1811,99 @@ public sealed partial class SettingsPage : Page
     private void RefreshLocalizedUi()
     {
         ApplyCategoryHeader();
+        BuildKeyboardShortcutReference();
+        _searchEntries = null;
+        if (!string.IsNullOrWhiteSpace(CategorySearchBox?.Text))
+        {
+            RefreshSearchResults(CategorySearchBox.Text);
+        }
         _viewModel.RefreshLocalizedStrings();
         SearchSources.RefreshLocalizedStrings();
         _ = LoadPlayerPathAsync();
         _ = LoadTorrServerBinaryPathAsync();
+    }
+
+    // PM-080: the Keyboard reference is generated from the same shared
+    // AppKeyboardShortcuts model that registers the accelerators, so the
+    // displayed list cannot drift from the wired actions.
+    private void BuildKeyboardShortcutReference()
+    {
+        if (KeyboardReferenceHost is null) return;
+        KeyboardReferenceHost.Children.Clear();
+        foreach (var group in TorrServe.Windows.Services.Keyboard.AppKeyboardShortcuts.Groups)
+        {
+            KeyboardReferenceHost.Children.Add(new TextBlock
+            {
+                Text = TorrServe.Windows.Localization.Loc.Get(
+                    TorrServe.Windows.Services.Keyboard.AppKeyboardShortcuts.GroupTitleKey(group) + ".Text"),
+                Style = TryGetPageStyle("SettingsSectionTitleTextStyle"),
+            });
+
+            var rows = new StackPanel();
+            var first = true;
+            foreach (var entry in TorrServe.Windows.Services.Keyboard.AppKeyboardShortcuts.ForGroup(group))
+            {
+                if (!first)
+                {
+                    rows.Children.Add(new Microsoft.UI.Xaml.Shapes.Rectangle
+                    {
+                        Style = TryGetPageStyle("SettingsHairlineStyle"),
+                    });
+                }
+                first = false;
+
+                var row = new Grid { Style = TryGetPageStyle("SettingsRowStyle") };
+                row.ColumnDefinitions.Add(new ColumnDefinition
+                {
+                    Width = new GridLength(1, GridUnitType.Star),
+                });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                var labels = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+                labels.Children.Add(new TextBlock
+                {
+                    Text = TorrServe.Windows.Localization.Loc.Get(entry.TitleKey + ".Text"),
+                    Style = TryGetPageStyle("SettingsShortcutLabelTextStyle"),
+                });
+                if (!string.IsNullOrEmpty(entry.DescriptionKey))
+                {
+                    labels.Children.Add(new TextBlock
+                    {
+                        Text = TorrServe.Windows.Localization.Loc.Get(entry.DescriptionKey! + ".Text"),
+                        Style = TryGetPageStyle("SettingsCaptionTextStyle"),
+                    });
+                }
+                Grid.SetColumn(labels, 0);
+                row.Children.Add(labels);
+
+                var keys = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 4,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                foreach (var key in entry.DisplayKeys)
+                {
+                    keys.Children.Add(new Border
+                    {
+                        Style = TryGetPageStyle("SettingsKeycapBorderStyle"),
+                        Child = new TextBlock
+                        {
+                            Text = key,
+                            Style = TryGetPageStyle("SettingsKeycapTextStyle"),
+                        },
+                    });
+                }
+                Grid.SetColumn(keys, 1);
+                row.Children.Add(keys);
+                rows.Children.Add(row);
+            }
+
+            KeyboardReferenceHost.Children.Add(new Border
+            {
+                Style = TryGetPageStyle("SettingsCardRowsStyle"),
+                Child = rows,
+            });
+        }
     }
 }

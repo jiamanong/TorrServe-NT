@@ -55,7 +55,6 @@
 
         <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
         <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
-        <converters:StringToSafeBitmapImageConverter x:Key="StringToSafeBitmapImage" />
         <!--
             Type-safe bool->bool converter for IsEnabled bindings that
             must follow the NEGATIVE sense of a VM flag (e.g. Refresh
@@ -856,7 +855,7 @@
                                     <Grid>
                                         <SymbolIcon Symbol="Video"
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <Image Source="{x:Bind DisplayPoster, Converter={StaticResource StringToSafeBitmapImage}}"
+                                        <Image controls:ImageCacheBehavior.Url="{x:Bind DisplayPoster}"
                                                Stretch="UniformToFill" />
                                         <!--
                                             LIB-5: active badge overlaid on
@@ -1033,7 +1032,7 @@
                                           Background="{ThemeResource SubtleFillColorSecondaryBrush}">
                                         <SymbolIcon Symbol="Video"
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <Image Source="{x:Bind DisplayPoster, Converter={StaticResource StringToSafeBitmapImage}}"
+                                        <Image controls:ImageCacheBehavior.Url="{x:Bind DisplayPoster}"
                                                Stretch="UniformToFill" />
                                         <!--
                                             LIB-6: downloaded indicator, top
@@ -1206,7 +1205,7 @@
                                     <Grid>
                                         <SymbolIcon Symbol="Video"
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <Image Source="{x:Bind PosterUrl, Converter={StaticResource StringToSafeBitmapImage}}"
+                                        <Image controls:ImageCacheBehavior.Url="{x:Bind PosterUrl}"
                                                Stretch="UniformToFill" />
                                     </Grid>
                                 </Border>
@@ -1751,15 +1750,18 @@
                             fallback to the rounded shape.
                         -->
                         <Grid>
+                            <!-- PM-043: keep the glyph placeholder in the visual tree under
+                                 the Image (same pattern as the list/grid templates), so a
+                                 404/cache failure that never raises ImageFailed still shows
+                                 the fallback instead of an empty 72x96 slot. -->
                             <Border
                                 x:Name="PosterPlaceholder"
-                                VerticalAlignment="Stretch"
-                                Visibility="{x:Bind ViewModel.HasPoster, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}">
+                                VerticalAlignment="Stretch">
                                 <FontIcon Glyph="&#xE714;" FontSize="24" />
                             </Border>
                             <Image
                                 x:Name="PosterImage"
-                                Source="{x:Bind ViewModel.SelectedPosterUrl, Mode=OneWay, Converter={StaticResource StringToSafeBitmapImage}}"
+                                controls:ImageCacheBehavior.Url="{x:Bind ViewModel.SelectedPosterUrl, Mode=OneWay}"
                                 Stretch="UniformToFill"
                                 ImageFailed="OnPosterImageFailed"
                                 Visibility="{x:Bind ViewModel.HasPoster, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
@@ -2300,6 +2302,10 @@
                                                 Click="OnDownloadFileClick"
                                                 Tag="{x:Bind}"
                                                 MinWidth="40" MinHeight="32" Padding="8,6"
+                                                Background="{ThemeResource ButtonBackground}"
+                                                Foreground="{ThemeResource ButtonForeground}"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
                                                 AutomationProperties.Name="Download file">
                                             <!--
                                                 W10.13: icon-only per macOS
@@ -2314,7 +2320,76 @@
                                                 Resources.resw in case a
                                                 future revision wants to
                                                 restore the caption.
+
+                                                macOS TorrentFileRow downloadButton
+                                                (TorrentDetailView.swift:568-577) is
+                                                .buttonStyle(.bordered) with
+                                                .controlSize(.small): a flat neutral
+                                                chip slightly darker than the row,
+                                                no border, icon at label color. The
+                                                WinUI default button paints a bright
+                                                white fill plus stroke (measured
+                                                #F2F1F1 on row #D2D0D1), which made
+                                                it outshine the green Watch button.
+                                                Overriding the Button theme brushes
+                                                keeps DefaultButtonStyle's pointer,
+                                                pressed and disabled states while
+                                                lowering the rest fill below the row
+                                                tone. Measured reference (macOS 2x):
+                                                row #DDDCDC, button fill #CCCBCB,
+                                                no stroke. BorderThickness stays 1
+                                                with transparent border brushes and
+                                                MinWidth/MinHeight are unchanged, so
+                                                the measured hit area stays 40x34.
                                             -->
+                                            <Button.Resources>
+                                                <ResourceDictionary>
+                                                    <ResourceDictionary.ThemeDictionaries>
+                                                        <ResourceDictionary x:Key="Light">
+                                                            <SolidColorBrush x:Key="ButtonBackground" Color="#12000000" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#20000000" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#2B000000" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#0A000000" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+                                                            <SolidColorBrush x:Key="ButtonForeground" Color="#E4000000" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#E4000000" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#E4000000" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#5D000000" />
+                                                        </ResourceDictionary>
+                                                        <ResourceDictionary x:Key="Dark">
+                                                            <SolidColorBrush x:Key="ButtonBackground" Color="#14FFFFFF" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#22FFFFFF" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#2EFFFFFF" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#0AFFFFFF" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+                                                            <SolidColorBrush x:Key="ButtonForeground" Color="#FFFFFFFF" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFFFF" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#5DFFFFFF" />
+                                                        </ResourceDictionary>
+                                                        <ResourceDictionary x:Key="HighContrast">
+                                                            <SolidColorBrush x:Key="ButtonBackground" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+                                                            <SolidColorBrush x:Key="ButtonForeground" Color="{ThemeResource SystemColorButtonTextColor}" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="{ThemeResource SystemColorGrayTextColor}" />
+                                                        </ResourceDictionary>
+                                                    </ResourceDictionary.ThemeDictionaries>
+                                                </ResourceDictionary>
+                                            </Button.Resources>
                                             <SymbolIcon Symbol="Download" />
                                         </Button>
                                         <!--

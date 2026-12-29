@@ -8,7 +8,7 @@ namespace TorrServe.Windows.Services;
 
 /// <summary>
 /// Reads provider API keys from <see cref="ICredentialStore"/> (DPAPI-encrypted
-/// per-provider ciphertext blobs in <c>%LOCALAPPDATA%\TorrServe\settings.json</c>
+/// per-provider ciphertext blobs in <c>%LOCALAPPDATA%\TorrServe NT\settings.json</c>
 /// under keys <c>metadata.apiKey.&lt;provider&gt;</c>) and returns a
 /// <see cref="MetadataProviderConfiguration"/> for the configured providers.
 /// Re-reads on every call (no caching) so a Save in Settings is picked up by

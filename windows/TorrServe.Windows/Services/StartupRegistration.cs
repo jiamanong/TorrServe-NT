@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using Microsoft.Win32;
+using TorrServe.Core;
 
 namespace TorrServe.Windows.Services;
 
@@ -14,25 +15,24 @@ namespace TorrServe.Windows.Services;
 /// <see cref="IsEnabled"/> reads the registry rather than our settings store.
 /// Per-user only, no elevation, and reversible through <see cref="Disable"/>.
 /// Nothing here runs unless the user flips the Settings toggle.
+/// Every read/write/delete is scoped to the Beta 4 Run value and checks that
+/// an existing command points to the current TorrServe NT executable; foreign
+/// and legacy values are preserved.
 /// </summary>
 public static class StartupRegistration
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-    /// <summary>
-    /// Same identifier the single-instance gate uses
-    /// (App.xaml.cs <c>FindOrRegisterForKey("TorrServeSilicon")</c>), so a
-    /// startup launch joins the running instance instead of opening a second
-    /// window.
-    /// </summary>
-    private const string ValueName = "TorrServeSilicon";
-
     public static bool IsEnabled()
     {
         try
         {
+            var exePath = ResolveExecutablePath();
+            if (exePath is null) return false;
             using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
-            return key?.GetValue(ValueName) is string value && !string.IsNullOrWhiteSpace(value);
+            return key?.GetValue(AppIdentity.StartupValueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames)
+                is string command
+                && IntegrationOwnership.IsOwnedCommand(command, exePath);
         }
         catch (Exception ex)
         {
@@ -42,27 +42,35 @@ public static class StartupRegistration
     }
 
     /// <summary>
-    /// Writes the current EXE path. Re-enabling after the app moved rewrites
-    /// the value, which is what the user expects from flipping the toggle off
-    /// and on again.
+    /// Writes the current EXE path. Re-enabling after an in-place update
+    /// rewrites the owned value; an existing foreign or malformed value under
+    /// the same name is preserved and the operation returns false.
     /// </summary>
     public static bool Enable()
     {
         try
         {
-            var exePath = Environment.ProcessPath;
-            if (string.IsNullOrWhiteSpace(exePath))
+            var exePath = ResolveExecutablePath();
+            if (exePath is null)
             {
-                Debug.WriteLine("[StartupRegistration] Environment.ProcessPath is empty; startup entry skipped.");
+                Debug.WriteLine("[StartupRegistration] Could not resolve the current EXE path; startup entry skipped.");
                 return false;
             }
 
-            // The shell parses the Run value as a command line with no working
-            // directory, so an unquoted path containing spaces would be split.
-            var command = "\"" + Path.GetFullPath(exePath) + "\"";
             using var key = Registry.CurrentUser.CreateSubKey(RunKeyPath, writable: true);
             if (key is null) return false;
-            key.SetValue(ValueName, command, RegistryValueKind.String);
+            var existing = key.GetValue(AppIdentity.StartupValueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+            if (existing is not null
+                && (existing is not string existingCommand || !IntegrationOwnership.IsOwnedCommand(existingCommand, exePath)))
+            {
+                Debug.WriteLine("[StartupRegistration] Existing startup value is not owned by TorrServe NT; preserving it.");
+                return false;
+            }
+
+            key.SetValue(
+                AppIdentity.StartupValueName,
+                IntegrationOwnership.FormatRunCommand(exePath),
+                RegistryValueKind.String);
             return true;
         }
         catch (Exception ex)
@@ -77,14 +85,41 @@ public static class StartupRegistration
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
-            // A missing value means the desired state already holds.
-            key?.DeleteValue(ValueName, throwOnMissingValue: false);
+            if (key is null) return true;
+            var existing = key.GetValue(AppIdentity.StartupValueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+            if (existing is null) return true;
+
+            var exePath = ResolveExecutablePath();
+            if (existing is not string command
+                || exePath is null
+                || !IntegrationOwnership.IsOwnedCommand(command, exePath))
+            {
+                Debug.WriteLine("[StartupRegistration] Startup value ownership could not be proven; preserving it.");
+                return false;
+            }
+
+            key.DeleteValue(AppIdentity.StartupValueName, throwOnMissingValue: false);
             return true;
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"[StartupRegistration] Disable failed: {ex.GetType().Name}: {ex.Message}");
             return false;
+        }
+    }
+
+    private static string? ResolveExecutablePath()
+    {
+        try
+        {
+            var path = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(path)) return null;
+            return Path.GetFullPath(path);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[StartupRegistration] ResolveExecutablePath failed: {ex.GetType().Name}: {ex.Message}");
+            return null;
         }
     }
 }

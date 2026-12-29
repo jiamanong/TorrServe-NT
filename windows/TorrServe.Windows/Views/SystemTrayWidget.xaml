@@ -2,10 +2,8 @@
     x:Class="TorrServe.Windows.Views.SystemTrayWidget"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:loc="using:TorrServe.Windows.Localization"
-    Width="380"
-    MinWidth="380"
-    MaxWidth="380">
+    xmlns:loc="using:TorrServe.Windows.Localization">
+    <!-- PM-069: width is fitted to the work area by SystemTrayWidgetWindow.Reposition. -->
     <!--
         W10.28-rf1: tray popover, parity port of the macOS MenuBarPopoverView
         (Sources/Features/MenuBar/Views/MenuBarPopoverView.swift): 380 wide,

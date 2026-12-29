@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using TorrServe.Core.Abstractions;
 using TorrServe.Core.Models;
+using TorrServe.Core.Services.BackendLog;
 
 namespace TorrServe.Core.Services;
 
@@ -11,6 +12,7 @@ public sealed class MetadataResolver
     private readonly MediaTitleCandidateGenerator _candidateGenerator;
     private readonly IReadOnlyDictionary<MetadataProvider, IMetadataProviderClient> _clients;
     private readonly IMetadataCache _cache;
+    private readonly IBackendLogger _logger;
 
     /// <summary>
     /// True iff at least one provider client is registered. Callers
@@ -28,11 +30,13 @@ public sealed class MetadataResolver
     public MetadataResolver(
         IEnumerable<IMetadataProviderClient> clients,
         IMetadataCache cache,
-        MediaTitleCandidateGenerator? candidateGenerator = null)
+        MediaTitleCandidateGenerator? candidateGenerator = null,
+        IBackendLogger? logger = null)
     {
         _candidateGenerator = candidateGenerator ?? new MediaTitleCandidateGenerator();
         _clients = clients.ToDictionary(client => client.Provider);
         _cache = cache;
+        _logger = logger ?? NullBackendLogger.Instance;
     }
 
     public async Task<MetadataResolutionResult> ResolveAsync(
@@ -105,8 +109,9 @@ public sealed class MetadataResolver
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning("MetadataResolver", $"metadata resolution failed provider={provider} error={ex.GetType().Name}", ex);
             return new MetadataResolutionResult(MetadataResolutionStatus.Unavailable);
         }
     }

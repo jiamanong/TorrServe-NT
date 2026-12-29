@@ -100,19 +100,21 @@
                             13 pt navigation font); 36 was an earlier estimate and
                             left the field visibly taller than a row.
                         -->
+                        <!-- WinUI's TextBox template top-aligns the scroll content,
+                             so symmetric vertical padding centers text and placeholder. -->
                         <TextBox x:Name="CategorySearchBox"
                                  loc:Loc.Uid="SettingsPage.CategorySearch"
                                  Height="28"
                                  MinHeight="28"
                                  CornerRadius="14"
-                                 Padding="30,0,8,0"
+                                 Padding="30,4,8,4"
                                  FontSize="13"
-                                 VerticalContentAlignment="Center"
                                  PlaceholderText="Search settings"
                                  Background="{ThemeResource SettingsSecondaryButtonFillBrush}"
                                  BorderBrush="{ThemeResource SettingsCardStrokeBrush}"
                                  BorderThickness="1"
-                                 TextChanged="OnCategorySearchTextChanged" />
+                                 TextChanged="OnCategorySearchTextChanged"
+                                 KeyDown="OnCategorySearchKeyDown" />
                         <FontIcon Glyph="&#xE721;"
                                   FontSize="12"
                                   Margin="12,0,0,0"
@@ -279,6 +281,27 @@
                     </StackPanel>
                 </ListViewItem>
                     </ListView>
+                    <!-- PM-010: row-index search results replace the category rail
+                         while the query is non-empty. -->
+                    <ListView x:Name="SearchResultsList"
+                              Grid.Row="1"
+                              Visibility="Collapsed"
+                              SelectionMode="None"
+                              IsItemClickEnabled="True"
+                              ItemClick="OnSearchResultItemClick"
+                              Padding="10,6,10,6"
+                              ItemContainerStyle="{StaticResource SettingsSidebarItemStyle}"
+                              Background="Transparent"
+                              BorderThickness="0" />
+                    <TextBlock x:Name="SearchNoResultsText"
+                               loc:Loc.Uid="SettingsPage.CategorySearch.NoResults"
+                               Grid.Row="1"
+                               Visibility="Collapsed"
+                               Margin="14,10,14,0"
+                               VerticalAlignment="Top"
+                               Text="No results"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </Grid>
             </Border>
 
@@ -363,18 +386,38 @@
                                     <Rectangle Style="{StaticResource SettingsHairlineStyle}"
                                                Margin="0" />
 
-                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                                        <Button loc:Loc.Uid="SettingsPage.Handler.UnregisterButton"
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button Grid.Column="0"
+                                                loc:Loc.Uid="SettingsPage.Handler.UnregisterButton"
                                                 Content="Remove TorrServe NT handler"
                                                 AutomationProperties.Name="Remove TorrServe NT handler registration"
                                                 Click="OnUnregisterHandlerClick"
-                                                Style="{StaticResource SettingsWrappingPillButtonStyle}" />
-                                        <Button loc:Loc.Uid="SettingsPage.Handler.RegisterButton"
+                                                Style="{StaticResource SettingsWrappingPillButtonStyle}"
+                                                MaxWidth="100000"
+                                                MinHeight="34"
+                                                Padding="12,6"
+                                                HorizontalAlignment="Stretch"
+                                                VerticalAlignment="Stretch"
+                                                HorizontalContentAlignment="Center"
+                                                VerticalContentAlignment="Center" />
+                                        <Button Grid.Column="1"
+                                                loc:Loc.Uid="SettingsPage.Handler.RegisterButton"
                                                 Content="Register as a magnet/.torrent handler"
                                                 AutomationProperties.Name="Register TorrServe NT as a magnet/.torrent handler"
                                                 Click="OnRegisterHandlerClick"
-                                                Style="{StaticResource SettingsWrappingPrimaryButtonStyle}" />
-                                    </StackPanel>
+                                                Style="{StaticResource SettingsWrappingPrimaryButtonStyle}"
+                                                MaxWidth="100000"
+                                                MinHeight="34"
+                                                Padding="12,6"
+                                                HorizontalAlignment="Stretch"
+                                                VerticalAlignment="Stretch"
+                                                HorizontalContentAlignment="Center"
+                                                VerticalContentAlignment="Center" />
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 
@@ -444,7 +487,7 @@
                                     IsOn="{x:Bind ViewModel.NotificationPlaysSound, Mode=TwoWay}"
                                     IsEnabled="{x:Bind ViewModel.NotificationsEnabled, Mode=OneWay}" />
                                 <Rectangle Style="{StaticResource SettingsHairlineStyle}" Margin="0" />
-                                <Grid Padding="0,10,0,10">
+                                <Grid Padding="36,10,0,10">
                                     <StackPanel Spacing="6">
                                         <TextBlock loc:Loc.Uid="SettingsPage.Notifications.Permission.Header"
                                                    Text="Windows notification permission"
@@ -521,6 +564,47 @@
                                     IsEnabled="{x:Bind ViewModel.NotificationsEnabled, Mode=OneWay}" />
                             </StackPanel>
                         </Border>
+
+                        <!-- PM-105 / PM-110: uninstall cleanup. Removes only opt-in
+                             startup/activation entries owned by TorrServe NT; settings,
+                             library and downloads are preserved. Inline two-step confirm
+                             (ContentDialog crashes unpackaged WinAppSDK). -->
+                        <TextBlock loc:Loc.Uid="SettingsPage.Uninstall.Title"
+                                   Text="Uninstall cleanup"
+                                   Style="{StaticResource SettingsSectionTitleTextStyle}" />
+                        <Border Style="{StaticResource SettingsCardPaddedStyle}">
+                            <StackPanel Spacing="12">
+                                <TextBlock loc:Loc.Uid="SettingsPage.Uninstall.Description"
+                                           Text="Before uninstalling TorrServe NT, remove the per-user startup entry and magnet/.torrent handler entries it registered. Your settings, library, and downloads are not deleted."
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                                <StackPanel x:Name="UninstallCleanupConfirmPanel"
+                                            Spacing="12"
+                                            Visibility="Collapsed">
+                                    <TextBlock loc:Loc.Uid="SettingsPage.Uninstall.Confirm"
+                                               Text="Remove the TorrServe NT startup and handler entries now?"
+                                               Style="{StaticResource SettingsRowLabelTextStyle}"
+                                               TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                        <Button loc:Loc.Uid="SettingsPage.Uninstall.CancelButton"
+                                                Content="Cancel"
+                                                Click="OnCancelUninstallCleanupClick"
+                                                Style="{StaticResource SettingsWrappingPillButtonStyle}" />
+                                        <Button loc:Loc.Uid="SettingsPage.Uninstall.ConfirmButton"
+                                                Content="Remove integration entries"
+                                                Click="OnConfirmUninstallCleanupClick"
+                                                Style="{StaticResource SettingsWrappingPrimaryButtonStyle}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button x:Name="UninstallCleanupButton"
+                                        loc:Loc.Uid="SettingsPage.Uninstall.Button"
+                                        Content="Remove integration entries"
+                                        HorizontalAlignment="Right"
+                                        Click="OnUninstallCleanupClick"
+                                        Style="{StaticResource SettingsWrappingPillButtonStyle}" />
+                            </StackPanel>
+                        </Border>
                         </StackPanel>
 
                         <!-- Server: TorrServer endpoint card. Functional. -->
@@ -565,7 +649,7 @@
                                         <Grid Style="{StaticResource SettingsRowStyle}"
                                               MinHeight="54">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="18" />
+                                                <ColumnDefinition Width="24" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
@@ -712,13 +796,13 @@
                                                 <SolidColorBrush x:Key="ExpanderHeaderDisabledBorderBrush" Color="Transparent" />
                                             </Expander.Resources>
                                             <Expander.Header>
-                                                <!-- Align with the Address/Version label column
-                                                     (header padding 16 + 26 = 14 row inset + 18 icon + 12 spacing). -->
+                                                <!-- Align with the row label column
+                                                     (header padding 16 + 34 = 14 inset + 24 icon + 12 spacing). -->
                                                 <TextBlock loc:Loc.Uid="SettingsPage.ServerCard.EndpointExpander.Header" Text="Change address…"
-                                                           Margin="26,0,0,0"
+                                                           Margin="34,0,0,0"
                                                            Style="{StaticResource SettingsRowLabelTextStyle}" />
                                             </Expander.Header>
-                                            <StackPanel Spacing="10" Padding="14,0,14,12">
+                                            <StackPanel Spacing="10" Padding="50,0,14,12">
                                                 <TextBlock loc:Loc.Uid="SettingsPage.ServerCard.EndpointCaption" Text="TorrServer endpoint URL"
                                                            Style="{StaticResource SettingsCaptionTextStyle}" />
                                                 <Grid ColumnSpacing="8">
@@ -767,7 +851,7 @@
                                            Style="{StaticResource SettingsSectionTitleTextStyle}" />
                                 <Border Style="{StaticResource SettingsCardStyle}">
                                     <StackPanel Spacing="0">
-                                        <Grid Padding="14,10,14,10" ColumnSpacing="8">
+                                        <Grid Padding="50,10,14,10" ColumnSpacing="8">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
@@ -785,6 +869,18 @@
                                                              Width="14" Height="14"
                                                              IsActive="False"
                                                              VerticalAlignment="Center" />
+                                                <ProgressRing x:Name="DownloadTorrServerProgress"
+                                                             Width="14" Height="14"
+                                                             IsActive="{x:Bind ViewModel.IsDownloadingLatest, Mode=OneWay}"
+                                                             Visibility="{x:Bind ViewModel.IsDownloadingLatest, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                                                             VerticalAlignment="Center" />
+                                                <Button loc:Loc.Uid="SettingsPage.Diagnostics.DownloadLatest.Button"
+                                                        Content="Download latest TorrServer"
+                                                        AutomationProperties.Name="Download the latest TorrServer release"
+                                                        Click="OnDownloadLatestTorrServerClick"
+                                                        IsEnabled="{x:Bind ViewModel.CanDownloadLatest, Mode=OneWay}"
+                                                        Style="{StaticResource SettingsPrimaryButtonStyle}"
+                                                        MinWidth="100" />
                                                 <Button loc:Loc.Uid="SettingsPage.TorrServer.BinarySection.BrowseButton"
                                                         Content="Browse..."
                                                         AutomationProperties.Name="Browse for TorrServer executable"
@@ -820,7 +916,7 @@
                                 <Border Style="{StaticResource SettingsCardStyle}">
                                     <StackPanel Spacing="0">
                                         <!-- Cache size slider block -->
-                                        <StackPanel Spacing="6" Padding="14,10,14,10">
+                                        <StackPanel Spacing="6" Padding="50,10,14,10">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -854,10 +950,10 @@
                                         <TextBlock Text="{x:Bind ViewModel.DraftAllocationBarDisplay, Mode=OneWay}"
                                                    FontFamily="{ThemeResource ContentControlThemeFontFamily}"
                                                    Style="{StaticResource SettingsCaptionTextStyle}"
-                                                   Margin="14,0,14,10" />
+                                                   Margin="50,0,14,10" />
                                         <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
                                         <!-- Read-ahead slider block -->
-                                        <StackPanel Spacing="6" Padding="14,10,14,10">
+                                        <StackPanel Spacing="6" Padding="50,10,14,10">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -889,7 +985,7 @@
                                         </StackPanel>
                                         <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
                                         <!-- Preload slider block -->
-                                        <StackPanel Spacing="6" Padding="14,10,14,10">
+                                        <StackPanel Spacing="6" Padding="50,10,14,10">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -946,8 +1042,8 @@
                                             <TextBlock loc:Loc.Uid="SettingsPage.CacheSettings.CacheFolder.Header"
                                                        Text="Cache folder"
                                                        Style="{ThemeResource BodyTextBlockStyle}"
-                                                       Margin="14,10,14,6" />
-                                            <Grid MinHeight="46" Padding="14,0,14,0" ColumnSpacing="8">
+                                                       Margin="50,10,14,6" />
+                                            <Grid MinHeight="46" Padding="50,0,14,0" ColumnSpacing="8">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
@@ -978,10 +1074,10 @@
                                             </Grid>
                                         </StackPanel>
                                         <!-- Memory-only notice: Grid with FontIcon + caption (replaces prior InfoBar). -->
-                                        <Grid MinHeight="42" Padding="14,0,14,0" ColumnSpacing="8"
+                                        <Grid MinHeight="42" Padding="14,0,14,0" ColumnSpacing="12"
                                               Visibility="{x:Bind ViewModel.IsMemoryOnlyNoticeVisible, Mode=OneWay}">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="18" />
+                                                <ColumnDefinition Width="24" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
                                             <FontIcon Grid.Column="0"
@@ -1046,7 +1142,7 @@
                                         <TextBlock
                                                    Text="{x:Bind ViewModel.StoragePathDisplay, Mode=OneWay}"
                                                    Style="{StaticResource SettingsSectionFooterTextStyle}"
-                                                   Margin="14,0,14,10" />
+                                                   Margin="50,0,14,10" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -1286,19 +1382,6 @@
                                            Style="{StaticResource SettingsSectionFooterTextStyle}" />
                             </StackPanel>
 
-                            <!--
-                                Diagnostics card. Same five action rows + ItemsControl +
-                                Copy/Save rows + Download row from S-D-3 rf1, now wrapped in
-                                the panel-style chrome (title above card, dividers with
-                                Margin 14,0, padding 14,0 MinHeight 42 per row). Primary row
-                                lost the inline message TextBlock (now lives only in the
-                                banner inside the card); V-15 hides the chevron while
-                                IsRunningFullDiagnostics so only the ProgressRing shows
-                                (ServerDiagnosticsSection.swift:119-126). The summary
-                                InfoBar + DownloadedPath Border live INSIDE the card; V-14
-                                hides the banner when the message is empty or a check is in
-                                flight.
-                            -->
                             <Expander loc:Loc.Uid="SettingsPage.Diagnostics.Expander" x:Name="DiagnosticsExpander"
                                       IsExpanded="False"
                                       HorizontalAlignment="Stretch"
@@ -1321,7 +1404,7 @@
                                     <SolidColorBrush x:Key="ExpanderHeaderDisabledBorderBrush" Color="Transparent" />
                                 </Expander.Resources>
                                 <Expander.Header>
-                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="-2,0,0,0">
+                                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="-2,0,0,0">
                                         <FontIcon Glyph="&#xE9D9;"
                                                   FontFamily="{ThemeResource SymbolThemeFontFamily}"
                                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
@@ -1344,7 +1427,7 @@
                                             Three cells: icon, two-line label + subtitle,
                                             trailing chevron with ProgressRing overlay.
                                         -->
-                                        <Grid MinHeight="54" Padding="14,0,14,0" ColumnSpacing="10">
+                                        <Grid MinHeight="54" Padding="14,0,14,0" ColumnSpacing="12">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="*" />
@@ -1355,6 +1438,8 @@
                                                       FontFamily="{ThemeResource SymbolThemeFontFamily}"
                                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                                       FontSize="16"
+                                                      Width="24" Height="24"
+                                                      HorizontalAlignment="Left"
                                                       VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                                                 <Button loc:Loc.Uid="SettingsPage.Diagnostics.RunFull.Button"
@@ -1910,6 +1995,7 @@
                                                Style="{StaticResource SettingsSectionFooterTextStyle}" />
                                 </StackPanel>
                             </Expander>
+
                         </StackPanel>
 
                         <!--
@@ -1937,7 +2023,7 @@
                                  below keeps only its source settings. -->
                             <Border Style="{StaticResource SettingsCardRowsStyle}">
                                 <StackPanel>
-                                    <Grid ColumnSpacing="12" Padding="0,10">
+                                    <Grid ColumnSpacing="12" Padding="36,10,0,10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
@@ -1989,7 +2075,7 @@
                                  Search toolbar flyout edit the same mode, providers and Jackett
                                  server. Port of macOS SearchSourcesSettingsView. -->
                             <Border Style="{StaticResource SettingsCardPaddedStyle}">
-                                <Grid ColumnSpacing="12">
+                                <Grid ColumnSpacing="12" Margin="36,0,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -2022,7 +2108,7 @@
                                     <ItemsControl ItemsSource="{x:Bind SearchSources.ProviderToggles, Mode=OneWay}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="models:ProviderToggleRow">
-                                                <Grid ColumnSpacing="12" Padding="0,8">
+                                                <Grid ColumnSpacing="12" Padding="36,8,0,8">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
@@ -2150,7 +2236,7 @@
 
                             <Border Style="{StaticResource SettingsCardPaddedStyle}">
                                 <StackPanel Spacing="12">
-                                    <Grid ColumnSpacing="12">
+                                    <Grid ColumnSpacing="12" Margin="36,0,0,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
@@ -2175,7 +2261,7 @@
                                     <Rectangle Style="{StaticResource SettingsHairlineStyle}"
                                                Margin="0" />
 
-                                    <Grid ColumnSpacing="8">
+                                    <Grid ColumnSpacing="8" Margin="36,0,0,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
@@ -2215,9 +2301,7 @@
                             <!-- Title above the card. -->
                             <TextBlock loc:Loc.Uid="SettingsPage.Downloads.Title"
                                        Text="Downloads"
-                                       FontSize="13"
-                                       FontWeight="SemiBold"
-                                       Margin="14,0,14,0" />
+                                       Style="{StaticResource SettingsSectionTitleTextStyle}" />
                             <!-- Single card with header row + path row. -->
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel Spacing="0">
@@ -2230,8 +2314,8 @@
                                         <FontIcon Grid.Column="0"
                                                   Glyph="&#xE8B7;"
                                                   FontSize="14"
-                                                  Width="18"
-                                                  Height="18"
+                                                  Width="24"
+                                                  Height="24"
                                                   FontFamily="{ThemeResource SymbolThemeFontFamily}"
                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                   HorizontalAlignment="Center"
@@ -2245,7 +2329,7 @@
                                     <!-- Divider between header and path row. -->
                                     <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
                                     <!-- Row 2: path TextBox + Choose/Clear buttons. -->
-                                    <Grid MinHeight="46" Padding="14,10,14,10" ColumnSpacing="8">
+                                    <Grid MinHeight="46" Padding="50,10,14,10" ColumnSpacing="8">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
@@ -2282,7 +2366,7 @@
                                                Style="{ThemeResource CaptionTextBlockStyle}"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                TextWrapping="Wrap"
-                                               Padding="14,4,14,12" />
+                                               Padding="50,4,14,12" />
                                 </StackPanel>
                             </Border>
                             <!-- W09.13: Downloaded Movies list (macOS SettingsView.swift:352-461).
@@ -2292,8 +2376,7 @@
                                  known to crash on unpackaged WinAppSDK). -->
                             <TextBlock loc:Loc.Uid="SettingsPage.Downloads.Completed.Title"
                                        Text="Downloaded Movies"
-                                       Style="{StaticResource SettingsSectionTitleTextStyle}"
-                                       Margin="0,12,0,0" />
+                                       Style="{StaticResource SettingsSectionTitleTextStyle}" />
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
                                     <Grid MinHeight="52"
@@ -2451,7 +2534,7 @@
                                 <Border Style="{StaticResource SettingsCardPaddedStyle}">
                                     <StackPanel Spacing="12">
                                         <!-- Metadata language row. -->
-                                        <Grid ColumnSpacing="12">
+                                        <Grid ColumnSpacing="12" Margin="36,0,0,0">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
@@ -2482,7 +2565,7 @@
                                              MetadataSourceMode.allCases (SettingsView.swift:605-618);
                                              a ComboBox is the WinUI equivalent and keeps every
                                              option reachable from the keyboard. -->
-                                        <Grid ColumnSpacing="12">
+                                        <Grid ColumnSpacing="12" Margin="36,0,0,0">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
@@ -2519,8 +2602,10 @@
                                                        Margin="0" />
                                             <TextBlock loc:Loc.Uid="SettingsPage.Metadata.Order.Header"
                                                        Text="Lookup order"
+                                                       Margin="36,0,0,0"
                                                        Style="{ThemeResource BodyStrongTextBlockStyle}" />
                                             <controls:MetadataProviderOrderStrip x:Name="MetadataOrderStrip"
+                                                Margin="36,0,0,0"
                                                 Items="{x:Bind ViewModel.MetadataProviderOrder, Mode=OneTime}"
                                                 ChipStyle="{StaticResource MetadataChipStyle}"
                                                 ArrowForeground="{ThemeResource TextFillColorTertiaryBrush}"
@@ -2535,6 +2620,7 @@
                                                        AutomationProperties.LiveSetting="Polite" />
                                             <TextBlock loc:Loc.Uid="SettingsPage.Metadata.Order.Description"
                                                        Text="If a source cannot find the title, the app automatically tries the next one. Drag sources to change priority."
+                                                       Margin="36,0,0,0"
                                                        Style="{ThemeResource CaptionTextBlockStyle}"
                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                        TextWrapping="Wrap" />
@@ -2548,7 +2634,7 @@
                                                     Visibility="{x:Bind ViewModel.MetadataSourceSectionsVisibility, Mode=OneWay}">
                                             <Rectangle Style="{StaticResource SettingsHairlineStyle}"
                                                        Margin="0" />
-                                            <Grid ColumnSpacing="12">
+                                            <Grid ColumnSpacing="12" Margin="36,0,0,0">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
@@ -2814,6 +2900,40 @@
                                     IsOn="{x:Bind ViewModel.MenuBarIconVisible, Mode=TwoWay}" />
                             </Border>
 
+                            <!-- PM-011: shared speed display unit (Automatic / MB/s / Mbit/s). -->
+                            <Border Style="{StaticResource SettingsCardRowsStyle}">
+                                <Grid Style="{StaticResource SettingsRowStyle}" ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Grid.Column="0"
+                                              Glyph="&#xE9D2;"
+                                              Style="{StaticResource SettingsRowIconStyle}" />
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock loc:Loc.Uid="SettingsPage.SystemTray.SpeedUnit.Header"
+                                                   Text="Speed display unit"
+                                                   Style="{StaticResource SettingsRowLabelTextStyle}" />
+                                        <TextBlock loc:Loc.Uid="SettingsPage.SystemTray.SpeedUnit.Description"
+                                                   Text="Applies to the sidebar, library, and system tray speed readouts."
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="2"
+                                              x:Name="SpeedUnitCombo"
+                                              loc:Loc.Uid="SettingsPage.SystemTray.SpeedUnit"
+                                              MinWidth="180"
+                                              AutomationProperties.Name="Speed display unit"
+                                              SelectedIndex="{x:Bind ViewModel.SpeedUnitIndex, Mode=TwoWay}">
+                                        <ComboBoxItem loc:Loc.Uid="SettingsPage.SystemTray.SpeedUnit.Automatic">Automatic (KB/s, MB/s)</ComboBoxItem>
+                                        <ComboBoxItem loc:Loc.Uid="SettingsPage.SystemTray.SpeedUnit.Megabytes">MB/s</ComboBoxItem>
+                                        <ComboBoxItem loc:Loc.Uid="SettingsPage.SystemTray.SpeedUnit.Megabits">Mbit/s</ComboBoxItem>
+                                    </ComboBox>
+                                </Grid>
+                            </Border>
+
                             <TextBlock loc:Loc.Uid="SettingsPage.SystemTray.WidgetSections" Text="Widget sections"
                                        Style="{StaticResource SettingsSectionTitleTextStyle}" />
                             <Border Style="{StaticResource SettingsCardRowsStyle}">
@@ -2898,7 +3018,7 @@
                                                    Grid.Column="0"
                                                    Text="Drag items to change their order. Hidden items appear dimmed."
                                                    Style="{StaticResource SettingsSectionFooterTextStyle}"
-                                                   Margin="0"
+                                                   Margin="36,0,0,0"
                                                    VerticalAlignment="Center" />
                                         <HyperlinkButton loc:Loc.Uid="SettingsPage.MenuBar.DefaultButton"
                                                          Grid.Column="1"
@@ -3009,17 +3129,295 @@
                             </Border>
                             <TextBlock loc:Loc.Uid="SettingsPage.Updates.RollbackNote" Text="The working version is kept. If the update cannot start, the app restores the previous version."
                                        Style="{StaticResource SettingsSectionFooterTextStyle}" />
+                            <TextBlock loc:Loc.Uid="SettingsPage.Updates.SchedulerNote" Text="Checks run every 6 hours, on app launch, and when the app becomes active. Automatic installation pauses while TorrServer tasks are active or downgrade test mode is on."
+                                       Style="{StaticResource SettingsSectionFooterTextStyle}" />
 
-                            <TextBlock loc:Loc.Uid="SettingsPage.Updates.SiliconUpdates.Title" Text="TorrServe NT Updates"
+                            <!-- PM-023: Downgrade MatriX. Explicit target selection +
+                                 confirmation; test mode simulates the plan and pauses
+                                 automatic installation without touching binaries/settings. -->
+                            <TextBlock loc:Loc.Uid="SettingsPage.Downgrade.Title" Text="Downgrade MatriX"
                                        Style="{StaticResource SettingsSectionTitleTextStyle}" />
-                            <Border Style="{StaticResource SettingsCardPaddedStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock loc:Loc.Uid="SettingsPage.Updates.SiliconUpdates.Unavailable" Text="Not available in this build"
+                            <Border Style="{StaticResource SettingsCardRowsStyle}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource SettingsRowStyle}" ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Grid.Column="0"
+                                                  Glyph="&#xE7B8;"
+                                                  Style="{StaticResource SettingsRowIconStyle}" />
+                                        <TextBlock loc:Loc.Uid="SettingsPage.Downgrade.CurrentVersion" Grid.Column="1"
+                                                   Text="Current TorrServer version"
+                                                   Style="{StaticResource SettingsRowLabelTextStyle}" />
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{x:Bind ViewModel.UpdatesInstalledVersion, Mode=OneWay}"
+                                                   Style="{StaticResource SettingsRowValueTextStyle}" />
+                                    </Grid>
+
+                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
+
+                                    <controls:SettingsToggleRow loc:Loc.Uid="SettingsPage.Downgrade.TestMode.Toggle"
+                                        Header="Downgrade test mode (simulated)"
+                                        Description="Pauses automatic installation and simulates downgrade without changing files, binaries, version, or settings. Resets when the app restarts."
+                                        IsOn="{x:Bind ViewModel.IsMatrixDowngradeTestMode, Mode=TwoWay}" />
+
+                                    <StackPanel Spacing="6" Margin="14,0,14,12"
+                                                Visibility="{x:Bind ViewModel.HasMatrixDowngradeTestMode, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="{x:Bind ViewModel.DowngradeTestModeStatusText, Mode=OneWay}"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   TextWrapping="Wrap" />
+                                        <Button loc:Loc.Uid="SettingsPage.Downgrade.TestMode.EndButton"
+                                                Content="End test mode"
+                                                Style="{StaticResource SettingsPillButtonStyle}"
+                                                Click="OnEndDowngradeTestModeClick"
+                                                AutomationProperties.Name="End downgrade test mode" />
+                                    </StackPanel>
+
+                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
+
+                                    <Grid Style="{StaticResource SettingsRowStyle}" ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Grid.Column="0"
+                                                  Glyph="&#xE896;"
+                                                  Style="{StaticResource SettingsRowIconStyle}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock loc:Loc.Uid="SettingsPage.Downgrade.OlderVersions.Header"
+                                                       Text="Older MatriX versions"
+                                                       Style="{StaticResource SettingsRowLabelTextStyle}" />
+                                            <TextBlock loc:Loc.Uid="SettingsPage.Downgrade.OlderVersions.Description"
+                                                       Text="Stable older releases from the latest 100 GitHub releases. The previous executable is kept."
+                                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                       TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <ProgressRing Width="16" Height="16"
+                                                          IsActive="{x:Bind ViewModel.IsLoadingOlderMatrixReleases, Mode=OneWay}"
+                                                          Visibility="{x:Bind ViewModel.IsLoadingOlderMatrixReleases, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                            <Button loc:Loc.Uid="SettingsPage.Downgrade.FindButton"
+                                                    Content="Find older versions"
+                                                    Style="{StaticResource SettingsPillButtonStyle}"
+                                                    Click="OnFindOlderMatrixReleasesClick"
+                                                    IsEnabled="{x:Bind ViewModel.CanLoadOlderMatrixReleases, Mode=OneWay}"
+                                                    AutomationProperties.Name="Find older TorrServer versions" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
+
+                                    <Grid Style="{StaticResource SettingsRowStyle}" Padding="50,0,14,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Grid.Column="0"
+                                                  x:Name="OlderMatrixComboBox"
+                                                  MinWidth="180"
+                                                  HorizontalAlignment="Stretch"
+                                                  AutomationProperties.Name="Older TorrServer version"
+                                                  ItemsSource="{x:Bind ViewModel.OlderMatrixReleases, Mode=OneWay}"
+                                                  DisplayMemberPath="Version"
+                                                  SelectedItem="{x:Bind ViewModel.SelectedMatrixDowngrade, Mode=TwoWay}" />
+                                        <Button Grid.Column="1"
+                                                Content="{x:Bind ViewModel.MatrixDowngradeActionLabel, Mode=OneWay}"
+                                                Style="{StaticResource SettingsPillButtonStyle}"
+                                                Click="OnMatrixDowngradeClick"
+                                                IsEnabled="{x:Bind ViewModel.CanStartMatrixDowngrade, Mode=OneWay}"
+                                                Visibility="{x:Bind ViewModel.ShowMatrixDowngradeConfirm, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}"
+                                                AutomationProperties.Name="Start TorrServer downgrade" />
+                                    </Grid>
+
+                                    <!-- Inline confirm strip (no ContentDialog: two-button
+                                         ContentDialog is known to crash on unpackaged WinAppSDK). -->
+                                    <Border Style="{StaticResource SettingsCardPaddedStyle}"
+                                            Visibility="{x:Bind ViewModel.ShowMatrixDowngradeConfirm, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{x:Bind ViewModel.MatrixDowngradeConfirmMessage, Mode=OneWay}"
+                                                       Style="{ThemeResource BodyTextBlockStyle}"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                       TextWrapping="Wrap" />
+                                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                                <Button Content="{x:Bind ViewModel.MatrixDowngradeConfirmLabel, Mode=OneWay}"
+                                                        Style="{StaticResource SettingsAccentButtonStyle}"
+                                                        Click="OnConfirmMatrixDowngradeClick"
+                                                        AutomationProperties.Name="Confirm TorrServer downgrade" />
+                                                <Button loc:Loc.Uid="SettingsPage.Downgrade.Confirm.CancelButton"
+                                                        Content="Cancel"
+                                                        Style="{StaticResource SettingsPillButtonStyle}"
+                                                        Click="OnCancelMatrixDowngradeConfirmClick"
+                                                        AutomationProperties.Name="Cancel TorrServer downgrade" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <StackPanel Spacing="4" Margin="14,0,14,12"
+                                                Visibility="{x:Bind ViewModel.IsDowngrading, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="{x:Bind ViewModel.TorrServerUpdateProgressText, Mode=OneWay}"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <ProgressBar Minimum="0" Maximum="1"
+                                                     Value="{x:Bind ViewModel.TorrServerUpdateProgress, Mode=OneWay}"
+                                                     AutomationProperties.Name="TorrServer downgrade progress" />
+                                        <Button loc:Loc.Uid="SettingsPage.Downgrade.Progress.CancelButton"
+                                                Content="Cancel"
+                                                Style="{StaticResource SettingsPillButtonStyle}"
+                                                Click="OnCancelMatrixDowngradeClick"
+                                                HorizontalAlignment="Right"
+                                                AutomationProperties.Name="Cancel TorrServer downgrade download" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="4" Margin="14,0,14,12"
+                                                Visibility="{x:Bind ViewModel.HasMatrixDowngradeMessage, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock loc:Loc.Uid="SettingsPage.Downgrade.SimulatedBadge"
+                                                   Text="SIMULATED - TEST MODE"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                   Visibility="{x:Bind ViewModel.MatrixDowngradeMessageIsSimulated, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                        <TextBlock Text="{x:Bind ViewModel.MatrixDowngradeMessage, Mode=OneWay}"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   TextWrapping="Wrap"
+                                                   IsTextSelectionEnabled="True" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock loc:Loc.Uid="SettingsPage.Downgrade.Footer" Text="A downgrade is explicit and reversible: the previous executable is kept, the current server data and settings are reused, and a failed startup restores the previous version. Test mode is simulated and changes nothing."
+                                       Style="{StaticResource SettingsSectionFooterTextStyle}" />
+
+                            <!-- PM-006: TorrServe NT application self-update (portable ZIP).
+                                 Download/verify is explicit; install runs after exit in
+                                 the helper with backup/rollback on failure. -->
+                            <TextBlock loc:Loc.Uid="SettingsPage.AppUpdates.Title" Text="TorrServe NT"
+                                       Style="{StaticResource SettingsSectionTitleTextStyle}" />
+                            <Border Style="{StaticResource SettingsCardRowsStyle}">
+                                <StackPanel>
+                                    <Grid Style="{StaticResource SettingsRowStyle}" ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Grid.Column="0"
+                                                  Glyph="&#xE7B8;"
+                                                  Style="{StaticResource SettingsRowIconStyle}" />
+                                        <TextBlock loc:Loc.Uid="SettingsPage.AppUpdates.CurrentVersion" Grid.Column="1"
+                                                   Text="Installed version"
+                                                   Style="{StaticResource SettingsRowLabelTextStyle}" />
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{x:Bind ViewModel.CurrentAppVersion, Mode=OneWay}"
+                                                   Style="{StaticResource SettingsRowValueTextStyle}" />
+                                    </Grid>
+
+                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
+
+                                    <Grid Style="{StaticResource SettingsRowStyle}" ColumnSpacing="12"
+                                          Visibility="{x:Bind ViewModel.IsScoopManagedApp, Mode=OneWay}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Grid.Column="0"
+                                                  Glyph="&#xE946;"
+                                                  Style="{StaticResource SettingsRowIconStyle}" />
+                                        <TextBlock loc:Loc.Uid="SettingsPage.AppUpdates.ScoopGuidance" Grid.Column="1"
+                                                   Text="This installation is managed by Scoop. Update it with 'scoop update torrserve-nt' instead of the in-app updater."
+                                                   Style="{StaticResource SettingsRowLabelTextStyle}"
+                                                   TextWrapping="Wrap" />
+                                    </Grid>
+
+                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
+
+                                    <Grid Style="{StaticResource SettingsRowStyle}" ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Grid.Column="0"
+                                                  Glyph="&#xE896;"
+                                                  Style="{StaticResource SettingsRowIconStyle}" />
+                                        <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Bind ViewModel.AppUpdateStatusText, Mode=OneWay}"
+                                                       Style="{StaticResource SettingsRowLabelTextStyle}"
+                                                       TextWrapping="Wrap" />
+                                            <StackPanel Spacing="4"
+                                                        Visibility="{x:Bind ViewModel.ShowAvailableAppUpdate, Mode=OneWay}">
+                                                <TextBlock loc:Loc.Uid="SettingsPage.AppUpdates.AvailableVersion" Text="Available version"
+                                                           FontSize="11"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                <TextBlock Text="{x:Bind ViewModel.AvailableAppUpdateVersion, Mode=OneWay}"
+                                                           Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                                <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto">
+                                                    <TextBlock Text="{x:Bind ViewModel.AvailableAppUpdateNotes, Mode=OneWay}"
+                                                               FontSize="12"
+                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                               TextWrapping="Wrap"
+                                                               IsTextSelectionEnabled="True" />
+                                                </ScrollViewer>
+                                            </StackPanel>
+                                            <StackPanel Spacing="4"
+                                                        Visibility="{x:Bind ViewModel.IsDownloadingAppUpdate, Mode=OneWay}">
+                                                <TextBlock Text="{x:Bind ViewModel.AppUpdateProgressText, Mode=OneWay}"
+                                                           FontSize="11"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                <ProgressBar Minimum="0" Maximum="1"
+                                                             Value="{x:Bind ViewModel.AppUpdateProgress, Mode=OneWay}"
+                                                             AutomationProperties.Name="Application update progress" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <ProgressRing Width="16" Height="16"
+                                                          IsActive="{x:Bind ViewModel.IsCheckingForAppUpdate, Mode=OneWay}"
+                                                          Visibility="{x:Bind ViewModel.IsCheckingForAppUpdate, Mode=OneWay}" />
+                                            <Button loc:Loc.Uid="SettingsPage.AppUpdates.CheckButton" Content="Check"
+                                                    Style="{StaticResource SettingsPillButtonStyle}"
+                                                    Click="OnCheckForAppUpdateClick"
+                                                    IsEnabled="{x:Bind ViewModel.CanCheckForAppUpdate, Mode=OneWay}"
+                                                    AutomationProperties.Name="Check for application updates" />
+                                            <Button loc:Loc.Uid="SettingsPage.AppUpdates.InstallButton" Content="Download"
+                                                    Style="{StaticResource SettingsAccentButtonStyle}"
+                                                    Click="OnDownloadAndInstallAppUpdateClick"
+                                                    Visibility="{x:Bind ViewModel.ShowAppUpdateInstallButton, Mode=OneWay}"
+                                                    IsEnabled="{x:Bind ViewModel.CanInstallAppUpdate, Mode=OneWay}"
+                                                    AutomationProperties.Name="Download and install application update" />
+                                            <Button loc:Loc.Uid="SettingsPage.AppUpdates.RestartButton" Content="Restart to install"
+                                                    Style="{StaticResource SettingsAccentButtonStyle}"
+                                                    Click="OnApplyPendingAppUpdateClick"
+                                                    Visibility="{x:Bind ViewModel.ShowAppUpdateRestartButton, Mode=OneWay}"
+                                                    IsEnabled="{x:Bind ViewModel.CanRestartToApplyAppUpdate, Mode=OneWay}"
+                                                    AutomationProperties.Name="Restart to install application update" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock loc:Loc.Uid="SettingsPage.AppUpdates.Footer"
+                                       Text="Updates are portable ZIP packages. Builds are unsigned: the release SHA-256 checksum protects against download corruption or tampering in transit, not independent publisher authentication. If the new version cannot start, the previous version is restored."
+                                       Style="{StaticResource SettingsSectionFooterTextStyle}" />
+
+                            <Border Style="{StaticResource SettingsCardPaddedStyle}"
+                                    Visibility="{x:Bind ViewModel.HasWhatsNew, Mode=OneWay}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{x:Bind ViewModel.WhatsNewTitle, Mode=OneWay}"
                                                Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                                    <TextBlock loc:Loc.Uid="SettingsPage.Updates.SiliconUpdates.Description" Text="Application self-updates ship with the packaged release pipeline (W11) and are not part of this development build."
-                                               Style="{ThemeResource CaptionTextBlockStyle}"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                               TextWrapping="Wrap" />
+                                    <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                                        <TextBlock Text="{x:Bind ViewModel.WhatsNewBody, Mode=OneWay}"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   TextWrapping="Wrap"
+                                                   IsTextSelectionEnabled="True" />
+                                    </ScrollViewer>
+                                    <Button loc:Loc.Uid="SettingsPage.AppUpdates.WhatsNew.Acknowledge" Content="Got it"
+                                            Style="{StaticResource SettingsPillButtonStyle}"
+                                            Click="OnAcknowledgeWhatsNewClick"
+                                            HorizontalAlignment="Right" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -3037,211 +3435,11 @@
                                        Style="{StaticResource BodyTextBlockStyle}"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                        Margin="14,0,14,0" />
-
-                            <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.AppNavigation" Text="App &amp; Navigation"
-                                       Style="{StaticResource SettingsSectionTitleTextStyle}" />
-                            <Border Style="{StaticResource SettingsCardRowsStyle}">
-                                <StackPanel>
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Nav.Library" Grid.Column="0"
-                                                   Text="Library"
-                                                   Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                        <Border Grid.Column="1" Style="{StaticResource SettingsKeycapBorderStyle}">
-                                            <TextBlock Text="Ctrl+1" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                        </Border>
-                                    </Grid>
-                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Nav.Search" Grid.Column="0"
-                                                   Text="Search"
-                                                   Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                        <Border Grid.Column="1" Style="{StaticResource SettingsKeycapBorderStyle}">
-                                            <TextBlock Text="Ctrl+2" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                        </Border>
-                                    </Grid>
-                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Nav.Settings" Grid.Column="0"
-                                                   Text="Settings"
-                                                   Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                        <Border Grid.Column="1" Style="{StaticResource SettingsKeycapBorderStyle}">
-                                            <TextBlock Text="Ctrl+," Style="{StaticResource SettingsKeycapTextStyle}" />
-                                        </Border>
-                                    </Grid>
-                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.SearchPage" Grid.Column="0"
-                                                   Text="Search on the current page"
-                                                   Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                        <Border Grid.Column="1" Style="{StaticResource SettingsKeycapBorderStyle}">
-                                            <TextBlock Text="Ctrl+F" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                        </Border>
-                                    </Grid>
-                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.RefreshPage" Grid.Column="0"
-                                                   Text="Refresh the current page"
-                                                   Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                            <Border Style="{StaticResource SettingsKeycapBorderStyle}">
-                                                <TextBlock Text="Ctrl+R" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                            </Border>
-                                            <Border Style="{StaticResource SettingsKeycapBorderStyle}">
-                                                <TextBlock Text="F5" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                            </Border>
-                                        </StackPanel>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-
-                            <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Library.Title" Text="Library"
-                                       Style="{StaticResource SettingsSectionTitleTextStyle}" />
-                            <Border Style="{StaticResource SettingsCardRowsStyle}">
-                                <StackPanel>
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Library.AddFile" Grid.Column="0"
-                                                   Text="Add Torrent File…"
-                                                   Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                        <Border Grid.Column="1" Style="{StaticResource SettingsKeycapBorderStyle}">
-                                            <TextBlock Text="Ctrl+O" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                        </Border>
-                                    </Grid>
-                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Library.AddMagnet" Text="Add Magnet Link…"
-                                                       Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                            <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Library.AddMagnet.Description" Text="Opens the Add menu with the magnet field focused."
-                                                       Style="{StaticResource SettingsCaptionTextStyle}" />
-                                        </StackPanel>
-                                        <Border Grid.Column="1" Style="{StaticResource SettingsKeycapBorderStyle}">
-                                            <TextBlock Text="Ctrl+L" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                        </Border>
-                                    </Grid>
-                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Library.SelectAll" Text="Select all visible items"
-                                                       Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                            <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Library.SelectAll.Description" Text="When the list has focus."
-                                                       Style="{StaticResource SettingsCaptionTextStyle}" />
-                                        </StackPanel>
-                                        <Border Grid.Column="1" Style="{StaticResource SettingsKeycapBorderStyle}">
-                                            <TextBlock Text="Ctrl+A" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                        </Border>
-                                    </Grid>
-                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Library.RemoveSelected" Text="Remove selected items"
-                                                       Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                            <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Library.RemoveSelected.Description" Text="Asks for confirmation before removing."
-                                                       Style="{StaticResource SettingsCaptionTextStyle}" />
-                                        </StackPanel>
-                                        <Border Grid.Column="1" Style="{StaticResource SettingsKeycapBorderStyle}">
-                                            <TextBlock Text="Delete" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                        </Border>
-                                    </Grid>
-                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Library.CancelRemoval" Grid.Column="0"
-                                                   Text="Cancel removal, then clear search text or selection"
-                                                   Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                        <Border Grid.Column="1" Style="{StaticResource SettingsKeycapBorderStyle}">
-                                            <TextBlock Text="Escape" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                        </Border>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-
-                            <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.LibraryView.Title" Text="Library View"
-                                       Style="{StaticResource SettingsSectionTitleTextStyle}" />
-                            <Border Style="{StaticResource SettingsCardRowsStyle}">
-                                <StackPanel>
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.LibraryView.List" Grid.Column="0"
-                                                   Text="List"
-                                                   Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                        <Border Grid.Column="1" Style="{StaticResource SettingsKeycapBorderStyle}">
-                                            <TextBlock Text="Ctrl+Alt+1" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                        </Border>
-                                    </Grid>
-                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.LibraryView.Posters" Grid.Column="0"
-                                                   Text="Posters"
-                                                   Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                        <Border Grid.Column="1" Style="{StaticResource SettingsKeycapBorderStyle}">
-                                            <TextBlock Text="Ctrl+Alt+2" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                        </Border>
-                                    </Grid>
-                                    <Rectangle Style="{StaticResource SettingsHairlineStyle}" />
-                                    <Grid Style="{StaticResource SettingsRowStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.LibraryView.Cards" Grid.Column="0"
-                                                   Text="Cards"
-                                                   Style="{StaticResource SettingsShortcutLabelTextStyle}" />
-                                        <Border Grid.Column="1" Style="{StaticResource SettingsKeycapBorderStyle}">
-                                            <TextBlock Text="Ctrl+Alt+3" Style="{StaticResource SettingsKeycapTextStyle}" />
-                                        </Border>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-
+                            <StackPanel x:Name="KeyboardReferenceHost" Spacing="8" />
                             <TextBlock loc:Loc.Uid="SettingsPage.Keyboard.Footer" Text="Ctrl+F, Ctrl+R and F5 work on the Library and Search pages. Removing items always requires confirmation. The Search page is available when enabled in Settings."
                                        Style="{StaticResource SettingsSectionFooterTextStyle}" />
                         </StackPanel>
+
 
                     </StackPanel>
                 </ScrollViewer>

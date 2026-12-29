@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using TorrServe.Core.Services.BackendLog;
 
 namespace TorrServe.Windows.Services;
 
@@ -23,8 +24,13 @@ public sealed class OverviewTranslator
     private const string Endpoint = "https://api.mymemory.translated.net/get?langpair=en|ru&q=";
 
     private readonly HttpClient _http;
+    private readonly IBackendLogger _logger;
 
-    public OverviewTranslator(HttpClient http) => _http = http;
+    public OverviewTranslator(HttpClient http, IBackendLogger? logger = null)
+    {
+        _http = http;
+        _logger = logger ?? NullBackendLogger.Instance;
+    }
 
     public async Task<string?> TranslateAsync(string text, CancellationToken cancellationToken = default)
     {
@@ -55,7 +61,7 @@ public sealed class OverviewTranslator
                 .ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                Debug.WriteLine($"[OverviewTranslator] provider=MyMemory reason=HttpStatus status={(int)response.StatusCode}");
+                _logger.Warning("OverviewTranslator", $"provider=MyMemory reason=HttpStatus status={(int)response.StatusCode}");
                 return null;
             }
             using var json = JsonDocument.Parse(
@@ -66,31 +72,31 @@ public sealed class OverviewTranslator
                 : string.Empty;
             if (status != "200")
             {
-                Debug.WriteLine($"[OverviewTranslator] provider=MyMemory reason=ResponseStatus status={status}");
+                _logger.Warning("OverviewTranslator", $"provider=MyMemory reason=ResponseStatus status={status}");
                 return null;
             }
             if (!root.TryGetProperty("responseData", out var data)
                 || !data.TryGetProperty("translatedText", out var translatedElement)
                 || translatedElement.ValueKind != JsonValueKind.String)
             {
-                Debug.WriteLine($"[OverviewTranslator] provider=MyMemory reason=MissingTranslatedText");
+                _logger.Debug("OverviewTranslator", "provider=MyMemory reason=MissingTranslatedText");
                 return null;
             }
             var raw = translatedElement.GetString();
             if (string.IsNullOrWhiteSpace(raw))
             {
-                Debug.WriteLine($"[OverviewTranslator] provider=MyMemory reason=EmptyTranslatedText");
+                _logger.Debug("OverviewTranslator", "provider=MyMemory reason=EmptyTranslatedText");
                 return null;
             }
             var translated = System.Net.WebUtility.HtmlDecode(raw).Trim();
             if (string.IsNullOrWhiteSpace(translated))
             {
-                Debug.WriteLine($"[OverviewTranslator] provider=MyMemory reason=EmptyAfterDecode");
+                _logger.Debug("OverviewTranslator", "provider=MyMemory reason=EmptyAfterDecode");
                 return null;
             }
             if (translated.StartsWith("MYMEMORY WARNING", StringComparison.OrdinalIgnoreCase))
             {
-                Debug.WriteLine($"[OverviewTranslator] provider=MyMemory reason=ProviderWarning");
+                _logger.Warning("OverviewTranslator", "provider=MyMemory reason=ProviderWarning");
                 return null;
             }
             return translated;
@@ -101,12 +107,12 @@ public sealed class OverviewTranslator
         }
         catch (OperationCanceledException)
         {
-            Debug.WriteLine($"[OverviewTranslator] provider=MyMemory reason=Timeout");
+            _logger.Warning("OverviewTranslator", "provider=MyMemory reason=Timeout");
             return null;
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[OverviewTranslator] provider=MyMemory reason={ex.GetType().Name}");
+            _logger.Warning("OverviewTranslator", $"provider=MyMemory reason={ex.GetType().Name}", ex);
             return null;
         }
         finally

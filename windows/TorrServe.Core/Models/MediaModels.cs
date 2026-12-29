@@ -189,5 +189,5 @@ public sealed record JackettConfiguration(
 
     public bool HasApiKey => !string.IsNullOrWhiteSpace(ApiKey);
 
-    public bool IsComplete => NormalizedServerUri is not null && (AllowUnauthenticated || HasApiKey);
+    public bool IsComplete => NormalizedServerUri is { UserInfo: "" } && (AllowUnauthenticated || HasApiKey);
 }

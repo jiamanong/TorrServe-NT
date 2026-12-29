@@ -51,6 +51,11 @@ public sealed partial class LibraryPage : Page
     // painting over a newer one.
     private int _playerPickerPopulateGeneration;
 
+    // PM-064: playlist-capable players (detected known + saved capable custom
+    // paths), refreshed alongside the player picker so BuildTorrentContextFlyout
+    // stays synchronous and still lists user custom players.
+    private System.Collections.Generic.List<(string DisplayName, string Path)> _playlistCapablePlayers = new();
+
     public LibraryViewModel ViewModel => _viewModel;
 
     public LibraryPage()
@@ -128,52 +133,48 @@ public sealed partial class LibraryPage : Page
     // nothing by itself. Enter stays out: the rows already carry a Watch
     // button and a page-wide Enter would race text entry.
     private void RegisterKeyboardAccelerators()
-    {
-        AddKeyboardAccelerator(VirtualKey.O, VirtualKeyModifiers.Control, OnAddTorrentFileAccelerator);
-        AddKeyboardAccelerator(VirtualKey.L, VirtualKeyModifiers.Control, OnAddMagnetAccelerator);
-        AddKeyboardAccelerator(VirtualKey.F, VirtualKeyModifiers.Control, OnFocusSearchAccelerator);
-        AddKeyboardAccelerator(VirtualKey.R, VirtualKeyModifiers.Control, OnRefreshAccelerator);
-        // macOS Cmd+Opt+1/2/3.
-        var viewModeModifiers = VirtualKeyModifiers.Control | VirtualKeyModifiers.Menu;
-        AddKeyboardAccelerator(VirtualKey.Number1, viewModeModifiers, OnViewModeAccelerator);
-        AddKeyboardAccelerator(VirtualKey.Number2, viewModeModifiers, OnViewModeAccelerator);
-        AddKeyboardAccelerator(VirtualKey.Number3, viewModeModifiers, OnViewModeAccelerator);
-        // F5 and Escape carry no modifier and are NOT registered here: WinUI
-        // does not invoke a KeyboardAccelerator for a bare key, so both go
-        // through OnKeyDown below (measured in reports/w10-23-keyboard-probe).
-    }
+        => TorrServe.Windows.Services.Keyboard.AppKeyboardShortcuts.RegisterAccelerators(
+            KeyboardAccelerators,
+            TorrServe.Windows.Services.Keyboard.AppShortcutScope.Library,
+            OnAppShortcutInvoked);
 
     // Page-level keys: bare Escape (macOS Esc), bare F5 and bare Delete.
+    // WinUI does not invoke a KeyboardAccelerator for a bare key, so these
+    // go through OnKeyDown and are matched against the shared shortcut model.
     protected override void OnKeyDown(KeyRoutedEventArgs e)
     {
         base.OnKeyDown(e);
         if (e.Handled) return;
-        if (e.Key == VirtualKey.Escape)
+        if (!TorrServe.Windows.Services.Keyboard.AppKeyboardShortcuts.TryMatchBareKey(
+                TorrServe.Windows.Services.Keyboard.AppShortcutScope.Library, e.Key, out var shortcutId))
         {
-            // W10.24: an open removal confirmation is the innermost state -
-            // Escape cancels it before it touches the search text or the
-            // selection (macOS cancelRemoval).
-            if (_pendingRemoval is not null)
-            {
-                ClearPendingRemoval();
-            }
-            else
-            {
-                ClearSearchOrSelection();
-            }
-            e.Handled = true;
+            return;
         }
-        else if (e.Key == VirtualKey.F5)
+        switch (shortcutId)
         {
-            OnRefreshClick(this, new RoutedEventArgs());
-            e.Handled = true;
-        }
-        else if (e.Key == VirtualKey.Delete)
-        {
-            // macOS Delete (LibraryKeyboardCommand.delete) asks first; the
-            // confirmation strip does the asking.
-            RequestRemovalOfSelection();
-            e.Handled = true;
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.Escape:
+                // W10.24: an open removal confirmation is the innermost state -
+                // Escape cancels it before it touches the search text or the
+                // selection (macOS cancelRemoval).
+                if (_pendingRemoval is not null)
+                {
+                    ClearPendingRemoval();
+                }
+                else
+                {
+                    ClearSearchOrSelection();
+                }
+                e.Handled = true;
+                break;
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.Refresh:
+                OnRefreshClick(this, new RoutedEventArgs());
+                e.Handled = true;
+                break;
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.RemoveSelection:
+                // macOS Delete asks first; the confirmation strip does the asking.
+                RequestRemovalOfSelection();
+                e.Handled = true;
+                break;
         }
     }
 
@@ -480,54 +481,45 @@ public sealed partial class LibraryPage : Page
         RunSafelyAsync(() => _viewModel.RefreshAsync());
     }
 
-    // W10.23: keyboard parity for the macOS AppKeyboardShortcuts menu
-    // (Sources/App/Navigation/AppKeyboardShortcuts.swift). Each handler
-    // forwards to the same method the visible control uses, so a shortcut
-    // can never diverge from the button behaviour.
-    private void OnRefreshAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    // PM-080: shared model drives every library shortcut. Each action forwards
+    // to the same method the visible control uses, so a shortcut can never
+    // diverge from the button behaviour.
+    private void OnAppShortcutInvoked(TorrServe.Windows.Services.Keyboard.AppShortcutId id)
     {
-        args.Handled = true;
-        OnRefreshClick(this, new RoutedEventArgs());
-    }
-
-    private void OnAddTorrentFileAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        OnAddTorrentFileClick(this, new RoutedEventArgs());
-    }
-
-    // macOS Cmd+L opens the magnet prompt. On Windows the magnet field lives
-    // inside the Add flyout, so open it and focus the field once the flyout
-    // content has been realized.
-    private void OnAddMagnetAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        AddTorrentButton.Flyout?.ShowAt(AddTorrentButton);
-        DispatcherQueue.TryEnqueue(() => MagnetInputBox.Focus(FocusState.Programmatic));
-    }
-
-    // Two search boxes exist (inline for Posters/Cards, full width for
-    // List); focus the one the current mode shows.
-    private void OnFocusSearchAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        var box = _viewModel.ShowsList ? LibrarySearchBox : LibrarySearchInlineBox;
-        box.Focus(FocusState.Programmatic);
-    }
-
-    // macOS Cmd+Opt+1/2/3 -> Windows Ctrl+Alt+1/2/3. Same assignment path as
-    // OnViewModeChecked so the persisted mode and the button paint stay in sync.
-    private void OnViewModeAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        _viewModel.DisplayMode = sender.Key switch
+        switch (id)
         {
-            VirtualKey.Number1 => LibraryViewModel.LibraryDisplayMode.List,
-            VirtualKey.Number2 => LibraryViewModel.LibraryDisplayMode.Posters,
-            _ => LibraryViewModel.LibraryDisplayMode.Cards,
-        };
-        ApplyViewModeButtonStyles();
-        ApplyViewModeLayout();
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.Refresh:
+                OnRefreshClick(this, new RoutedEventArgs());
+                break;
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.AddTorrentFile:
+                OnAddTorrentFileClick(this, new RoutedEventArgs());
+                break;
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.AddMagnet:
+                // macOS Cmd+L opens the magnet prompt. On Windows the magnet
+                // field lives inside the Add flyout, so open it and focus the
+                // field once the flyout content has been realized.
+                AddTorrentButton.Flyout?.ShowAt(AddTorrentButton);
+                DispatcherQueue.TryEnqueue(() => MagnetInputBox.Focus(FocusState.Programmatic));
+                break;
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.FocusSearch:
+                // Two search boxes exist (inline for Posters/Cards, full width
+                // for List); focus the one the current mode shows.
+                var box = _viewModel.ShowsList ? LibrarySearchBox : LibrarySearchInlineBox;
+                box.Focus(FocusState.Programmatic);
+                break;
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.ViewList:
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.ViewPosters:
+            case TorrServe.Windows.Services.Keyboard.AppShortcutId.ViewCards:
+                _viewModel.DisplayMode = id switch
+                {
+                    TorrServe.Windows.Services.Keyboard.AppShortcutId.ViewList => LibraryViewModel.LibraryDisplayMode.List,
+                    TorrServe.Windows.Services.Keyboard.AppShortcutId.ViewPosters => LibraryViewModel.LibraryDisplayMode.Posters,
+                    _ => LibraryViewModel.LibraryDisplayMode.Cards,
+                };
+                ApplyViewModeButtonStyles();
+                ApplyViewModeLayout();
+                break;
+        }
     }
 
     // macOS Esc leaves the search or clears the selection. Search text wins:
@@ -768,8 +760,7 @@ public sealed partial class LibraryPage : Page
     // ContainerContentChanging hook can reuse the exact same logic when
     // a freshly-materialized ListViewItem enters phase Realized (the
     // OnNavigatedTo walker no-ops because the visual tree is not yet
-    // built at that point — see reports/sf1rf12-explorer-windows.md
-    // §3.3).
+    // built at that point).
     private void ApplyFileRowVisual(FrameworkElement root, TorrentFile file)
     {
         var hash = _viewModel.SelectedTorrent?.Hash;
@@ -1004,6 +995,8 @@ public sealed partial class LibraryPage : Page
 
             var detected = TorrServe.Windows.Services.KnownPlayers.DetectInstalled();
             var customPaths = TorrServe.Windows.Settings.PlayerSettings.GetPickerCustomPaths(
+                mode, path, saved, detected);
+            _playlistCapablePlayers = TorrServe.Windows.Settings.PlayerSettings.GetPlaylistCapablePlayers(
                 mode, path, saved, detected);
 
             PlayerPickerFlyout.Items.Clear();
@@ -1561,6 +1554,18 @@ public sealed partial class LibraryPage : Page
         }
         flyout.Items.Add(openInPlayer);
 
+        // PM-063/064: playlist submenus. Only playlist-capable players are
+        // offered (system default and unknown custom players are excluded).
+        var playlistPlayers = _playlistCapablePlayers.Count > 0
+            ? _playlistCapablePlayers
+            : detected.Where(p => p.SupportsPlaylist)
+                      .Select(p => (p.DisplayName, p.Path))
+                      .ToList();
+        AddPlaylistMenu(flyout, torrent, hasPlayable, playlistPlayers,
+            "LibraryPage.ContextMenu.FullPlaylist.Text", "Full playlist", OnContextPlayFullPlaylistClick);
+        AddPlaylistMenu(flyout, torrent, hasPlayable, playlistPlayers,
+            "LibraryPage.ContextMenu.FromFurthestViewed.Text", "From furthest viewed", OnContextPlayFurthestViewedPlaylistClick);
+
         var download = new MenuFlyoutItem
         {
             Text = Localization.Loc.Get("LibraryPage.ContextMenu.Download.Text", "Download for offline viewing"),
@@ -1701,6 +1706,67 @@ public sealed partial class LibraryPage : Page
         if (file is null) return;
         RunSafelyAsync(async () => ReportPlaybackOutcome(
             await _viewModel.PlayFileWithPlayerAsync(torrent, file, playerPath)));
+    }
+
+    // PM-063/064: one playlist submenu (full / from furthest viewed). Each
+    // item carries the player path on Tag and the torrent on DataContext,
+    // matching the existing "Open in another player" submenu shape.
+    private static void AddPlaylistMenu(
+        MenuFlyout flyout,
+        NativeTorrent torrent,
+        bool hasPlayable,
+        System.Collections.Generic.List<(string DisplayName, string Path)> players,
+        string labelKey,
+        string labelFallback,
+        RoutedEventHandler onClick)
+    {
+        var sub = new MenuFlyoutSubItem
+        {
+            Text = Localization.Loc.Get(labelKey, labelFallback),
+            IsEnabled = hasPlayable,
+        };
+        sub.Icon = new FontIcon { Glyph = "\uE8FD" }; // PageList
+        if (players.Count == 0)
+        {
+            sub.Items.Add(new MenuFlyoutItem
+            {
+                Text = Localization.Loc.Get("LibraryPage.ContextMenu.NoPlaylistPlayers.Text", "No playlist-capable player detected"),
+                IsEnabled = false,
+            });
+        }
+        else
+        {
+            foreach (var player in players)
+            {
+                var item = new MenuFlyoutItem
+                {
+                    Text = player.DisplayName,
+                    Tag = player.Path,
+                    DataContext = torrent,
+                };
+                item.Click += onClick;
+                sub.Items.Add(item);
+            }
+        }
+        flyout.Items.Add(sub);
+    }
+
+    private void OnContextPlayFullPlaylistClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement fe) return;
+        if (fe.Tag is not string playerPath || string.IsNullOrWhiteSpace(playerPath)) return;
+        if (fe.DataContext is not NativeTorrent torrent) return;
+        // The VM reports its own playlist-specific localized errors; wrapping
+        // with ReportPlaybackOutcome would overwrite them with the generic text.
+        RunSafelyAsync(() => _viewModel.LaunchPlaylistAsync(torrent, PlaylistMode.Full, playerPath));
+    }
+
+    private void OnContextPlayFurthestViewedPlaylistClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement fe) return;
+        if (fe.Tag is not string playerPath || string.IsNullOrWhiteSpace(playerPath)) return;
+        if (fe.DataContext is not NativeTorrent torrent) return;
+        RunSafelyAsync(() => _viewModel.LaunchPlaylistAsync(torrent, PlaylistMode.FromFurthestViewed, playerPath));
     }
 
     // Helpers ------------------------------------------------------------

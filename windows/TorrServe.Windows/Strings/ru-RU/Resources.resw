@@ -198,7 +198,7 @@
     <value>Обновления</value>
   </data>
   <data name="SettingsPage.Category.Updates.Subtitle.Text" xml:space="preserve">
-    <value>Проверка и установка обновлений TorrServer MatriX.</value>
+    <value>Обновление TorrServe NT и TorrServer MatriX.</value>
   </data>
   <data name="LibraryPage.Master.ViewModeList.AutomationName" xml:space="preserve">
     <value>Вид списком</value>
@@ -1523,6 +1523,9 @@
   <data name="TorrServerStatusView.Status.NoConnection" xml:space="preserve">
     <value>Нет соединения</value>
   </data>
+  <data name="TorrServerStatusView.Status.ChooseOrDownload" xml:space="preserve">
+    <value>Выберите TorrServer</value>
+  </data>
   <data name="TorrServerStatusView.Lifecycle.Start" xml:space="preserve">
     <value>Запустить TorrServer</value>
   </data>
@@ -2080,18 +2083,6 @@
     <value>Рабочая версия сохраняется. Если обновление не запускается, приложение восстанавливает предыдущую версию.</value>
   </data>
 
-  <data name="SettingsPage.Updates.SiliconUpdates.Title.Text">
-    <value>Обновления TorrServe NT</value>
-  </data>
-
-  <data name="SettingsPage.Updates.SiliconUpdates.Unavailable.Text">
-    <value>Недоступно в этой сборке</value>
-  </data>
-
-  <data name="SettingsPage.Updates.SiliconUpdates.Description.Text">
-    <value>Самообновление приложения поставляется в пакетном конвейере релизов (W11) и не входит в эту dev-сборку.</value>
-  </data>
-
   <data name="SettingsPage.Keyboard.Intro.Text">
     <value>Сочетания медиатеки работают в главном окне. При вводе текста действуют стандартные команды Windows. Ctrl+A выделяет элементы, видимые в текущем поиске.</value>
   </data>
@@ -2258,6 +2249,9 @@
   <data name="OfflineDownload.Error.DestinationMismatch">
     <value>Предыдущий сеанс завершился неожиданно; файл назначения не совпадает с ожидаемым размером.</value>
   </data>
+  <data name="OfflineDownload.Error.FinalizationUnconfirmed">
+    <value>Предыдущий сеанс завершился до финализации загрузки. Существующие файлы оставлены без изменений.</value>
+  </data>
   <data name="OfflineDownload.Error.PartialMissingPrevious">
     <value>Предыдущий сеанс завершился неожиданно; сохранённая часть загрузки отсутствует.</value>
   </data>
@@ -2407,6 +2401,48 @@
   </data>
   <data name="SearchViewModel.Added">
     <value>Добавлено: {0}</value>
+  </data>
+  <data name="SearchViewModel.AddError.InvalidConfiguration">
+    <value>Проверьте адрес сервера и API-ключ в настройках.</value>
+  </data>
+  <data name="SearchViewModel.AddError.InvalidEndpoint">
+    <value>Эндпоинт сервера не найден. Проверьте адрес сервера.</value>
+  </data>
+  <data name="SearchViewModel.AddError.OriginPolicy">
+    <value>Ссылка на скачивание ведёт на другой сервер и заблокирована.</value>
+  </data>
+  <data name="SearchViewModel.AddError.Dns">
+    <value>Не удалось разрешить адрес сервера.</value>
+  </data>
+  <data name="SearchViewModel.AddError.Connect">
+    <value>Не удалось подключиться к серверу.</value>
+  </data>
+  <data name="SearchViewModel.AddError.Timeout">
+    <value>Сервер не ответил вовремя.</value>
+  </data>
+  <data name="SearchViewModel.AddError.Http">
+    <value>Сервер вернул ошибочный ответ.</value>
+  </data>
+  <data name="SearchViewModel.AddError.Authentication">
+    <value>Ошибка авторизации. Проверьте учетные данные сервера.</value>
+  </data>
+  <data name="SearchViewModel.AddError.MalformedBencode">
+    <value>Сервер вернул некорректный torrent-файл.</value>
+  </data>
+  <data name="SearchViewModel.AddError.Unsupported">
+    <value>Этот формат torrent не поддерживается.</value>
+  </data>
+  <data name="SearchViewModel.AddError.InvalidMetadata">
+    <value>Метаданные torrent некорректны.</value>
+  </data>
+  <data name="SearchViewModel.AddError.ResourceLimit">
+    <value>Torrent-файл превышает ограничения размера или сложности.</value>
+  </data>
+  <data name="SearchViewModel.AddError.Cancelled">
+    <value>Операция отменена.</value>
+  </data>
+  <data name="SearchViewModel.AddError.Unexpected">
+    <value>Не удалось добавить torrent.</value>
   </data>
   <data name="SearchViewModel.AddFailed">
     <value>Не удалось добавить: {0}</value>
@@ -2806,6 +2842,9 @@
   </data>
   <data name="SettingsPage.Handler.Feedback.Unregistered">
     <value>Регистрация обработчика TorrServe NT удалена. Существующие выборы приложений по умолчанию (UserChoice) для magnet: и .torrent не затронуты, поэтому любое другое выбранное вами приложение останется приложением по умолчанию.</value>
+  </data>
+  <data name="SettingsPage.Handler.Feedback.UnregisterPreserved">
+    <value>Некоторые записи обработчика TorrServe NT оставлены без изменений, так как не удалось подтвердить, что они принадлежат этой установке. Чужие и устаревшие записи не изменялись.</value>
   </data>
   <data name="SettingsPage.Playback.Feedback.BrowseFailed">
     <value>Не удалось выбрать проигрыватель</value>
@@ -3323,5 +3362,380 @@
 
   <data name="SettingsPage.Metadata.Footer.Keys" xml:space="preserve">
     <value>Сначала используется ваш сохранённый ключ; если он отсутствует, пустой или удалён, применяется встроенный ключ. Ключи хранятся локально и используются только для получения постеров и описаний.</value>
+  </data>
+  <data name="OfflineDownload.Content.Verified">
+    <value>Проверено</value>
+  </data>
+  <data name="OfflineDownload.Content.Unverified">
+    <value>Не проверено</value>
+  </data>
+  <data name="OfflineDownload.Content.Failed">
+    <value>Ошибка проверки</value>
+  </data>
+  <data name="OfflineDownload.Error.ContentVerificationFailed">
+    <value>Содержимое не прошло проверку по хешам частей торрента. Повреждённый частичный файл удалён; повторите загрузку.</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Title.Text">
+    <value>TorrServe NT</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.CurrentVersion.Text">
+    <value>Установленная версия</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.ScoopGuidance.Text">
+    <value>Эта установка управляется Scoop. Обновляйте её командой «scoop update torrserve-nt», а не встроенным обновлением.</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.AvailableVersion.Text">
+    <value>Доступная версия</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Footer.Text">
+    <value>Обновления поставляются как портативные ZIP-архивы. Сборки не подписаны: SHA-256 из релиза защищает от повреждения или подмены при загрузке, но не подтверждает издателя. Если новая версия не запустится, предыдущая будет восстановлена.</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.CheckButton.Content">
+    <value>Проверить</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.InstallButton.Content">
+    <value>Скачать</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.RestartButton.Content">
+    <value>Перезапустить и установить</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.WhatsNew.Acknowledge.Content">
+    <value>Понятно</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.Idle">
+    <value>Проверьте наличие новой версии на GitHub.</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.Checking">
+    <value>Проверка обновлений...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.UpToDate">
+    <value>У вас последняя версия ({0}).</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.Available">
+    <value>Доступна версия {0}.</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.Downloading">
+    <value>Загрузка и проверка обновления...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.ReadyToInstall">
+    <value>Версия {0} загружена и проверена. Перезапустите приложение для установки.</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.HelperFailed">
+    <value>Не удалось запустить помощник обновления. Текущая версия сохранена.</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.Restarting">
+    <value>Перезапуск для завершения обновления...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.Installed">
+    <value>Версия {0} установлена.</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Progress.Downloading">
+    <value>Загрузка {0}%</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Progress.Verifying">
+    <value>Проверка контрольной суммы SHA-256...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Progress.Extracting">
+    <value>Проверка и распаковка обновления...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Feedback.Title">
+    <value>Обновления приложения</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.WhatsNew.Title">
+    <value>Что нового в {0}</value>
+  </data>
+  <data name="AppUpdate.Error.Network">
+    <value>Не удалось связаться с GitHub Releases. Проверьте подключение и повторите попытку.</value>
+  </data>
+  <data name="AppUpdate.Error.ApiUnavailable">
+    <value>GitHub Releases сейчас недоступен. Повторите попытку позже.</value>
+  </data>
+  <data name="AppUpdate.Error.RateLimited">
+    <value>Достигнут лимит запросов GitHub Releases. Повторите попытку позже.</value>
+  </data>
+  <data name="AppUpdate.Error.InvalidFeed">
+    <value>Не удалось проверить данные о релизах.</value>
+  </data>
+  <data name="AppUpdate.Error.ChecksumMismatch">
+    <value>Загруженное обновление не прошло проверку SHA-256 и было удалено.</value>
+  </data>
+  <data name="AppUpdate.Error.DownloadInterrupted">
+    <value>Загрузка обновления прервана или не завершена.</value>
+  </data>
+  <data name="AppUpdate.Error.InsufficientSpace">
+    <value>Недостаточно свободного места для подготовки обновления.</value>
+  </data>
+  <data name="AppUpdate.Error.InvalidArchive">
+    <value>Архив обновления не прошёл проверку и был удалён.</value>
+  </data>
+  <data name="AppUpdate.Error.NotWritable">
+    <value>Папка установки недоступна для записи. Переместите TorrServe NT в папку с правами записи.</value>
+  </data>
+  <data name="AppUpdate.Error.ScoopManaged">
+    <value>Эта установка управляется Scoop. Используйте «scoop update torrserve-nt» вместо встроенного обновления.</value>
+  </data>
+  <data name="AppUpdate.Error.ApplyFailed">
+    <value>Не удалось применить обновление. Предыдущая версия сохранена.</value>
+  </data>
+  <data name="AppUpdate.Error.Cancelled">
+    <value>Обновление отменено.</value>
+  </data>
+  <data name="AppUpdate.Error.Unknown">
+    <value>Произошла неизвестная ошибка обновления.</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.FullPlaylist.Text" xml:space="preserve">
+    <value>Полный плейлист</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.FromFurthestViewed.Text" xml:space="preserve">
+    <value>С самого позднего просмотренного</value>
+  </data>
+  <data name="LibraryPage.ContextMenu.NoPlaylistPlayers.Text" xml:space="preserve">
+    <value>Плеер с поддержкой плейлистов не найден</value>
+  </data>
+  <data name="LibraryViewModel.Playlist.NoPlayableFile" xml:space="preserve">
+    <value>Не удалось создать плейлист: в этом торренте нет воспроизводимых файлов.</value>
+  </data>
+  <data name="LibraryViewModel.Playlist.NoPlayer" xml:space="preserve">
+    <value>Выбранный плеер недоступен. Выберите плеер с поддержкой плейлистов в Настройки -&gt; Воспроизведение.</value>
+  </data>
+  <data name="LibraryViewModel.Playlist.UnsupportedPlayer" xml:space="preserve">
+    <value>Этот плеер не умеет открывать M3U-плейлисты. Выберите MPC-BE, MPC-HC, VLC, PotPlayer или SMPlayer.</value>
+  </data>
+  <data name="LibraryViewModel.Playlist.BuildFailed" xml:space="preserve">
+    <value>Не удалось создать плейлист: {0}</value>
+  </data>
+  <data name="LibraryViewModel.Playlist.Failed" xml:space="preserve">
+    <value>Не удалось открыть плейлист в выбранном плеере.</value>
+  </data>
+  <data name="SettingsPage.Updates.SchedulerNote.Text" xml:space="preserve">
+    <value>Проверка выполняется каждые 6 часов, при запуске приложения и при его активации. Автоустановка приостанавливается, пока активны задачи TorrServer или включён режим тестирования понижения.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.AvailableTestMode" xml:space="preserve">
+    <value>Доступна версия {0}. Автоматическая установка приостановлена в режиме тестирования.</value>
+  </data>
+  <data name="SettingsPage.Updates.Feedback.AvailableActiveTasks" xml:space="preserve">
+    <value>Доступна версия {0}. Автоматическая установка отложена, пока активны задачи TorrServer.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Title.Text" xml:space="preserve">
+    <value>Понижение MatriX</value>
+  </data>
+  <data name="SettingsPage.Downgrade.CurrentVersion.Text" xml:space="preserve">
+    <value>Текущая версия TorrServer</value>
+  </data>
+  <data name="SettingsPage.Downgrade.TestMode.Toggle.Header" xml:space="preserve">
+    <value>Режим тестирования понижения (симуляция)</value>
+  </data>
+  <data name="SettingsPage.Downgrade.TestMode.Toggle.Description" xml:space="preserve">
+    <value>Приостанавливает автоустановку и имитирует понижение без изменения файлов, бинарников, версии или настроек. Сбрасывается при перезапуске приложения.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.TestMode.EndButton.Content" xml:space="preserve">
+    <value>Завершить режим тестирования</value>
+  </data>
+  <data name="SettingsPage.Downgrade.TestMode.Status" xml:space="preserve">
+    <value>Режим тестирования обновлений: автоматическая установка приостановлена, действия понижения симулируются. Файлы, бинарники, версии и настройки не изменяются.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.OlderVersions.Header.Text" xml:space="preserve">
+    <value>Старые версии MatriX</value>
+  </data>
+  <data name="SettingsPage.Downgrade.OlderVersions.Description.Text" xml:space="preserve">
+    <value>Стабильные старые релизы из последних 100 релизов GitHub. Предыдущий исполняемый файл сохраняется.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.FindButton.Content" xml:space="preserve">
+    <value>Найти старые версии</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Action.Simulate" xml:space="preserve">
+    <value>Симулировать понижение</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Action.Downgrade" xml:space="preserve">
+    <value>Понизить версию</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Confirm.Message" xml:space="preserve">
+    <value>Понизить TorrServer с {0} до {1}? Запущенный сервер будет перезапущен, воспроизведение прервётся. Старая версия использует текущие данные сервера. При ошибке запуска приложение восстановит предыдущий исполняемый файл. Автообновления приостанавливаются в режиме тестирования.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Confirm.Action" xml:space="preserve">
+    <value>Установить {0}</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Confirm.CancelButton.Content" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Progress.CancelButton.Content" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Progress.Preparing" xml:space="preserve">
+    <value>Подготовка понижения...</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Progress.Downloading" xml:space="preserve">
+    <value>Загрузка {0}%</value>
+  </data>
+  <data name="SettingsPage.Downgrade.NoExecutable" xml:space="preserve">
+    <value>Выберите исполняемый файл TorrServer в разделе «Сервер» перед поиском старых версий.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.VersionUnavailable" xml:space="preserve">
+    <value>Выбранный исполняемый файл TorrServer не сообщил версию MatriX.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.None" xml:space="preserve">
+    <value>В последних 100 релизах не найдено старых стабильных версий TorrServer.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить старые версии: {0}</value>
+  </data>
+  <data name="SettingsPage.Downgrade.SimulatedBadge.Text" xml:space="preserve">
+    <value>СИМУЛЯЦИЯ - РЕЖИМ ТЕСТИРОВАНИЯ</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Footer.Text" xml:space="preserve">
+    <value>Понижение выполняется явно и обратимо: предыдущий исполняемый файл сохраняется, текущие данные сервера и настройки используются повторно, а при неудачном запуске восстанавливается предыдущая версия. Режим тестирования симулирует действия и ничего не меняет.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Feedback.Title" xml:space="preserve">
+    <value>Понижение TorrServer</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Feedback.FailedTitle" xml:space="preserve">
+    <value>Ошибка понижения TorrServer</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Feedback.SimulatedTitle" xml:space="preserve">
+    <value>Режим тестирования понижения (симуляция)</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.Installed" xml:space="preserve">
+    <value>Реальное понижение установило {0}. Предыдущий исполняемый файл сохранён. Автообновления приостановлены в режиме тестирования до завершения режима или перезапуска приложения.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.Cancelled" xml:space="preserve">
+    <value>Понижение отменено. Ничего не изменено.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.Failed" xml:space="preserve">
+    <value>Понижение не выполнено: {0}</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.UnknownError" xml:space="preserve">
+    <value>неизвестная ошибка</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.Simulated" xml:space="preserve">
+    <value>Режим тестирования (симуляция): понижение с {0} до {1} НЕ применено. Файлы, бинарники, сервер, версия и настройки не изменены. Шаги, которые были бы выполнены: {2}.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.SimulatedRejected" xml:space="preserve">
+    <value>Режим тестирования (симуляция): понижение отклонено: {0}</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Result.SimulatedFailed" xml:space="preserve">
+    <value>Режим тестирования (симуляция): не удалось выполнить симуляцию понижения: {0}</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.MissingExecutable" xml:space="preserve">
+    <value>исполняемый файл TorrServer не выбран.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.VersionUnavailable" xml:space="preserve">
+    <value>не удалось определить установленную версию.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.MissingTarget" xml:space="preserve">
+    <value>целевая версия не выбрана.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.NotInList" xml:space="preserve">
+    <value>выбранная версия отсутствует в найденном списке старых релизов.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.InvalidVersion" xml:space="preserve">
+    <value>у выбранного релиза некорректный тег версии.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.TagMismatch" xml:space="preserve">
+    <value>тег релиза и версия не совпадают.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.NotOlder" xml:space="preserve">
+    <value>выбранная версия не старше установленной.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Rejection.SelectionChanged" xml:space="preserve">
+    <value>выбранный исполняемый файл TorrServer изменился до применения понижения.</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Validate" xml:space="preserve">
+    <value>проверить целевую версию</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Download" xml:space="preserve">
+    <value>загрузить и проверить (список хостов, контрольная сумма, PE x64, версия)</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Retain" xml:space="preserve">
+    <value>сохранить предыдущий исполняемый файл</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Stop" xml:space="preserve">
+    <value>остановить TorrServer</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Apply" xml:space="preserve">
+    <value>выбрать старый исполняемый файл</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Start" xml:space="preserve">
+    <value>запустить и проверить здоровье (12 с)</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Restore" xml:space="preserve">
+    <value>восстановить предыдущую версию при ошибке</value>
+  </data>
+  <data name="SettingsPage.Downgrade.Step.Complete" xml:space="preserve">
+    <value>завершить</value>
+  </data>
+  <data name="UpdateActivity.Title.Downgrading" xml:space="preserve">
+    <value>Понижение</value>
+  </data>
+  <data name="UpdateActivity.Title.DowngradeComplete" xml:space="preserve">
+    <value>Понижение завершено</value>
+  </data>
+  <data name="UpdateActivity.Detail.DowngradePreparing" xml:space="preserve">
+    <value>Подготовка понижения{0}:</value>
+  </data>
+  <data name="UpdateActivity.Detail.Downgraded" xml:space="preserve">
+    <value>TorrServer понижен</value>
+  </data>
+  <data name="UpdateActivity.Detail.DowngradedVersion" xml:space="preserve">
+    <value>{0} установлена (понижение)</value>
+  </data>
+  <data name="SettingsPage.Category.Developer.Text" xml:space="preserve">
+    <value>Разработчик</value>
+  </data>
+  <data name="SettingsPage.Category.Developer.Title.Text" xml:space="preserve">
+    <value>Разработчик</value>
+  </data>
+  <data name="SettingsPage.Category.Developer.Subtitle.Text" xml:space="preserve">
+    <value>Диагностика и инструменты обслуживания.</value>
+  </data>
+  <data name="SettingsPage.Developer.Diagnostics.Title.Text" xml:space="preserve">
+    <value>Диагностика и обслуживание</value>
+  </data>
+  <data name="SettingsPage.CategorySearch.NoResults.Text" xml:space="preserve">
+    <value>Ничего не найдено</value>
+  </data>
+  <data name="SettingsPage.SystemTray.SpeedUnit.AutomationName" xml:space="preserve">
+    <value>Единица отображения скорости</value>
+  </data>
+  <data name="SettingsPage.SystemTray.SpeedUnit.Header.Text" xml:space="preserve">
+    <value>Единица отображения скорости</value>
+  </data>
+  <data name="SettingsPage.SystemTray.SpeedUnit.Description.Text" xml:space="preserve">
+    <value>Применяется к скорости в боковой панели, медиатеке и системном трее.</value>
+  </data>
+  <data name="SettingsPage.SystemTray.SpeedUnit.Automatic.Content" xml:space="preserve">
+    <value>Автоматически (КБ/с, МБ/с)</value>
+  </data>
+  <data name="SettingsPage.SystemTray.SpeedUnit.Megabytes.Content" xml:space="preserve">
+    <value>МБ/с</value>
+  </data>
+  <data name="SettingsPage.SystemTray.SpeedUnit.Megabits.Content" xml:space="preserve">
+    <value>Мбит/с</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Title.Text" xml:space="preserve">
+    <value>Очистка при удалении</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Description.Text" xml:space="preserve">
+    <value>Перед удалением TorrServe NT удалите созданные им записи автозапуска и обработчика magnet/.torrent. Параметры, медиатека и загрузки не удаляются.</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Confirm.Text" xml:space="preserve">
+    <value>Удалить записи автозапуска и обработчика TorrServe NT сейчас?</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Button.Content" xml:space="preserve">
+    <value>Удалить записи интеграции</value>
+  </data>
+  <data name="SettingsPage.Uninstall.CancelButton.Content" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="SettingsPage.Uninstall.ConfirmButton.Content" xml:space="preserve">
+    <value>Удалить записи интеграции</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Feedback.Title" xml:space="preserve">
+    <value>Очистка при удалении</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Feedback.Removed" xml:space="preserve">
+    <value>Записи автозапуска и обработчика TorrServe NT удалены. Параметры, медиатека и загрузки не изменены.</value>
+  </data>
+  <data name="SettingsPage.Uninstall.Feedback.Preserved" xml:space="preserve">
+    <value>Некоторые записи оставлены без изменений, так как их принадлежность TorrServe NT не подтверждена. Чужие и устаревшие записи не изменялись.</value>
   </data>
 </root>

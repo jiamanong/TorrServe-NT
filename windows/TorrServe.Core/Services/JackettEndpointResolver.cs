@@ -18,17 +18,20 @@ public sealed class JackettEndpoints
         Uri torznab,
         Uri json,
         IReadOnlyList<KeyValuePair<string, string>> preservedQuery,
-        string? apiKey)
+        string? apiKey,
+        JackettRequestScope scope)
     {
         Torznab = torznab;
         Json = json;
         PreservedQuery = preservedQuery;
         _apiKey = apiKey;
+        Scope = scope;
     }
 
     public Uri Torznab { get; }
     public Uri Json { get; }
     public IReadOnlyList<KeyValuePair<string, string>> PreservedQuery { get; }
+    public JackettRequestScope Scope { get; }
 
     public Uri BuildTorznabUri(params (string Key, string Value)[] operationQuery)
         => BuildUri(Torznab, operationQuery);
@@ -76,19 +79,11 @@ public static partial class JackettEndpointResolver
     public static JackettEndpoints Resolve(JackettConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        var server = configuration.NormalizedServerUri;
-        if (server is null)
-        {
-            throw new ArgumentException(
-                configuration.UsesHttpScheme && !configuration.AllowHttp
-                    ? "Jackett address must use HTTPS."
-                    : "Enter a valid Jackett address.",
-                nameof(configuration));
-        }
-        if (!configuration.AllowUnauthenticated && !configuration.HasApiKey)
-            throw new ArgumentException("Enter the Jackett API key.", nameof(configuration));
-
-        var path = NormalizePath(server.AbsolutePath);
+        // Validates address scheme/host/port/userinfo, path segments and API-key
+        // presence before any request is attempted.
+        var scope = JackettRequestScope.FromConfiguration(configuration);
+        var server = configuration.NormalizedServerUri!;
+        var path = JackettRequestScope.NormalizePath(server.AbsolutePath);
         string torznabPath;
         string jsonPath;
         if (JackettTorznabSuffix().Match(path) is { Success: true } torznabMatch)
@@ -118,21 +113,11 @@ public static partial class JackettEndpointResolver
             jsonPath = Combine(prefix, "api/v2.0/indexers/all/results");
         }
 
-        var authority = server.GetLeftPart(UriPartial.Authority);
+        var authority = scope.Authority;
         var torznab = BuildEndpointUri(authority, torznabPath);
         var json = BuildEndpointUri(authority, jsonPath);
         var preserved = ParsePreservedQuery(server.Query);
-        var apiKey = configuration.HasApiKey ? configuration.ApiKey.Trim() : null;
-        return new JackettEndpoints(torznab, json, preserved, apiKey);
-    }
-
-    private static string NormalizePath(string path)
-    {
-        if (string.IsNullOrEmpty(path)) path = "/";
-        if (!path.StartsWith('/')) path = "/" + path;
-        path = DuplicateSlashes().Replace(path, "/");
-        if (path.Length > 1) path = path.TrimEnd('/');
-        return path.Length == 0 ? "/" : path;
+        return new JackettEndpoints(torznab, json, preserved, scope.ApiKey, scope);
     }
 
     private static string Prefix(string value)

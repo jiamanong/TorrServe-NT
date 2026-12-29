@@ -17,7 +17,7 @@ namespace TorrServe.Windows.Storage;
 /// Windows-side JSON-on-disk adapter for <see cref="IOfflineDownloadStore"/>.
 /// Mirrors the Swift <c>OfflineDownloadStore</c> pattern (W10.x): three
 /// files (queue / checkpoint / history) under
-/// <c>%LOCALAPPDATA%\TorrServe Silicon\TorrServer\Library\</c>, each
+/// <c>%LOCALAPPDATA%\TorrServe NT\TorrServer\Library\</c>, each
 /// gated by its own <see cref="SemaphoreSlim"/>(1, 1) so concurrent
 /// readers/writers on the same file serialize. Tolerant reads return an
 /// empty list when the file is missing; corrupt JSON is quarantined to a
@@ -388,12 +388,17 @@ public sealed class JsonOfflineDownloadStore : IOfflineDownloadStore
         [JsonPropertyName("media")]
         public OfflineDownloadMediaDto? Media { get; set; }
 
+        // R-25 A0: absent on legacy queue/checkpoint JSON -> null (Unverified).
+        [JsonPropertyName("torrentFilePath")]
+        public string? TorrentFilePath { get; set; }
+
         public static OfflineDownloadRequestDto From(OfflineDownloadRequest r) => new()
         {
             SourceUrl = r.SourceUrl.ToString(),
             DestinationPath = r.DestinationPath,
             ExpectedLength = r.ExpectedLength,
             Media = r.Media is null ? null : OfflineDownloadMediaDto.From(r.Media),
+            TorrentFilePath = r.TorrentFilePath,
         };
 
         public OfflineDownloadRequest ToCore()
@@ -406,7 +411,8 @@ public sealed class JsonOfflineDownloadStore : IOfflineDownloadStore
                 SourceUrl: uri,
                 DestinationPath: DestinationPath,
                 ExpectedLength: ExpectedLength,
-                Media: Media?.ToCore());
+                Media: Media?.ToCore(),
+                TorrentFilePath: TorrentFilePath);
         }
     }
 
@@ -424,12 +430,30 @@ public sealed class JsonOfflineDownloadStore : IOfflineDownloadStore
         [JsonPropertyName("bytesWritten")]
         public long BytesWritten { get; set; }
 
+        [JsonPropertyName("streamFinalized")]
+        public bool StreamFinalized { get; set; }
+
+        // R-25 A0: nullable so legacy checkpoint JSON keeps its exact shape.
+        [JsonPropertyName("contentVerification")]
+        [JsonConverter(typeof(JsonStringEnumConverter<OfflineContentVerification>))]
+        public OfflineContentVerification? ContentVerification { get; set; }
+
+        [JsonPropertyName("verifiedFileLength")]
+        public long? VerifiedFileLength { get; set; }
+
+        [JsonPropertyName("verifiedLastWriteTimeUtcTicks")]
+        public long? VerifiedLastWriteTimeUtcTicks { get; set; }
+
         public static OfflineDownloadCheckpointDto From(OfflineDownloadCheckpoint c) => new()
         {
             Request = OfflineDownloadRequestDto.From(c.Request),
             ContentLength = c.StreamIdentity.ContentLength,
             EntityTag = c.StreamIdentity.EntityTag,
             BytesWritten = c.BytesWritten,
+            StreamFinalized = c.StreamFinalized,
+            ContentVerification = c.ContentVerification,
+            VerifiedFileLength = c.VerifiedFileLength,
+            VerifiedLastWriteTimeUtcTicks = c.VerifiedLastWriteTimeUtcTicks,
         };
 
         public OfflineDownloadCheckpoint ToCore()
@@ -438,7 +462,11 @@ public sealed class JsonOfflineDownloadStore : IOfflineDownloadStore
             return new OfflineDownloadCheckpoint(
                 Request: Request.ToCore(),
                 StreamIdentity: new OfflineDownloadStreamIdentity(ContentLength, EntityTag),
-                BytesWritten: BytesWritten);
+                BytesWritten: BytesWritten,
+                StreamFinalized: StreamFinalized,
+                ContentVerification: ContentVerification,
+                VerifiedFileLength: VerifiedFileLength,
+                VerifiedLastWriteTimeUtcTicks: VerifiedLastWriteTimeUtcTicks);
         }
     }
 
@@ -463,6 +491,21 @@ public sealed class JsonOfflineDownloadStore : IOfflineDownloadStore
         [JsonPropertyName("media")]
         public OfflineDownloadMediaDto? Media { get; set; }
 
+        // R-25 A0: all nullable/absent on legacy records so a load/save
+        // round-trip neither invents metadata nor claims Verified.
+        [JsonPropertyName("torrentFilePath")]
+        public string? TorrentFilePath { get; set; }
+
+        [JsonPropertyName("contentVerification")]
+        [JsonConverter(typeof(JsonStringEnumConverter<OfflineContentVerification>))]
+        public OfflineContentVerification? ContentVerification { get; set; }
+
+        [JsonPropertyName("verifiedFileLength")]
+        public long? VerifiedFileLength { get; set; }
+
+        [JsonPropertyName("verifiedLastWriteTimeUtcTicks")]
+        public long? VerifiedLastWriteTimeUtcTicks { get; set; }
+
         public static OfflineDownloadRecordDto From(OfflineDownloadRecord r) => new()
         {
             SourceUrl = r.SourceUrl.ToString(),
@@ -470,6 +513,10 @@ public sealed class JsonOfflineDownloadStore : IOfflineDownloadStore
             ExpectedLength = r.ExpectedLength,
             CompletedAt = r.CompletedAt,
             Media = r.Media is null ? null : OfflineDownloadMediaDto.From(r.Media),
+            TorrentFilePath = r.TorrentFilePath,
+            ContentVerification = r.ContentVerification,
+            VerifiedFileLength = r.VerifiedFileLength,
+            VerifiedLastWriteTimeUtcTicks = r.VerifiedLastWriteTimeUtcTicks,
         };
 
         public OfflineDownloadRecord ToCore()
@@ -487,7 +534,11 @@ public sealed class JsonOfflineDownloadStore : IOfflineDownloadStore
                 DestinationPath: JsonOfflineDownloadStore.NormalizePath(DestinationPath),
                 ExpectedLength: ExpectedLength,
                 CompletedAt: CompletedAt,
-                Media: Media?.ToCore());
+                Media: Media?.ToCore(),
+                TorrentFilePath: TorrentFilePath,
+                ContentVerification: ContentVerification,
+                VerifiedFileLength: VerifiedFileLength,
+                VerifiedLastWriteTimeUtcTicks: VerifiedLastWriteTimeUtcTicks);
         }
     }
 

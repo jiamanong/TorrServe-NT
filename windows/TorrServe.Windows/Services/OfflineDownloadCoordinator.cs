@@ -15,6 +15,8 @@ using Microsoft.UI.Dispatching;
 using TorrServe.Core.Abstractions;
 using TorrServe.Core.Models;
 using TorrServe.Core.Services;
+using TorrServe.Core.Services.BackendLog;
+using TorrServe.Core.Services.TorrentMetainfo;
 using TorrServe.Windows.Settings;
 using TorrServe.Windows.Storage;
 using TorrServe.Windows.ViewModels;
@@ -37,9 +39,10 @@ namespace TorrServe.Windows.Services;
 ///     (<see cref="ReconcileCheckpointAsync"/>): an unfinished partial
 ///     is restored as <see cref="OfflineDownloadStatus.Paused"/> from
 ///     its actual size (Silicon parity) and only auto-starts when the
-///     exit-pause flag is set, a complete partial or already-promoted
-///     destination is finalized as Completed, and only a lost or
-///     oversized partial becomes <see cref="OfflineDownloadStatus.Failed"/>.</item>
+///     exit-pause flag is set, a full-length partial or matching
+///     destination is finalized as Completed only when the checkpoint's
+///     StreamFinalized marker is true, and a lost or oversized partial
+///     otherwise becomes <see cref="OfflineDownloadStatus.Failed"/>.</item>
 ///   <item><see cref="EnqueueAsync"/> appends to the queue and, if no
 ///     download is currently active, kicks off the loop.</item>
 ///   <item>The download loop streams the TorrServer <c>/stream/</c>
@@ -62,6 +65,10 @@ public sealed class OfflineDownloadCoordinator : IDisposable
     private readonly CancellationTokenSource _shutdownCts = new();
     // rf3: settings access for the configured-root pre-check in StartDownload.
     private readonly IAppSettingsStore _appSettingsStore;
+    // R-25 A0: captured .torrent metadata source for piece-hash verification.
+    // Null in old test/composition paths -> content stays Unverified.
+    private readonly TorrentMetadataStore? _metadataStore;
+    private readonly IBackendLogger _logger;
 
     // SP-23 / B-REL-11: mirrors Silicon's autoResumeKey UserDefaults flag.
     // Set only when an active download is paused by app exit; manual Pause
@@ -101,12 +108,16 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         IOfflineDownloadStore store,
         ITorrServerClient client,
         HttpClient httpClient,
-        IAppSettingsStore appSettingsStore)
+        IAppSettingsStore appSettingsStore,
+        TorrentMetadataStore? metadataStore = null,
+        IBackendLogger? logger = null)
     {
         _store = store;
         _client = client;
         _httpClient = httpClient;
         _appSettingsStore = appSettingsStore;
+        _metadataStore = metadataStore;
+        _logger = logger ?? NullBackendLogger.Instance;
         try
         {
             _dispatcher = DispatcherQueue.GetForCurrentThread();
@@ -251,6 +262,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
             {
                 _ = DequeueNextAsync();
             }
+            _logger.Information("OfflineDownloadCoordinator", $"initialized rows={rows.Count} autoResumePending={autoResumePending}");
         }
         catch (Exception ex)
         {
@@ -258,7 +270,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
             // an empty state and the user can retry by clicking Download
             // again. Diagnostic sink only (matches JsonOfflineDownloadStore
             // / LibraryMetadataStore convention).
-            Debug.WriteLine($"[OfflineDownloadCoordinator] Initialize failed: {ex.GetType().Name}: {ex.Message}");
+            _logger.Warning("OfflineDownloadCoordinator", $"initialize failed error={ex.GetType().Name}", ex);
         }
         finally
         {
@@ -290,7 +302,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
             try { partialSize = new FileInfo(partialPath).Length; }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[OfflineDownloadCoordinator] Partial size probe failed: {ex.Message}");
+                _logger.Warning("OfflineDownloadCoordinator", $"partial size probe failed error={ex.GetType().Name}", ex);
             }
         }
 
@@ -298,12 +310,24 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         {
             if (File.Exists(destinationPath))
             {
-                if (IsExpectedFileLength(destinationPath, expectedLength))
+                if (checkpoint.StreamFinalized && IsExpectedFileLength(destinationPath, expectedLength))
                 {
-                    return await CompletedFromCheckpointAsync(checkpoint, expectedLength).ConfigureAwait(false);
+                    // Never trust a stored Verified marker after a restart:
+                    // piece hashes are checked again against the file on disk.
+                    var destinationVerification = await VerifyContentAsync(request, destinationPath, _shutdownCts.Token).ConfigureAwait(false);
+                    if (destinationVerification.Status == OfflineContentVerification.Failed)
+                    {
+                        return FailedCheckpointRow(checkpoint, ContentVerificationFailedMessage(), OfflineContentVerification.Failed);
+                    }
+                    var destinationTicks = destinationVerification.Status == OfflineContentVerification.Verified
+                        ? TryGetLastWriteTimeUtcTicks(destinationPath)
+                        : null;
+                    return await CompletedFromCheckpointAsync(checkpoint, expectedLength, destinationVerification, destinationTicks).ConfigureAwait(false);
                 }
                 return FailedCheckpointRow(checkpoint,
-                    Localization.Loc.Get("OfflineDownload.Error.DestinationMismatch", "Previous session ended unexpectedly; the destination file does not match the expected size."));
+                    checkpoint.StreamFinalized
+                        ? Localization.Loc.Get("OfflineDownload.Error.DestinationMismatch", "Previous session ended unexpectedly; the destination file does not match the expected size.")
+                        : FinalizationUnconfirmed());
             }
             if (checkpoint.BytesWritten != 0)
             {
@@ -313,16 +337,28 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         }
         else if (expectedLength > 0 && partialSize == expectedLength)
         {
+            if (!checkpoint.StreamFinalized)
+            {
+                return FailedCheckpointRow(checkpoint, FinalizationUnconfirmed());
+            }
+            var partialVerification = await VerifyContentAsync(request, partialPath, _shutdownCts.Token).ConfigureAwait(false);
+            if (partialVerification.Status == OfflineContentVerification.Failed)
+            {
+                return FailedCheckpointRow(checkpoint, ContentVerificationFailedMessage(), OfflineContentVerification.Failed);
+            }
+            var partialTicks = partialVerification.Status == OfflineContentVerification.Verified
+                ? TryGetLastWriteTimeUtcTicks(partialPath)
+                : null;
             try
             {
                 File.Move(partialPath, destinationPath, overwrite: false);
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[OfflineDownloadCoordinator] Finalize completed partial failed: {ex.GetType().Name}: {ex.Message}");
+                _logger.Warning("OfflineDownloadCoordinator", $"finalize completed partial failed error={ex.GetType().Name}", ex);
                 return FailedCheckpointRow(checkpoint, ex.Message);
             }
-            return await CompletedFromCheckpointAsync(checkpoint, partialSize).ConfigureAwait(false);
+            return await CompletedFromCheckpointAsync(checkpoint, partialSize, partialVerification, partialTicks).ConfigureAwait(false);
         }
         else if (expectedLength > 0 && partialSize > expectedLength)
         {
@@ -350,7 +386,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[OfflineDownloadCoordinator] Reconciled checkpoint save failed: {ex.GetType().Name}: {ex.Message}");
+                _logger.Warning("OfflineDownloadCoordinator", $"reconciled checkpoint save failed error={ex.GetType().Name}", ex);
             }
         }
         return new OfflineDownloadSnapshot(
@@ -363,12 +399,21 @@ public sealed class OfflineDownloadCoordinator : IDisposable
                 Math.Max(expectedLength, partialSize)));
     }
 
-    private static OfflineDownloadSnapshot FailedCheckpointRow(OfflineDownloadCheckpoint checkpoint, string error)
+    private static OfflineDownloadSnapshot FailedCheckpointRow(
+        OfflineDownloadCheckpoint checkpoint,
+        string error,
+        OfflineContentVerification contentVerification = OfflineContentVerification.Unverified)
         => new(
             Status: OfflineDownloadStatus.Failed,
             Request: checkpoint.Request,
             Checkpoint: checkpoint,
-            Error: error);
+            Error: error,
+            ContentVerification: contentVerification);
+
+    private static string FinalizationUnconfirmed()
+        => Localization.Loc.Get(
+            "OfflineDownload.Error.FinalizationUnconfirmed",
+            "Previous session ended before the download was finalized. Existing files were left untouched.");
 
     private static bool IsExpectedFileLength(string path, long expectedLength)
     {
@@ -388,15 +433,22 @@ public sealed class OfflineDownloadCoordinator : IDisposable
     // a write hiccup never hides a Completed row this session.
     private async Task<OfflineDownloadSnapshot> CompletedFromCheckpointAsync(
         OfflineDownloadCheckpoint checkpoint,
-        long completedLength)
+        long completedLength,
+        TorrentContentVerificationResult verification,
+        long? verifiedLastWriteTimeUtcTicks)
     {
         var request = checkpoint.Request;
+        var verified = verification.Status == OfflineContentVerification.Verified;
         var record = new OfflineDownloadRecord(
             SourceUrl: request.SourceUrl,
             DestinationPath: JsonOfflineDownloadStore.NormalizePath(request.DestinationPath),
             ExpectedLength: completedLength > 0 ? completedLength : request.ExpectedLength,
             CompletedAt: DateTimeOffset.UtcNow,
-            Media: request.Media);
+            Media: request.Media,
+            TorrentFilePath: request.TorrentFilePath,
+            ContentVerification: verification.Status,
+            VerifiedFileLength: verified ? completedLength : null,
+            VerifiedLastWriteTimeUtcTicks: verified ? verifiedLastWriteTimeUtcTicks : null);
         try
         {
             await _store.AppendHistoryAsync(record, _shutdownCts.Token).ConfigureAwait(false);
@@ -404,7 +456,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[OfflineDownloadCoordinator] Checkpoint completion record failed: {ex.GetType().Name}: {ex.Message}");
+            _logger.Warning("OfflineDownloadCoordinator", $"checkpoint completion record failed error={ex.GetType().Name}", ex);
         }
         return BuildHistoryRow(record);
     }
@@ -420,9 +472,97 @@ public sealed class OfflineDownloadCoordinator : IDisposable
                 DestinationPath: record.DestinationPath,
                 ExpectedLength: record.ExpectedLength ?? 0,
                 Media: record.Media,
-                HasExpectedLength: record.ExpectedLength.HasValue),
+                HasExpectedLength: record.ExpectedLength.HasValue,
+                TorrentFilePath: record.TorrentFilePath),
             CompletedPath: record.DestinationPath,
-            CompletedAt: record.CompletedAt);
+            CompletedAt: record.CompletedAt,
+            ContentVerification: ResolveHistoryVerification(record));
+
+    // R-25 A0: a persisted Verified value is re-trusted only while the file
+    // still has the exact length and last-write UTC ticks recorded at
+    // verification time; any drift downgrades the row to Unverified.
+    private static OfflineContentVerification ResolveHistoryVerification(OfflineDownloadRecord record)
+    {
+        if (record.ContentVerification != OfflineContentVerification.Verified)
+            return record.ContentVerification ?? OfflineContentVerification.Unverified;
+        try
+        {
+            var info = new FileInfo(record.DestinationPath);
+            if (!info.Exists
+                || record.VerifiedFileLength != info.Length
+                || record.VerifiedLastWriteTimeUtcTicks != info.LastWriteTimeUtc.Ticks)
+                return OfflineContentVerification.Unverified;
+            return OfflineContentVerification.Verified;
+        }
+        catch
+        {
+            return OfflineContentVerification.Unverified;
+        }
+    }
+
+    private async Task<TorrentContentVerificationResult> VerifyContentAsync(
+        OfflineDownloadRequest request,
+        string localFilePath,
+        CancellationToken cancellationToken)
+    {
+        if (_metadataStore is null
+            || string.IsNullOrWhiteSpace(request.Media?.TorrentHash)
+            || string.IsNullOrWhiteSpace(request.TorrentFilePath)
+            || !request.HasExpectedLength
+            || request.ExpectedLength <= 0)
+        {
+            return new(OfflineContentVerification.Unverified, "verification-inputs-missing");
+        }
+        TorrentMetainfo? metadata;
+        try
+        {
+            metadata = await _metadataStore.LoadAsync(request.Media!.TorrentHash, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning("OfflineDownloadCoordinator", $"metadata load failed error={ex.GetType().Name}", ex);
+            return new(OfflineContentVerification.Unverified, "metadata-read-error");
+        }
+        if (metadata is null)
+            return new(OfflineContentVerification.Unverified, "metadata-missing");
+        return await TorrentContentValidator.VerifyFileAsync(
+            metadata,
+            request.Media!.TorrentHash,
+            request.TorrentFilePath,
+            request.ExpectedLength,
+            localFilePath,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private static long? TryGetLastWriteTimeUtcTicks(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Exists ? info.LastWriteTimeUtc.Ticks : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string ContentVerificationFailedMessage()
+        => Localization.Loc.Get(
+            "OfflineDownload.Error.ContentVerificationFailed",
+            "Downloaded content failed torrent piece verification. The corrupt partial file was removed; retry to download again.");
+
+    private sealed class ContentVerificationFailedException : Exception
+    {
+        public ContentVerificationFailedException(TorrentContentVerificationResult result)
+            : base(result.ReasonCode + (result.Detail is null ? string.Empty : " " + result.Detail))
+        {
+        }
+    }
 
     public async Task<OfflineDownloadSnapshot> EnqueueAsync(OfflineDownloadRequest request, CancellationToken cancellationToken = default)
     {
@@ -642,12 +782,12 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         }
         catch (TimeoutException)
         {
-            Debug.WriteLine($"[OfflineDownloadCoordinator] Shutdown pause timed out after {timeout.TotalSeconds:0.#}s");
+            _logger.Warning("OfflineDownloadCoordinator", $"shutdown pause timed out after {timeout.TotalSeconds:0.#}s");
             return false;
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[OfflineDownloadCoordinator] Shutdown pause wait failed: {ex.GetType().Name}: {ex.Message}");
+            _logger.Warning("OfflineDownloadCoordinator", $"shutdown pause wait failed error={ex.GetType().Name}", ex);
             return false;
         }
     }
@@ -792,7 +932,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[OfflineDownloadCoordinator] History drop on Retry failed: {ex.GetType().Name}: {ex.Message}");
+            _logger.Warning("OfflineDownloadCoordinator", $"history drop on retry failed error={ex.GetType().Name}", ex);
         }
 
         // Replace the failed/cancelled row with a new queued/resuming snapshot,
@@ -881,7 +1021,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
             catch (Exception ex)
             {
                 recycleSucceeded = false;
-                Debug.WriteLine($"[OfflineDownloadCoordinator] Failed to recycle {destinationPath}: {ex.GetType().Name}: {ex.Message}");
+                _logger.Warning("OfflineDownloadCoordinator", $"failed to recycle file={Path.GetFileName(destinationPath)} error={ex.GetType().Name}", ex);
             }
         }
         if (filePresent && !recycleSucceeded)
@@ -913,7 +1053,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[OfflineDownloadCoordinator] History drop on Remove failed: {ex.GetType().Name}: {ex.Message}");
+            _logger.Warning("OfflineDownloadCoordinator", $"history drop on remove failed error={ex.GetType().Name}", ex);
         }
 
         await RunOnDispatcherAsync(() =>
@@ -956,7 +1096,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[OfflineDownloadCoordinator] Configured-root probe failed: {ex.GetType().Name}: {ex.Message}");
+            _logger.Warning("OfflineDownloadCoordinator", $"configured-root probe failed error={ex.GetType().Name}", ex);
             return true; // treat probe failure as "no override" (matches rf2 defensive behaviour)
         }
     }
@@ -1039,14 +1179,14 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[OfflineDownloadCoordinator] OnConfiguredRootMissing failed: {ex.GetType().Name}: {ex.Message}");
+            _logger.Warning("OfflineDownloadCoordinator", $"configured-root missing callback failed error={ex.GetType().Name}", ex);
         }
     }
 
     private async Task RunDownloadAsync(OfflineDownloadRequest request, OfflineDownloadCheckpoint checkpoint, CancellationToken ct, CancellationToken pauseCt)
     {
-        Debug.WriteLine($"[OfflineDownloadCoordinator] RunDownload start {request.DestinationPath}");
         long resumeOffset = checkpoint.BytesWritten;
+        _logger.Information("OfflineDownloadCoordinator", $"download start file={Path.GetFileName(request.DestinationPath)} resumeOffset={resumeOffset}");
         long expectedLength = request.ExpectedLength;
         long bytesWritten = resumeOffset;
         OfflineDownloadStreamIdentity? identity = resumeOffset > 0 ? checkpoint.StreamIdentity : null;
@@ -1178,6 +1318,38 @@ public sealed class OfflineDownloadCoordinator : IDisposable
 
             // SP-25: publish only when exactly the expected bytes arrived.
             OfflineDownloadHttpContract.EnsureCompletedLength(bytesWritten, expectedLength);
+            EnsureLocalFileLength(tempPath, expectedLength);
+
+            // R-25 A0 strict: verify the complete partial against captured
+            // .torrent piece hashes before finalizing. Size/HTTP/ETag are not
+            // evidence. Unverified completes honestly; Failed aborts without
+            // moving or keeping a corrupt partial for retry.
+            var contentVerification = await VerifyContentAsync(request, tempPath, CancellationToken.None).ConfigureAwait(false);
+            if (contentVerification.Status == OfflineContentVerification.Failed)
+            {
+                throw new ContentVerificationFailedException(contentVerification);
+            }
+            var contentVerified = contentVerification.Status == OfflineContentVerification.Verified;
+            // Stamp the file identity observed immediately after hashing, not
+            // after the Move/record write, so a post-validation change cannot
+            // inherit a Verified label (R-06 TOCTOU guard).
+            var verifiedFileLength = contentVerified ? bytesWritten : (long?)null;
+            var verifiedLastWriteTicks = contentVerified ? TryGetLastWriteTimeUtcTicks(tempPath) : null;
+
+            // Persist the clean-EOF finalization marker before moving the file:
+            // startup recovery only publishes a full-length partial/destination
+            // when this marker exists, never from size alone.
+            var finalizedCheckpoint = new OfflineDownloadCheckpoint(
+                Request: request,
+                StreamIdentity: identity ?? checkpoint.StreamIdentity,
+                BytesWritten: bytesWritten,
+                StreamFinalized: true,
+                ContentVerification: contentVerification.Status,
+                VerifiedFileLength: verifiedFileLength,
+                VerifiedLastWriteTimeUtcTicks: verifiedLastWriteTicks);
+            checkpoint = finalizedCheckpoint;
+            lock (_stateLock) _active = finalizedCheckpoint;
+            await _store.SaveCheckpointAsync(finalizedCheckpoint, CancellationToken.None).ConfigureAwait(false);
 
             // N-01: non-overwriting promote — if the destination appeared
             // while the download ran, File.Move throws and the failure path
@@ -1202,13 +1374,17 @@ public sealed class OfflineDownloadCoordinator : IDisposable
                     // observed byte count (which used to mask a shortfall).
                     ExpectedLength: request.ExpectedLength,
                     CompletedAt: completedAt,
-                    Media: request.Media);
+                    Media: request.Media,
+                    TorrentFilePath: request.TorrentFilePath,
+                    ContentVerification: contentVerification.Status,
+                    VerifiedFileLength: verifiedFileLength,
+                    VerifiedLastWriteTimeUtcTicks: verifiedLastWriteTicks);
                 await _store.AppendHistoryAsync(record, CancellationToken.None).ConfigureAwait(false);
                 await _store.SaveCheckpointAsync(null, CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[OfflineDownloadCoordinator] Post-Move history/checkpoint write failed (Completed path still promoted): {ex.GetType().Name}: {ex.Message}");
+                _logger.Warning("OfflineDownloadCoordinator", $"post-move history/checkpoint write failed error={ex.GetType().Name}", ex);
             }
 
             // S-F review-fix #2: pass the final progress so the in-place
@@ -1217,12 +1393,14 @@ public sealed class OfflineDownloadCoordinator : IDisposable
             // hides the row. ShowProgress still returns false for
             // Completed (the switch excludes it), so the ProgressBar
             // collapses — this is defense-in-depth.
+            _logger.Information("OfflineDownloadCoordinator", $"download completed file={Path.GetFileName(request.DestinationPath)} bytes={bytesWritten}");
             await UpdateSnapshotForDestinationAsync(
                 request.DestinationPath,
                 status: OfflineDownloadStatus.Completed,
                 progress: new OfflineDownloadProgress(request.DestinationPath, bytesWritten, expectedLength),
                 completedPath: request.DestinationPath,
-                completedAt: completedAt).ConfigureAwait(false);
+                completedAt: completedAt,
+                contentVerification: contentVerification.Status).ConfigureAwait(false);
 
             lock (_stateLock) _active = null;
             await DequeueNextAsync().ConfigureAwait(false);
@@ -1237,6 +1415,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
             // StartDownload(checkpoint). C# catch-clause order matches the
             // FIRST matching catch, so this clause MUST come before the
             // cancel-catch below.
+            _logger.Information("OfflineDownloadCoordinator", $"download paused file={Path.GetFileName(request.DestinationPath)} bytes={bytesWritten}");
             if (bytesWritten == 0 && ownsPartial) TryDeletePartial(tempPath);
             var pausedCheckpoint = new OfflineDownloadCheckpoint(
                 Request: request,
@@ -1252,6 +1431,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         }
         catch (OperationCanceledException) when (!pauseCt.IsCancellationRequested)
         {
+            _logger.Information("OfflineDownloadCoordinator", $"download cancelled file={Path.GetFileName(request.DestinationPath)} bytes={bytesWritten}");
             if (ownsPartial) TryDeletePartial(tempPath);
             await _store.SaveCheckpointAsync(null, CancellationToken.None).ConfigureAwait(false);
             await UpdateSnapshotForDestinationAsync(request.DestinationPath, status: OfflineDownloadStatus.Cancelled).ConfigureAwait(false);
@@ -1260,11 +1440,36 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         }
         catch (Exception ex)
         {
+            // R-25 A0: a piece-hash mismatch means the full-length partial is
+            // corrupt. Never keep it resumable or promote it: drop the partial
+            // (when this attempt owns it), clear the checkpoint and fail closed.
+            if (ex is ContentVerificationFailedException)
+            {
+                _logger.Error("OfflineDownloadCoordinator", $"download verification failed file={Path.GetFileName(request.DestinationPath)} error={ex.GetType().Name}", ex);
+                if (ownsPartial) TryDeletePartial(tempPath);
+                try
+                {
+                    await _store.SaveCheckpointAsync(null, CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (Exception saveEx)
+                {
+                    _logger.Warning("OfflineDownloadCoordinator", $"verification-failed checkpoint clear failed error={saveEx.GetType().Name}", saveEx);
+                }
+                await UpdateSnapshotForDestinationAsync(
+                    request.DestinationPath,
+                    status: OfflineDownloadStatus.Failed,
+                    error: ContentVerificationFailedMessage(),
+                    contentVerification: OfflineContentVerification.Failed).ConfigureAwait(false);
+                lock (_stateLock) _active = null;
+                await DequeueNextAsync().ConfigureAwait(false);
+                return;
+            }
             // A-NEW-04 / Silicon finishFailure parity: when at least one byte
             // was written (including the resume offset), keep the partial +
             // checkpoint and hand the Failed row to Retry as resumable. A
             // failure before the first byte still removes the partial and
             // clears the checkpoint.
+            _logger.Warning("OfflineDownloadCoordinator", $"download failed file={Path.GetFileName(request.DestinationPath)} bytes={bytesWritten} error={ex.GetType().Name}", ex);
             if (bytesWritten > 0)
             {
                 var failedCheckpoint = new OfflineDownloadCheckpoint(
@@ -1277,7 +1482,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
                 }
                 catch (Exception saveEx)
                 {
-                    Debug.WriteLine($"[OfflineDownloadCoordinator] Failed checkpoint save failed: {saveEx.GetType().Name}: {saveEx.Message}");
+                    _logger.Warning("OfflineDownloadCoordinator", $"failed checkpoint save failed error={saveEx.GetType().Name}", saveEx);
                 }
                 await UpdateSnapshotForDestinationAsync(
                     request.DestinationPath,
@@ -1300,7 +1505,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         }
         finally
         {
-            Debug.WriteLine($"[OfflineDownloadCoordinator] RunDownload end {request.DestinationPath}");
+            _logger.Information("OfflineDownloadCoordinator", $"download end file={Path.GetFileName(request.DestinationPath)}");
         }
     }
 
@@ -1330,7 +1535,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[OfflineDownloadCoordinator] PersistQueue failed: {ex.Message}");
+            _logger.Warning("OfflineDownloadCoordinator", $"persist queue failed error={ex.GetType().Name}", ex);
         }
     }
 
@@ -1341,7 +1546,8 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         OfflineDownloadCheckpoint? checkpoint = null,
         string? error = null,
         string? completedPath = null,
-        DateTimeOffset? completedAt = null)
+        DateTimeOffset? completedAt = null,
+        OfflineContentVerification? contentVerification = null)
     {
         OfflineDownloadSnapshot? nextSnapshot = null;
         OfflineDownloadRow? existingRow = null;
@@ -1361,6 +1567,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
                     Error = error ?? r.Error,
                     CompletedPath = completedPath ?? r.CompletedPath,
                     CompletedAt = completedAt ?? r.CompletedAt,
+                    ContentVerification = contentVerification ?? r.ContentVerification,
                 };
                 // S-F review-fix #2: capture the existing row instance so we
                 // can mutate its Snapshot in place via UpdateSnapshot. No
@@ -1428,7 +1635,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[OfflineDownloadCoordinator] Auto-resume flag read failed: {ex.GetType().Name}: {ex.Message}");
+            _logger.Warning("OfflineDownloadCoordinator", $"auto-resume flag read failed error={ex.GetType().Name}", ex);
             return false;
         }
     }
@@ -1442,7 +1649,7 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         catch (Exception ex)
         {
             // Best-effort: a settings write failure must never block pause/exit.
-            Debug.WriteLine($"[OfflineDownloadCoordinator] Auto-resume flag write failed: {ex.GetType().Name}: {ex.Message}");
+            _logger.Warning("OfflineDownloadCoordinator", $"auto-resume flag write failed error={ex.GetType().Name}", ex);
         }
     }
 
@@ -1452,12 +1659,19 @@ public sealed class OfflineDownloadCoordinator : IDisposable
         catch { return 0; }
     }
 
-    private static void TryDeletePartial(string partialPath)
+    private static void EnsureLocalFileLength(string path, long expectedLength)
+    {
+        var actualLength = new FileInfo(path).Length;
+        if (actualLength != expectedLength)
+            throw new IOException($"The partial file length changed before finalization. Expected {expectedLength} bytes, found {actualLength}.");
+    }
+
+    private void TryDeletePartial(string partialPath)
     {
         try { if (File.Exists(partialPath)) File.Delete(partialPath); }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[OfflineDownloadCoordinator] Failed to delete partial {partialPath}: {ex.Message}");
+            _logger.Warning("OfflineDownloadCoordinator", $"failed to delete partial file={Path.GetFileName(partialPath)} error={ex.GetType().Name}", ex);
         }
     }
 

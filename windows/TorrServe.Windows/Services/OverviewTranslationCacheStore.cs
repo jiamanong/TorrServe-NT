@@ -31,14 +31,7 @@ public sealed class OverviewTranslationCacheStore
         _path = path ?? DefaultPath();
     }
 
-    public static string DefaultPath()
-    {
-        // Probe seam, same shape as JsonAppSettingsStore.DefaultPath.
-        var probePath = Environment.GetEnvironmentVariable("TORRSERVE_TRANSLATION_CACHE_PATH");
-        if (!string.IsNullOrWhiteSpace(probePath)) return probePath;
-        return TorrServe.Windows.Composition.AppServices.GetAppDataFilePath(
-            Path.Combine("Cache", "overview-translations.json"));
-    }
+    public static string DefaultPath() => TorrServe.Windows.Storage.StoragePaths.TranslationCacheFile;
 
     public async Task<string?> GetAsync(
         MetadataProvider provider,

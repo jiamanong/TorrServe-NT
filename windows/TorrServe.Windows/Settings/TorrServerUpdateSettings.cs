@@ -31,16 +31,19 @@ public static class TorrServerUpdateSettings
 }
 
 /// <summary>
-/// SP-53: mirrors Silicon <c>TorrServerUpdatePolicy</c>
-/// (TorrServerReleaseChecker.swift:213-220). The downgrade-test pause is
-/// deferred post-beta (D1), so the Windows gate covers enabled + failed
-/// version only.
+/// SP-53 / PM-022/023: mirrors Silicon <c>TorrServerUpdatePolicy</c>
+/// (TorrServerReleaseChecker.swift:213-220). Automatic installation requires
+/// the user preference to be on, no active downgrade test mode, no active
+/// TorrServer/offline tasks, and this release not already suppressed after a
+/// failed automatic install.
 /// </summary>
 public static class TorrServerUpdatePolicy
 {
     public static bool ShouldAutomaticallyInstall(
         bool enabled,
         string? failedVersion,
-        string latestVersion)
-        => enabled && failedVersion != latestVersion;
+        string latestVersion,
+        bool testingDowngrade = false,
+        bool hasActiveTasks = false)
+        => enabled && !testingDowngrade && !hasActiveTasks && failedVersion != latestVersion;
 }

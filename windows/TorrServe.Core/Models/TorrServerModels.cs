@@ -353,6 +353,9 @@ public sealed record NativeTorrent : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    /// <summary>PM-011: re-run the row's speed converter after a unit change.</summary>
+    public void NotifySpeedDisplayChanged() => Raise(nameof(DownloadSpeed));
+
     private void Raise([CallerMemberName] string? propertyName = null)
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 

@@ -87,6 +87,42 @@ public sealed class ExplicitPathVideoPlayerLauncher : IVideoPlayerLauncher
         return LaunchInternalAsync(streamUri, playerPath, cancellationToken);
     }
 
+    // PM-063: playlist launch. The stream allowlist above deliberately rejects
+    // .m3u8 (not a video extension), so a generated playlist is handled here
+    // with its own strict checks: existing local .m3u8 file + existing .exe.
+    public Task<PlaybackOutcome> LaunchPlaylistAsync(string playlistPath, string playerPath, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(playlistPath)
+            || !File.Exists(playlistPath)
+            || !string.Equals(Path.GetExtension(playlistPath), ".m3u8", StringComparison.OrdinalIgnoreCase))
+        {
+            return Task.FromResult(PlaybackOutcome.Failed);
+        }
+        if (string.IsNullOrWhiteSpace(playerPath) || !File.Exists(playerPath))
+        {
+            return Task.FromResult(PlaybackOutcome.NoHandler);
+        }
+        if (!string.Equals(Path.GetExtension(playerPath), ".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            return Task.FromResult(PlaybackOutcome.Failed);
+        }
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = playerPath,
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(playerPath) ?? string.Empty,
+            };
+            psi.ArgumentList.Add(playlistPath);
+            using var _ = Process.Start(psi);
+            return Task.FromResult(PlaybackOutcome.Launched);
+        }
+        catch (Win32Exception) { return Task.FromResult(PlaybackOutcome.Failed); }
+        catch (System.Exception) { return Task.FromResult(PlaybackOutcome.Failed); }
+    }
+
     // S1.2: local-path validation shared by Watch (OfflineViewModel.WatchAsync)
     // and IsSupportedUri. Rejects:
     //  - device / namespace paths (\\?\, \\.\, \??\)

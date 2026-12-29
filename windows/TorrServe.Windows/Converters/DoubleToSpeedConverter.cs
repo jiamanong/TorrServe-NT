@@ -16,13 +16,10 @@ public sealed class DoubleToSpeedConverter : IValueConverter
     {
         double bps;
         try { bps = System.Convert.ToDouble(value, CultureInfo.InvariantCulture); }
-        catch (InvalidCastException) { return "0 KB/s"; }
-        catch (FormatException) { return "0 KB/s"; }
-        if (bps <= 0) return "0 KB/s";
-        const double KB = 1024.0;
-        const double MB = KB * 1024.0;
-        if (bps >= MB) return string.Format(CultureInfo.InvariantCulture, "{0:F1} MB/s", bps / MB);
-        return string.Format(CultureInfo.InvariantCulture, "{0:F0} KB/s", bps / KB);
+        catch (InvalidCastException) { bps = 0; }
+        catch (FormatException) { bps = 0; }
+        return TorrServe.Windows.Settings.SpeedFormatter.Format(
+            bps, TorrServe.Windows.Settings.SpeedDisplaySettings.Current);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, string language)

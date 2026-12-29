@@ -1,10 +1,24 @@
 using System.Diagnostics;
+using TorrServe.Core.Services.BackendLog;
 
 namespace TorrServe.Windows.Services;
 
 public enum TorrServerProcessStatus { Stopped, Running, Stopping, Failed }
 
 public sealed record TorrServerProcessState(TorrServerProcessStatus Status, int? ProcessId = null, string? Error = null);
+
+/// <summary>
+/// PM-022/023: narrow process-lifecycle seam used by the update/downgrade
+/// coordinator so the install/rollback flow can be unit-tested without
+/// spawning real TorrServer binaries.
+/// </summary>
+public interface ITorrServerProcessController
+{
+    void Start(string executablePath);
+    Task StopAsync(TimeSpan? gracefulWait = null, CancellationToken cancellationToken = default);
+    bool IsRunning { get; }
+    int? ProcessId { get; }
+}
 
 /// <summary>
 /// Owns the TorrServer child process for the Windows port.
@@ -89,14 +103,20 @@ public sealed record TorrServerProcessState(TorrServerProcessStatus Status, int?
 /// stop, readiness and rollback still requires a Windows 11 smoke test
 /// before W04 can move out of <c>review</c>.
 /// </summary>
-public sealed class TorrServerProcessManager : IDisposable
+public sealed class TorrServerProcessManager : ITorrServerProcessController, IDisposable
 {
     private static readonly TimeSpan DefaultGracefulWait = TimeSpan.FromSeconds(3);
 
     private readonly object _sync = new();
+    private readonly IBackendLogger _logger;
     private Process? _process;
     private bool _disposed;
     private TorrServerProcessState _state = new(TorrServerProcessStatus.Stopped);
+
+    public TorrServerProcessManager(IBackendLogger? logger = null)
+    {
+        _logger = logger ?? NullBackendLogger.Instance;
+    }
 
     public event EventHandler<TorrServerProcessState>? StateChanged;
 
@@ -136,22 +156,21 @@ public sealed class TorrServerProcessManager : IDisposable
         }
     }
 
-    public string DataDirectory
-    {
-        get
-        {
-            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return Path.Combine(local, "TorrServe Silicon", "TorrServer");
-        }
-    }
+    public string DataDirectory => TorrServe.Windows.Storage.StoragePaths.TorrServerRoot;
 
     public void Start(string executablePath)
     {
         var path = Environment.ExpandEnvironmentVariables(executablePath.Trim());
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            _logger.Warning("TorrServerProcessManager", "start rejected reason=executable_missing");
             throw new FileNotFoundException("TorrServer executable was not found.", path);
+        }
         if (!string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            _logger.Warning("TorrServerProcessManager", "start rejected reason=not_exe");
             throw new InvalidOperationException("The selected TorrServer file must be a Windows executable (.exe).");
+        }
 
         lock (_sync)
         {
@@ -180,11 +199,13 @@ public sealed class TorrServerProcessManager : IDisposable
                 _process?.Dispose();
                 _process = process;
                 SetState(new TorrServerProcessState(TorrServerProcessStatus.Running, process.Id));
+                _logger.Information("TorrServerProcessManager", $"started pid={process.Id} file={Path.GetFileName(path)}");
             }
             catch (Exception error)
             {
                 process.Dispose();
                 SetState(new TorrServerProcessState(TorrServerProcessStatus.Failed, Error: error.Message));
+                _logger.Error("TorrServerProcessManager", $"start failed file={Path.GetFileName(path)} error={error.GetType().Name}", error);
                 throw;
             }
         }
@@ -348,6 +369,7 @@ public sealed class TorrServerProcessManager : IDisposable
                 processId = 0;
             }
             SetState(new TorrServerProcessState(TorrServerProcessStatus.Stopping, processId));
+            _logger.Information("TorrServerProcessManager", $"stop requested pid={processId}");
         }
 
         var grace = gracefulWait ?? DefaultGracefulWait;
@@ -567,6 +589,7 @@ public sealed class TorrServerProcessManager : IDisposable
                 // sees a coherent picture (State == Failed while
                 // IsRunning == true).
                 SetState(finalState);
+                _logger.Error("TorrServerProcessManager", $"stop failed pid={processId} error={finalState.Error}");
                 return;
             }
 
@@ -580,9 +603,15 @@ public sealed class TorrServerProcessManager : IDisposable
             if (_state.Status == TorrServerProcessStatus.Stopped ||
                 _state.Status == TorrServerProcessStatus.Failed)
             {
+                if (forceKillError is not null)
+                    _logger.Warning("TorrServerProcessManager", $"stop completed after kill error pid={processId}");
                 return;
             }
             SetState(finalState);
+            if (finalState.Status == TorrServerProcessStatus.Failed)
+                _logger.Warning("TorrServerProcessManager", $"stop completed with error pid={processId} error={finalState.Error}");
+            else
+                _logger.Information("TorrServerProcessManager", $"stopped pid={processId}");
         }
     }
 
@@ -629,6 +658,10 @@ public sealed class TorrServerProcessManager : IDisposable
                         $"TorrServer exited with code {exitCode}.")
                     : new TorrServerProcessState(TorrServerProcessStatus.Stopped, pid);
             SetState(final);
+            if (final.Status == TorrServerProcessStatus.Failed)
+                _logger.Error("TorrServerProcessManager", $"process exited pid={pid} exitCode={(exitCodeKnown ? exitCode.ToString() : "unknown")} error={final.Error}");
+            else
+                _logger.Information("TorrServerProcessManager", $"process exited pid={pid} exitCode={(exitCodeKnown ? exitCode.ToString() : "unknown")}");
         }
     }
 
@@ -876,6 +909,8 @@ public sealed class TorrServerProcessManager : IDisposable
                     return;
                 }
                 SetState(finalState);
+                if (finalState.Status == TorrServerProcessStatus.Failed)
+                    _logger.Warning("TorrServerProcessManager", $"dispose left unconfirmed process pid={capturedPid}");
             }
         }
         catch (Exception ex) when (ex is OutOfMemoryException

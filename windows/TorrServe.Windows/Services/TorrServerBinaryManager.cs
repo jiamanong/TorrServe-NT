@@ -3,14 +3,31 @@ using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json.Serialization;
+using TorrServe.Core;
 using TorrServe.Core.Abstractions;
 using TorrServe.Core.Models;
 
 namespace TorrServe.Windows.Services;
 
-public sealed record TorrServerDowngradeRelease(string TagName, string Version);
+public sealed record TorrServerDowngradeRelease(string TagName, string Version)
+{
+    public override string ToString() => Version;
+}
 
-public sealed class TorrServerBinaryManager
+/// <summary>
+/// PM-022/023: version discovery/download seam so downgrade orchestration and
+/// rollback paths can be tested without GitHub or real TorrServer binaries.
+/// </summary>
+public interface ITorrServerBinaryManager
+{
+    Task<TorrServerAvailableUpdate?> GetAvailableUpdateAsync(string installedExecutablePath, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<TorrServerDowngradeRelease>> GetDowngradesAsync(string installedExecutablePath, CancellationToken cancellationToken = default);
+    Task<string> DownloadLatestAsync(IProgress<double>? progress = null, CancellationToken cancellationToken = default);
+    Task<string> DownloadVersionAsync(string releaseTag, IProgress<double>? progress = null, CancellationToken cancellationToken = default);
+    Task<TorrServerVersion?> GetInstalledVersionAsync(string executablePath, CancellationToken cancellationToken = default);
+}
+
+public sealed class TorrServerBinaryManager : ITorrServerBinaryManager
 {
     private const string AssetName = "TorrServer-windows-amd64.exe";
     private static readonly Uri LatestReleaseUri = new("https://api.github.com/repos/YouROK/TorrServer/releases/latest");
@@ -27,9 +44,7 @@ public sealed class TorrServerBinaryManager
     {
         _httpClient = httpClient;
         _settingsStore = settingsStore;
-        _versionsDirectory = versionsDirectory ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "TorrServe Silicon", "TorrServer", "Versions");
+        _versionsDirectory = versionsDirectory ?? TorrServe.Windows.Storage.StoragePaths.VersionsDirectory;
     }
 
     public async Task<TorrServerAvailableUpdate?> GetAvailableUpdateAsync(
@@ -45,7 +60,8 @@ public sealed class TorrServerBinaryManager
         return new TorrServerAvailableUpdate(installed.DisplayName, latest.DisplayName, new Uri(release.HtmlUrl));
     }
 
-    // shortcut: downgrade API (GetDowngradesAsync/DownloadVersionAsync) has no callers or UI; deferred post-beta per owner decision D1 (SP-52/D-NEW-04).
+    // PM-023: lists stable older Windows builds; consumed by the Downgrade
+    // section in Settings -> Updates and the downgrade-test planner.
     public async Task<IReadOnlyList<TorrServerDowngradeRelease>> GetDowngradesAsync(
         string installedExecutablePath, CancellationToken cancellationToken = default)
     {
@@ -141,6 +157,9 @@ public sealed class TorrServerBinaryManager
             var total = response.Content.Headers.ContentLength ?? asset.Size;
             if (total > MaxAssetBytes)
                 throw new InvalidDataException("The TorrServer downloadable executable is too large.");
+            // S2-DEF-01: never forward one callback per stream read; coalesce
+            // to a bounded cadence and always deliver the final 100%.
+            var coalescedProgress = new TorrServe.Core.Services.DownloadProgressCoalescer(progress);
             await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
             await using (var output = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None, 128 * 1024, useAsync: true))
             {
@@ -153,7 +172,7 @@ public sealed class TorrServerBinaryManager
                         throw new InvalidDataException("The downloaded TorrServer executable exceeds the expected size.");
                     await output.WriteAsync(buffer.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
                     written += count;
-                    if (total > 0) progress?.Report(Math.Clamp((double)written / total, 0, 1));
+                    if (total > 0) coalescedProgress.Report((double)written / total);
                 }
                 await output.FlushAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -164,7 +183,7 @@ public sealed class TorrServerBinaryManager
                 throw new InvalidDataException("The downloaded TorrServer version did not match its release tag.");
 
             File.Move(staging, destination);
-            progress?.Report(1);
+            coalescedProgress.Report(1);
             return destination;
         }
         catch
@@ -189,7 +208,7 @@ public sealed class TorrServerBinaryManager
     {
         var request = new HttpRequestMessage(HttpMethod.Get, uri);
         request.Headers.Accept.ParseAdd("application/vnd.github+json");
-        request.Headers.UserAgent.ParseAdd("TorrServe-Silicon-Windows");
+        request.Headers.UserAgent.ParseAdd(AppIdentity.DownloadUserAgent);
         return request;
     }
 

@@ -81,6 +81,11 @@ public sealed partial class SystemTrayWidget : UserControl
     private bool _copiedAddress;
     private int _copyGeneration;
     private string _sectionsSignature = string.Empty;
+    // S2-DEF-01: last rendered sparkline inputs; skip rebuilding the WinRT
+    // PointCollections when neither the samples nor the canvas changed.
+    private double[]? _sparklineValues;
+    private double _sparklineWidth;
+    private double _sparklineHeight;
 
     // W10.28-rf7: footer status under the Download button.
     private bool _downloadDone;
@@ -111,6 +116,7 @@ public sealed partial class SystemTrayWidget : UserControl
     // refreshed by Loc.Refresh().
     private void OnAppLanguageChanged(object? sender, EventArgs e)
     {
+        if (!_isVisible) return;
         if (DispatcherQueue is not null && !DispatcherQueue.HasThreadAccess)
         {
             DispatcherQueue.TryEnqueue(ApplyLanguageTexts);
@@ -142,7 +148,7 @@ public sealed partial class SystemTrayWidget : UserControl
         _isVisible = true;
         _showsQRCode = _settings.MenuBarShowQRCode && _settings.MenuBarExpandQRCodeOnOpen;
         RefreshWebUIAddress();
-        Refresh();
+        ApplyLanguageTexts();
         _ = RefreshMaterialAsync();
     }
 
@@ -164,7 +170,7 @@ public sealed partial class SystemTrayWidget : UserControl
         ArrowTopCanvas.Visibility = top ? Visibility.Visible : Visibility.Collapsed;
         ArrowBottomCanvas.Visibility = top ? Visibility.Collapsed : Visibility.Visible;
         var polygon = top ? ArrowTopPolygon : ArrowBottomPolygon;
-        var width = ActualWidth > 0 ? ActualWidth : 380;
+        var width = !double.IsNaN(Width) && Width > 0 ? Width : (ActualWidth > 0 ? ActualWidth : 380);
         var clamped = Math.Clamp(offsetX - 8, 12, Math.Max(12, width - 28));
         Canvas.SetLeft(polygon, clamped);
         // Arrow polygon is 16 DIP wide; CenterX = left + 8.
@@ -185,6 +191,9 @@ public sealed partial class SystemTrayWidget : UserControl
 
     public void Refresh()
     {
+        // S2-DEF-01: hidden popover performs no visual refresh; OnShown
+        // rebuilds from current state when it opens.
+        if (!_isVisible) return;
         if (DispatcherQueue is not null && !DispatcherQueue.HasThreadAccess)
         {
             DispatcherQueue.TryEnqueue(Refresh);
@@ -515,10 +524,17 @@ public sealed partial class SystemTrayWidget : UserControl
         var values = samples.Count == 0 ? new[] { 0.0, 0.0 } : samples.ToArray();
         if (values.Length <= 1)
         {
+            _sparklineValues = null;
             SpeedPolyline.Points.Clear();
             SpeedAreaPolygon.Points.Clear();
             return;
         }
+        if (_sparklineWidth == width && _sparklineHeight == height
+            && _sparklineValues is not null && _sparklineValues.AsSpan().SequenceEqual(values))
+            return;
+        _sparklineWidth = width;
+        _sparklineHeight = height;
+        _sparklineValues = values;
         var maximum = Math.Max(values.Max(), 1.0);
         var denominator = Math.Max(values.Length - 1, 1);
         var points = new PointCollection();
@@ -818,13 +834,15 @@ public sealed partial class SystemTrayWidget : UserControl
 
     private static Visibility Visible(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
+    // S2-DEF-01: visual refresh for status/update changes is owned by
+    // SystemTrayRefreshDispatcher; this handler only kicks the material fetch
+    // while the popover is actually visible.
     private void OnStatusPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        Refresh();
         if (_isVisible
             && IsServerRunning
-            && e.PropertyName is nameof(TorrServerStatusViewModel.SpeedText)
-                or nameof(TorrServerStatusViewModel.Status))
+            && (e.PropertyName is nameof(TorrServerStatusViewModel.SpeedText)
+                or nameof(TorrServerStatusViewModel.Status)))
         {
             _ = RefreshMaterialAsync();
         }
@@ -832,13 +850,9 @@ public sealed partial class SystemTrayWidget : UserControl
 
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (!_isVisible) return;
         if (e.PropertyName == nameof(SettingsViewModel.DownloadProgress)) { RefreshDownloadFooter(); return; }
-        if (e.PropertyName is nameof(SettingsViewModel.UpdatesInstalledVersion)
-            or nameof(SettingsViewModel.AvailableTorrServerUpdate)
-            or nameof(SettingsViewModel.TorrServerUpdateActivity)
-            or nameof(SettingsViewModel.IsCheckingForTorrServerUpdates)
-            or nameof(SettingsViewModel.IsInstallingTorrServerUpdate)
-            or nameof(SettingsViewModel.IsDownloadingLatest)
+        if (e.PropertyName is nameof(SettingsViewModel.IsDownloadingLatest)
             or nameof(SettingsViewModel.CanDownloadLatest)
             or nameof(SettingsViewModel.DownloadError)
             or nameof(SettingsViewModel.LastDownloadedPath)
@@ -862,45 +876,54 @@ public sealed partial class SystemTrayWidget : UserControl
     // the process manager (the download only stages a binary).
     private void RefreshDownloadFooter()
     {
+        var wasVisible = DownloadStatusText.Visibility == Visibility.Visible;
+        string? text = null;
+        string? brushKey = null;
+        string? tooltip = null;
         if (_settings.IsDownloadingLatest)
         {
             var percent = (int)System.Math.Round(_settings.DownloadProgress * 100);
-            var text = percent > 0
+            text = percent > 0
                 ? string.Format(CultureInfo.CurrentCulture, Loc("Tray.Download.Progress"), percent)
                 : Loc("Tray.Download.Downloading");
-            var brush = ThemeBrush("TextFillColorSecondaryBrush");
+            brushKey = "TextFillColorSecondaryBrush";
+        }
+        else if (!string.IsNullOrEmpty(_downloadError))
+        {
+            text = Loc("Tray.Download.Failed");
+            brushKey = "SystemFillColorCriticalBrush";
+            tooltip = _downloadError;
+        }
+        else if (_downloadDone)
+        {
+            text = Loc("Tray.Download.Done");
+            brushKey = "AccentTextFillColorPrimaryBrush";
+        }
+
+        if (text is not null)
+        {
             DownloadStatusText.Text = text;
+            var brush = ThemeBrush(brushKey!);
             if (brush is not null) DownloadStatusText.Foreground = brush;
-            ToolTipService.SetToolTip(DownloadStatusText, null);
+            ToolTipService.SetToolTip(DownloadStatusText, tooltip);
             DownloadStatusText.Visibility = Visibility.Visible;
-            return;
         }
-        if (!string.IsNullOrEmpty(_downloadError))
+        else
         {
-            DownloadStatusText.Text = Loc("Tray.Download.Failed");
-            var brush = ThemeBrush("SystemFillColorCriticalBrush");
-            if (brush is not null) DownloadStatusText.Foreground = brush;
-            ToolTipService.SetToolTip(DownloadStatusText, _downloadError);
-            DownloadStatusText.Visibility = Visibility.Visible;
-            return;
-        }
-        if (_downloadDone)
-        {
-            DownloadStatusText.Text = Loc("Tray.Download.Done");
-            var brush = ThemeBrush("AccentTextFillColorPrimaryBrush");
-            if (brush is not null) DownloadStatusText.Foreground = brush;
+            DownloadStatusText.Visibility = Visibility.Collapsed;
             ToolTipService.SetToolTip(DownloadStatusText, null);
-            DownloadStatusText.Visibility = Visibility.Visible;
-            return;
         }
-        DownloadStatusText.Visibility = Visibility.Collapsed;
-        ToolTipService.SetToolTip(DownloadStatusText, null);
+
+        // Footer visibility changes the popup's measured height; the window
+        // resizes only when LayoutChanged fires.
+        if (wasVisible != (DownloadStatusText.Visibility == Visibility.Visible))
+            LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnMenuBarPreferencesChanged(object? sender, EventArgs e)
     {
         if (!_settings.MenuBarShowQRCode) _showsQRCode = false;
-        Refresh();
+        if (_isVisible) Refresh();
     }
 
     private void OnSpeedCanvasSizeChanged(object sender, SizeChangedEventArgs e)
@@ -1075,7 +1098,7 @@ public sealed partial class SystemTrayWidget : UserControl
         DismissRequested?.Invoke(this, EventArgs.Empty);
         if (App.MainWindowInstance is MainWindow mainWindow)
         {
-            mainWindow.OpenSettingsCategory(3);
+            mainWindow.OpenSettingsCategory(TorrServe.Windows.Settings.SettingsDeepLinks.TraySettings);
         }
     }
 
@@ -1085,7 +1108,7 @@ public sealed partial class SystemTrayWidget : UserControl
         DismissRequested?.Invoke(this, EventArgs.Empty);
         if (App.MainWindowInstance is MainWindow mainWindow)
         {
-            mainWindow.OpenSettingsCategory(4);
+            mainWindow.OpenSettingsCategory(TorrServe.Windows.Settings.SettingsDeepLinks.TrayUpdates);
         }
         if (_settings.AvailableTorrServerUpdate is null)
         {

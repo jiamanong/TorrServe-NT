@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using TorrServe.Core;
 using System.Text.Json;
 using TorrServe.Core.Abstractions;
 using TorrServe.Core.Models;
@@ -9,7 +10,7 @@ namespace TorrServe.Core.Services;
 public sealed class TorrentSearchClient(HttpClient httpClient) : ITorrentSearchClient
 {
     private const int MaximumResponseBytes = 5_000_000;
-    private const string UserAgent = "TorrServeSilicon/2.8 (Windows; native torrent search)";
+    private const string UserAgent = AppIdentity.SearchUserAgent;
 
     public async Task<IReadOnlyList<TorrentSearchResult>> SearchAsync(string query, TorrentSearchProvider provider, CancellationToken cancellationToken = default)
     {

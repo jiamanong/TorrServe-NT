@@ -42,15 +42,7 @@ public sealed class JsonAppSettingsStore : IAppSettingsStore
 
     public string StoragePath => _path;
 
-    public static string DefaultPath()
-    {
-        // Probe seam: lets a throwaway verification run redirect reads/writes
-        // (including the W11 language picker save) away from the real file.
-        var probePath = Environment.GetEnvironmentVariable("TORRSERVE_SETTINGS_PATH");
-        if (!string.IsNullOrWhiteSpace(probePath)) return probePath;
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(local, "TorrServe", "settings.json");
-    }
+    public static string DefaultPath() => TorrServe.Windows.Storage.StoragePaths.SettingsFilePath;
 
     public async ValueTask<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
     {

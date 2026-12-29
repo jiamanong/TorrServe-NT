@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -16,6 +16,7 @@ using Microsoft.Windows.ApplicationModel.Resources;
 using TorrServe.Core.Abstractions;
 using TorrServe.Core.Models;
 using TorrServe.Core.Services;
+using TorrServe.Core.Services.Playlists;
 using TorrServe.Windows.Composition;
 using TorrServe.Windows.Services;
 using TorrServe.Windows.Settings;
@@ -61,6 +62,9 @@ public sealed class LibraryViewModel : INotifyPropertyChanged, IDisposable
 
     // W06.1: per-file playback launcher (DI-resolved platform impl).
     private readonly IVideoPlayerLauncher _playerLauncher;
+
+    // PM-063: selection/launch orchestration for generated M3U playlists.
+    private readonly PlaylistLauncherService _playlistLauncher;
 
     // W06.2: per-file offline download (DI-resolved platform impl).
     private readonly IOfflineDownloader _downloader;
@@ -723,26 +727,10 @@ public sealed class LibraryViewModel : INotifyPropertyChanged, IDisposable
 
     public bool SelectedIsActive => _selectedTorrent?.IsActive ?? false;
 
-    public string SelectedDownloadSpeedText
-    {
-        get
-        {
-            if (_selectedTorrent is null)
-            {
-                return "0 KB/s";
-            }
-            double downloadSpeed = _selectedTorrent.DownloadSpeed;
-            if (downloadSpeed <= 0.0)
-            {
-                return "0 KB/s";
-            }
-            if (downloadSpeed >= 1048576.0)
-            {
-                return string.Format(CultureInfo.InvariantCulture, "{0:F1} MB/s", downloadSpeed / 1048576.0);
-            }
-            return string.Format(CultureInfo.InvariantCulture, "{0:F0} KB/s", downloadSpeed / 1024.0);
-        }
-    }
+    public string SelectedDownloadSpeedText =>
+        TorrServe.Windows.Settings.SpeedFormatter.Format(
+            _selectedTorrent?.DownloadSpeed ?? 0,
+            TorrServe.Windows.Settings.SpeedDisplaySettings.Current);
 
     public bool ShowsEmpty => !_isServerUnreachable && Torrents.Count == 0;
 
@@ -919,7 +907,7 @@ public sealed class LibraryViewModel : INotifyPropertyChanged, IDisposable
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public LibraryViewModel(IAppSettingsStore appSettingsStore, ITorrServerClient client, ILibraryMetadataStore metadataStore, MetadataResolver resolver, IMetadataConfigurationProvider metadataConfiguration, IVideoPlayerLauncher playerLauncher, IMetadataConfigurationGate metadataConfigurationGate, IOfflineDownloader downloader, TorrServe.Windows.Services.OverviewTranslator overviewTranslator, TorrServe.Windows.Services.OverviewTranslationCacheStore overviewTranslationCache, Func<DateTimeOffset>? utcNow = null)
+    public LibraryViewModel(IAppSettingsStore appSettingsStore, ITorrServerClient client, ILibraryMetadataStore metadataStore, MetadataResolver resolver, IMetadataConfigurationProvider metadataConfiguration, IVideoPlayerLauncher playerLauncher, IMetadataConfigurationGate metadataConfigurationGate, IOfflineDownloader downloader, TorrServe.Windows.Services.OverviewTranslator overviewTranslator, TorrServe.Windows.Services.OverviewTranslationCacheStore overviewTranslationCache, Func<DateTimeOffset>? utcNow = null, PlaylistLauncherService? playlistLauncher = null)
     {
         _appSettingsStore = appSettingsStore;
         _client = client;
@@ -927,6 +915,10 @@ public sealed class LibraryViewModel : INotifyPropertyChanged, IDisposable
         _resolver = resolver;
         _metadataConfiguration = metadataConfiguration;
         _playerLauncher = playerLauncher;
+        _playlistLauncher = playlistLauncher ?? new PlaylistLauncherService(client, playerLauncher);
+        // RR-015: launched playlists are retained for the player and reclaimed
+        // by the existing 7-day owned-file pruner, including at startup.
+        try { _playlistLauncher.PruneStalePlaylists(DateTime.UtcNow); } catch { }
         _metadataConfigurationGate = metadataConfigurationGate;
         _downloader = downloader;
         _overviewTranslator = overviewTranslator;
@@ -949,6 +941,16 @@ public sealed class LibraryViewModel : INotifyPropertyChanged, IDisposable
         // W11-rf1: live language switch; the Labels on CardViewModel and the
         // "System default (Windows)" player label are built once from resw.
         TorrServe.Windows.Settings.AppLanguageSettings.Changed += (_, _) => RefreshLocalizedStrings();
+        TorrServe.Windows.Settings.SpeedDisplaySettings.Changed += OnSpeedDisplaySettingsChanged;
+    }
+
+    private void OnSpeedDisplaySettingsChanged(object? sender, System.EventArgs e) => RefreshSpeedDisplay();
+
+    private void RefreshSpeedDisplay()
+    {
+        OnPropertyChanged(nameof(SelectedDownloadSpeedText));
+        RefreshExistingCards();
+        foreach (NativeTorrent torrent in Torrents) torrent.NotifySpeedDisplayChanged();
     }
 
     // W11-rf1: re-evaluates the texts this VM composes in code after a live
@@ -2095,6 +2097,91 @@ public sealed class LibraryViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>
+    /// PM-063: launch a generated M3U playlist (full or from furthest viewed)
+    /// in an explicitly chosen playlist-capable player. The one-shot player
+    /// choice never mutates the stored default. Missing/unsupported players
+    /// surface a clear localized message instead of launching anything.
+    /// </summary>
+    public async Task<PlaybackOutcome> LaunchPlaylistAsync(
+        NativeTorrent torrent,
+        PlaylistMode mode,
+        string playerPath,
+        CancellationToken cancellationToken = default)
+    {
+        if (torrent is null) return PlaybackOutcome.Failed;
+        if (torrent.PlayableFiles.Count == 0)
+        {
+            ReportError(Localization.Loc.Get(
+                "LibraryViewModel.Playlist.NoPlayableFile",
+                "Cannot build playlist: no playable file in this torrent."));
+            return PlaybackOutcome.Failed;
+        }
+        if (string.IsNullOrWhiteSpace(playerPath) || !File.Exists(playerPath))
+        {
+            ReportError(Localization.Loc.Get(
+                "LibraryViewModel.Playlist.NoPlayer",
+                "The selected playlist player is unavailable. Pick a playlist-capable player in Settings -> Playback."));
+            return PlaybackOutcome.NoHandler;
+        }
+        if (!KnownPlayers.IsPlaylistCapablePath(playerPath))
+        {
+            ReportError(Localization.Loc.Get(
+                "LibraryViewModel.Playlist.UnsupportedPlayer",
+                "This player cannot open M3U playlists. Choose MPC-BE, MPC-HC, VLC, PotPlayer, or SMPlayer."));
+            return PlaybackOutcome.Failed;
+        }
+        if (cancellationToken.IsCancellationRequested || _shutdownCts.IsCancellationRequested)
+        {
+            return PlaybackOutcome.Cancelled;
+        }
+
+        PlaybackOutcome outcome;
+        try
+        {
+            outcome = await _playlistLauncher.LaunchAsync(torrent, mode, playerPath, cancellationToken).ConfigureAwait(true);
+        }
+        catch (PlaylistBuildException ex)
+        {
+            ReportError(Localization.Loc.Format(
+                "LibraryViewModel.Playlist.BuildFailed",
+                "Could not build playlist: {0}",
+                ex.Message));
+            return PlaybackOutcome.Failed;
+        }
+        catch (OperationCanceledException)
+        {
+            return PlaybackOutcome.Cancelled;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine("[Library] playlist launch failed: " + ex.GetType().Name);
+            ReportError(Localization.Loc.Get(
+                "LibraryViewModel.Playlist.Failed",
+                "The playlist could not be opened in the selected player."));
+            return PlaybackOutcome.Failed;
+        }
+
+        switch (outcome)
+        {
+            case PlaybackOutcome.Launched:
+                break;
+            case PlaybackOutcome.NoHandler:
+                ReportError(Localization.Loc.Get(
+                    "LibraryViewModel.Playlist.NoPlayer",
+                    "The selected playlist player is unavailable. Pick a playlist-capable player in Settings -> Playback."));
+                break;
+            case PlaybackOutcome.Cancelled:
+                break;
+            default:
+                ReportError(Localization.Loc.Get(
+                    "LibraryViewModel.Playlist.Failed",
+                    "The playlist could not be opened in the selected player."));
+                break;
+        }
+        return outcome;
+    }
+
+    /// <summary>
     /// W10.22 integration: copy the stream URL of the first playable file
     /// of <paramref name="torrent"/> to the Windows clipboard. Mirrors
     /// macOS <c>LibraryViewModel.copyStreamURL(for:)</c> at
@@ -2210,7 +2297,7 @@ public sealed class LibraryViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>
     /// W06.2: enqueue an offline download for a single file. The
-    /// destination path is <c>%LOCALAPPDATA%\TorrServe Silicon\TorrServer\Library\Downloads\&lt;hash&gt;\&lt;id&gt;_&lt;name&gt;</c>
+    /// destination path is <c>%LOCALAPPDATA%\TorrServe NT\TorrServer\Library\Downloads\&lt;hash&gt;\&lt;id&gt;_&lt;name&gt;</c>
     /// so multiple files from the same torrent land in one folder. The
     /// caller's CancellationToken is linked with the VM shutdown token so
     /// navigation away / process exit cancels the in-flight enqueue. The
@@ -2278,7 +2365,7 @@ public sealed class LibraryViewModel : INotifyPropertyChanged, IDisposable
         string destinationPath = Path.Combine(destinationDir, SafeFileName.BuildFileName(file.Id, file.DisplayName));
         string hashKey = torrent.Hash?.ToLowerInvariant() ?? string.Empty;
         _metadataCache.TryGetValue(hashKey, out LibraryMetadata? mediaMeta);
-        OfflineDownloadRequest request = new OfflineDownloadRequest(sourceUri, destinationPath, file.Length, new OfflineMediaInfo(torrent.Hash?.ToLowerInvariant() ?? file.Id.ToString(CultureInfo.InvariantCulture), mediaMeta?.Title ?? torrent.DisplayTitle ?? file.DisplayName, mediaMeta?.PosterUrl, IsSeries: false, torrent.Hash));
+        OfflineDownloadRequest request = new OfflineDownloadRequest(sourceUri, destinationPath, file.Length, new OfflineMediaInfo(torrent.Hash?.ToLowerInvariant() ?? file.Id.ToString(CultureInfo.InvariantCulture), mediaMeta?.Title ?? torrent.DisplayTitle ?? file.DisplayName, mediaMeta?.PosterUrl, IsSeries: false, torrent.Hash), TorrentFilePath: file.Path);
         try
         {
             await _downloader.EnqueueAsync(request, token).ConfigureAwait(true);
@@ -2811,6 +2898,7 @@ public sealed class LibraryViewModel : INotifyPropertyChanged, IDisposable
             {
                 _downloader.RowsChanged -= OnDownloaderRowsChanged;
             }
+            TorrServe.Windows.Settings.SpeedDisplaySettings.Changed -= OnSpeedDisplaySettingsChanged;
             try
             {
                 _shutdownCts.Cancel();

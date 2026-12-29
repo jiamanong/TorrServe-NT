@@ -301,6 +301,136 @@ public sealed class LegacyOfflineHistoryTests
         Assert.Equal(8192, reloaded[1].ExpectedLength);
     }
 
+    [Fact]
+    public async Task Checkpoint_LegacyJsonWithoutFinalizedFlag_DefaultsFalse_AndRoundTripsTrue()
+    {
+        using var dir = new TempDirectory();
+        var store = NewStore(dir.Path);
+        var checkpointPath = Path.Combine(dir.Path, "offline-checkpoint.json");
+        var destination = Path.Combine(dir.Path, "1_video.mp4");
+        var raw = "{\"request\":{\"sourceUrl\":\"" + JsonEscape(Source.ToString())
+            + "\",\"destinationPath\":\"" + JsonEscape(destination)
+            + "\",\"expectedLength\":4},\"contentLength\":4,\"entityTag\":\"\\\"etag\\\"\",\"bytesWritten\":4}";
+        File.WriteAllText(checkpointPath, raw);
+
+        var loaded = await store.LoadCheckpointAsync();
+
+        Assert.NotNull(loaded);
+        Assert.False(loaded!.StreamFinalized);
+        var finalized = loaded with { StreamFinalized = true };
+        await store.SaveCheckpointAsync(finalized);
+        using (var doc = JsonDocument.Parse(await File.ReadAllTextAsync(checkpointPath)))
+        {
+            Assert.True(doc.RootElement.GetProperty("streamFinalized").GetBoolean());
+        }
+        var reloaded = await store.LoadCheckpointAsync();
+        Assert.NotNull(reloaded);
+        Assert.True(reloaded!.StreamFinalized);
+    }
+
+    [Fact]
+    public async Task History_LegacyRecordsKeepVerificationFieldsAbsent_AndVerifiedFieldsRoundTrip()
+    {
+        using var dir = new TempDirectory();
+        var store = NewStore(dir.Path);
+        var legacyPath = Path.Combine(dir.Path, "1_legacy.mp4");
+        var historyPath = Path.Combine(dir.Path, "offline-history.json");
+        var raw = "{\"items\":["
+            + "{\"sourceUrl\":\"" + Source + "\",\"destinationPath\":\"" + JsonEscape(legacyPath)
+            + "\",\"completedAt\":\"2026-12-20T12:00:00+00:00\"}"
+            + "]}";
+        File.WriteAllText(historyPath, raw);
+
+        var records = await store.LoadHistoryAsync();
+        Assert.Null(records[0].ContentVerification);
+        Assert.False(records[0].ContentVerified);
+        Assert.Null(records[0].TorrentFilePath);
+        Assert.Null(records[0].VerifiedFileLength);
+        Assert.Null(records[0].VerifiedLastWriteTimeUtcTicks);
+
+        await store.SaveHistoryAsync(records);
+        using (var doc = JsonDocument.Parse(await File.ReadAllTextAsync(historyPath)))
+        {
+            var item = doc.RootElement.GetProperty("items")[0];
+            Assert.False(item.TryGetProperty("contentVerification", out _));
+            Assert.False(item.TryGetProperty("torrentFilePath", out _));
+            Assert.False(item.TryGetProperty("verifiedFileLength", out _));
+            Assert.False(item.TryGetProperty("verifiedLastWriteTimeUtcTicks", out _));
+        }
+
+        var verified = new OfflineDownloadRecord(
+            Source,
+            Path.Combine(dir.Path, "2_verified.mp4"),
+            20000,
+            new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero),
+            Media("Verified"),
+            TorrentFilePath: "movie/video.mp4",
+            ContentVerification: OfflineContentVerification.Verified,
+            VerifiedFileLength: 20000,
+            VerifiedLastWriteTimeUtcTicks: 638000000000000000);
+        await store.SaveHistoryAsync(new[] { verified });
+        using (var doc = JsonDocument.Parse(await File.ReadAllTextAsync(historyPath)))
+        {
+            var item = doc.RootElement.GetProperty("items")[0];
+            Assert.Equal("movie/video.mp4", item.GetProperty("torrentFilePath").GetString());
+            Assert.Equal("Verified", item.GetProperty("contentVerification").GetString());
+            Assert.Equal(20000, item.GetProperty("verifiedFileLength").GetInt64());
+            Assert.Equal(638000000000000000, item.GetProperty("verifiedLastWriteTimeUtcTicks").GetInt64());
+        }
+        var reloaded = await store.LoadHistoryAsync();
+        Assert.Equal(OfflineContentVerification.Verified, reloaded[0].ContentVerification);
+        Assert.True(reloaded[0].ContentVerified);
+        Assert.Equal("movie/video.mp4", reloaded[0].TorrentFilePath);
+        Assert.Equal(20000, reloaded[0].VerifiedFileLength);
+        Assert.Equal(638000000000000000, reloaded[0].VerifiedLastWriteTimeUtcTicks);
+    }
+
+    [Fact]
+    public async Task Checkpoint_LegacyJsonKeepsVerificationFieldsAbsent_AndRoundTripsVerified()
+    {
+        using var dir = new TempDirectory();
+        var store = NewStore(dir.Path);
+        var checkpointPath = Path.Combine(dir.Path, "offline-checkpoint.json");
+        var destination = Path.Combine(dir.Path, "1_video.mp4");
+        var raw = "{\"request\":{\"sourceUrl\":\"" + JsonEscape(Source.ToString())
+            + "\",\"destinationPath\":\"" + JsonEscape(destination)
+            + "\",\"expectedLength\":4},\"contentLength\":4,\"entityTag\":\"\\\"etag\\\"\",\"bytesWritten\":4}";
+        File.WriteAllText(checkpointPath, raw);
+
+        var loaded = await store.LoadCheckpointAsync();
+        Assert.NotNull(loaded);
+        Assert.Null(loaded!.ContentVerification);
+        Assert.False(loaded.ContentVerified);
+        Assert.Null(loaded.Request.TorrentFilePath);
+
+        await store.SaveCheckpointAsync(loaded);
+        using (var doc = JsonDocument.Parse(await File.ReadAllTextAsync(checkpointPath)))
+        {
+            Assert.False(doc.RootElement.TryGetProperty("contentVerification", out _));
+            Assert.False(doc.RootElement.GetProperty("request").TryGetProperty("torrentFilePath", out _));
+        }
+
+        var verified = loaded with
+        {
+            Request = loaded.Request with { TorrentFilePath = "single.bin" },
+            ContentVerification = OfflineContentVerification.Verified,
+            VerifiedFileLength = 4,
+            VerifiedLastWriteTimeUtcTicks = 12345,
+        };
+        await store.SaveCheckpointAsync(verified);
+        using (var doc = JsonDocument.Parse(await File.ReadAllTextAsync(checkpointPath)))
+        {
+            Assert.Equal("Verified", doc.RootElement.GetProperty("contentVerification").GetString());
+            Assert.Equal("single.bin", doc.RootElement.GetProperty("request").GetProperty("torrentFilePath").GetString());
+            Assert.Equal(4, doc.RootElement.GetProperty("verifiedFileLength").GetInt64());
+            Assert.Equal(12345, doc.RootElement.GetProperty("verifiedLastWriteTimeUtcTicks").GetInt64());
+        }
+        var reloaded = await store.LoadCheckpointAsync();
+        Assert.Equal(OfflineContentVerification.Verified, reloaded!.ContentVerification);
+        Assert.True(reloaded.ContentVerified);
+        Assert.Equal("single.bin", reloaded.Request.TorrentFilePath);
+    }
+
     private static string JsonEscape(string value)
         => value.Replace("\\", "\\\\").Replace("\"", "\\\"");
 }

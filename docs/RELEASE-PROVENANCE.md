@@ -13,10 +13,12 @@ TorrServe NT is an independent Windows 11 port of the workflows and behavior of 
 
 - UI is WinUI 3 on Windows App SDK 2.6.5, targeting x64 and `net10.0-windows10.0.22000.0`.
 - Unpackaged deployment (`WindowsPackageType=None`): the distributed artifact is the framework-dependent Release build output packaged as a ZIP, not an MSIX.
-- Legacy data paths are preserved intentionally:
-  - `%LOCALAPPDATA%\TorrServe Silicon\TorrServer`
-  - `%LOCALAPPDATA%\TorrServe\settings.json`
-- No automatic migration of user data is performed.
+- Beta 4 uses the Clean Break storage contract (`docs/adr/0001-clean-break-storage.md`):
+  - Data root: `%LOCALAPPDATA%\TorrServe NT`
+  - TorrServer working directory and data: `%LOCALAPPDATA%\TorrServe NT\TorrServer`
+  - Settings: `%LOCALAPPDATA%\TorrServe NT\settings.json`
+- Beta 4 does not read, migrate, copy, delete or fall back to Beta 1/2/3 storage at `%LOCALAPPDATA%\TorrServe` or `%LOCALAPPDATA%\TorrServe Silicon`. Those folders remain untouched for the user to back up, retain or remove. Manual transfer guidance is documented in `README.md`; unsupported transfers are not promised.
+- Runtime identifiers use the `TorrServeNT` namespace (`TorrServeNT` startup value and single-instance key, `TorrServeNT.MagnetTorrent` handler ProgID, and `TorrServeNT` User-Agent tokens). Legacy Beta 3 `TorrServeSilicon` registry and shell entries are not modified by normal operation or cleanup; Windows `UserChoice` is never changed.
 - Windows release packaging uses the verified `dotnet build` output because `dotnet publish` for this unpackaged WinUI configuration omits runtime XAML (`.xbf`) assets.
 - Built-in metadata provider keys for TMDB, OMDb, and Kinopoisk are embedded in the app binary as obfuscated fragments. The obfuscation only deters casual inspection of source and binary strings; it is not cryptographic protection. Personal keys saved in Settings are DPAPI-encrypted and take precedence over built-in keys.
 
@@ -30,4 +32,4 @@ NuGet packages and their versions are listed in `THIRD-PARTY-NOTICES.md`. Runtim
 
 ## Versioning
 
-Beta 3 uses Semantic Versioning with the tag and package version `1.0.0-beta.3`. The version is set in `windows/Directory.Build.props`, and the release workflow additionally passes the version derived from the release tag when building the package. Project files, assembly metadata, the Windows package metadata, README, CHANGELOG, and the Scoop manifest are kept on the same `1.0.0-beta.3` version for the release. The earlier `1.0.0-beta.1` and `1.0.0-beta.2` tags and releases remain unchanged.
+Beta 4 continues Semantic Versioning with the target tag and package version `1.0.0-beta.4`. The release stage updates `windows/Directory.Build.props`, and the release workflow passes the version derived from the release tag when building the package. Project files, assembly metadata, Windows package metadata, README, CHANGELOG and the Scoop manifest must match `1.0.0-beta.4` for that release. The published `1.0.0-beta.1`, `1.0.0-beta.2` and `1.0.0-beta.3` tags, releases, notes and assets remain unchanged.

@@ -128,6 +128,7 @@
                             <SolidColorBrush x:Key="CategoryChipDownloadsBrush" Color="#FF2AA8A0"/>
                             <SolidColorBrush x:Key="CategoryChipGeneralBrush" Color="#FF8A8A8E"/>
                             <SolidColorBrush x:Key="CategoryChipKeyboardBrush" Color="#FF8A8A8E"/>
+            <SolidColorBrush x:Key="CategoryChipDeveloperBrush" Color="#FFFF8C00"/>
                             <!--
                                 W10.13 r5: Playback chip tint. macOS
                                 TorrServe-Silicon has no Playback
@@ -518,6 +519,7 @@
                             <SolidColorBrush x:Key="CategoryChipDownloadsBrush" Color="#FF2AA8A0"/>
                             <SolidColorBrush x:Key="CategoryChipGeneralBrush" Color="#FF8A8A8E"/>
                             <SolidColorBrush x:Key="CategoryChipKeyboardBrush" Color="#FF8A8A8E"/>
+            <SolidColorBrush x:Key="CategoryChipDeveloperBrush" Color="#FFFF8C00"/>
                             <!-- W10.13 r5 Dark: Playback chip uses the same
                                  pink as Light - macOS keeps the same
                                  per-category tint across themes. -->
@@ -822,6 +824,7 @@
                             <SolidColorBrush x:Key="CategoryChipDownloadsBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
                             <SolidColorBrush x:Key="CategoryChipGeneralBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
                             <SolidColorBrush x:Key="CategoryChipKeyboardBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+            <SolidColorBrush x:Key="CategoryChipDeveloperBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
                             <!-- W10.13 r5 HC: Playback collapses to the
                                  system highlight colour so HC users see
                                  their own configured highlight rather

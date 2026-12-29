@@ -149,48 +149,52 @@ public sealed class SystemTrayWidgetWindow : Window
             new PointInt32(centerX, centerY), DisplayAreaFallback.Primary);
         var work = display.WorkArea;
         // Layout runs in physical pixels (DisplayArea.WorkArea and the tray
-        // icon rect are physical); the XAML tree is measured in DIPs.
+        // icon rect are physical); the width is fitted in DIPs inside the work
+        // area so narrow displays shrink the popover instead of clipping it.
         var scale = GetScaleForPoint(centerX, centerY);
-        var widthPx = (int)Math.Round(WidgetWidth * scale);
+        var widthDip = TorrServe.Windows.Services.TrayPopupPlacement.ComputeWidthDip(work.Width, scale);
+        _widget.Width = widthDip;
         var maxHeightPx = Math.Max(
-            (int)Math.Round(MinHeight * scale),
-            work.Height - ScreenMargin * 2);
+            (int)Math.Round(TorrServe.Windows.Services.TrayPopupPlacement.MinHeightDip * scale),
+            work.Height - TorrServe.Windows.Services.TrayPopupPlacement.ScreenMargin * 2);
+        // Compute() shrinks the final height below MinHeightDip if the work
+        // area itself is shorter than the minimum; Measure stays in a valid
+        // clamp range here.
 
         // Measure assuming a top arrow, decide placement, then measure the real arrow.
-        _widget.SetArrow(true, WidgetWidth / 2.0);
-        var heightPx = MeasureWidgetHeightPx(maxHeightPx, scale);
-        var aboveTop = _anchor.Y - heightPx - 4;
-        var placeAbove = aboveTop >= work.Y + ScreenMargin;
-        var arrowAtTop = !placeAbove;
-        var left = Math.Clamp(centerX - widthPx / 2,
-            work.X + ScreenMargin,
-            Math.Max(work.X + ScreenMargin, work.X + work.Width - widthPx - ScreenMargin));
-        _widget.SetArrow(arrowAtTop, (centerX - left) / scale);
-        heightPx = MeasureWidgetHeightPx(maxHeightPx, scale);
+        _widget.SetArrow(true, widthDip / 2.0);
+        var heightPx = MeasureWidgetHeightPx(maxHeightPx, scale, widthDip);
+        var geometry = TorrServe.Windows.Services.TrayPopupPlacement.Compute(
+            work.X, work.Y, work.Width, work.Height,
+            _anchor.X, _anchor.Y, _anchor.Width, _anchor.Height,
+            scale, widthDip, heightPx);
+        _widget.SetArrow(geometry.ArrowAtTop, geometry.ArrowTipDip);
+        heightPx = MeasureWidgetHeightPx(maxHeightPx, scale, widthDip);
+        if (heightPx != geometry.HeightPx)
+        {
+            geometry = TorrServe.Windows.Services.TrayPopupPlacement.Compute(
+                work.X, work.Y, work.Width, work.Height,
+                _anchor.X, _anchor.Y, _anchor.Width, _anchor.Height,
+                scale, widthDip, heightPx);
+            _widget.SetArrow(geometry.ArrowAtTop, geometry.ArrowTipDip);
+        }
 
-        var top = placeAbove
-            ? _anchor.Y - heightPx - 4
-            : Math.Min(_anchor.Y + _anchor.Height + 4, work.Y + work.Height - heightPx - ScreenMargin);
-        top = Math.Clamp(top, work.Y + ScreenMargin, Math.Max(work.Y + ScreenMargin, work.Y + work.Height - heightPx - ScreenMargin));
-
-        // Re-pin arrow + recompute arrow tip DIP after the final clamp on left.
-        var arrowTipDip = Math.Clamp((centerX - left) / scale, 20, WidgetWidth - 20);
-        _widget.SetArrow(arrowAtTop, arrowTipDip);
         _inReposition = true;
         try
         {
-            AppWindow.Resize(new SizeInt32(widthPx, heightPx));
-            AppWindow.Move(new PointInt32(left, top));
-            ApplyWindowRegion(widthPx, heightPx, arrowTipDip, arrowAtTop, scale);
+            AppWindow.Resize(new SizeInt32(geometry.WidthPx, geometry.HeightPx));
+            AppWindow.Move(new PointInt32(geometry.Left, geometry.Top));
+            ApplyWindowRegion(geometry.WidthPx, geometry.HeightPx, geometry.ArrowTipDip,
+                geometry.ArrowAtTop, scale, geometry.WidgetWidthDip);
             _regionScale = scale;
-            RenderBackdrop(left, top, widthPx, heightPx, scale, arrowAtTop, arrowTipDip);
+            RenderBackdrop(geometry.Left, geometry.Top, geometry.WidthPx, geometry.HeightPx,
+                scale, geometry.ArrowAtTop, geometry.ArrowTipDip);
         }
         finally
         {
             _inReposition = false;
         }
     }
-
     // W10.28-rf7: pre-renders the AA silhouette over the captured and blurred
     // desktop and installs it as the widget's background image. The window's
     // own base stays opaque white, so every pixel inside the HWND region is
@@ -218,9 +222,9 @@ public sealed class SystemTrayWidgetWindow : Window
         }
     }
 
-    private int MeasureWidgetHeightPx(int maxHeightPx, double scale)
+    private int MeasureWidgetHeightPx(int maxHeightPx, double scale, double widthDip)
     {
-        _widget.Measure(new global::Windows.Foundation.Size(WidgetWidth, double.PositiveInfinity));
+        _widget.Measure(new global::Windows.Foundation.Size(widthDip, double.PositiveInfinity));
         var measuredDip = _widget.DesiredSize.Height;
         if (double.IsNaN(measuredDip) || double.IsInfinity(measuredDip) || measuredDip < MinHeight)
         {
@@ -277,7 +281,7 @@ public sealed class SystemTrayWidgetWindow : Window
     // widen by 1 px on both axes to cover the last column/row, and overlap the
     // triangle 2 px into the body + include the apex row so the union has no
     // 1 px transparent gaps at the body edge or the arrow tip.
-    private void ApplyWindowRegion(int widthPx, int heightPx, double arrowTipDip, bool arrowAtTop, double scale)
+    private void ApplyWindowRegion(int widthPx, int heightPx, double arrowTipDip, bool arrowAtTop, double scale, double widgetWidthDip)
     {
         if (_hwnd == IntPtr.Zero || widthPx <= 0 || heightPx <= 0) return;
         var radius = Math.Max(1, (int)Math.Round(12 * scale));
@@ -285,7 +289,7 @@ public sealed class SystemTrayWidgetWindow : Window
         var arrowHalf = Math.Max(1, (int)Math.Round(8 * scale));
         if (heightPx <= arrowHeight + 1 || widthPx <= 2 * radius) return;
 
-        var tipX = (int)Math.Round(Math.Clamp(arrowTipDip, 20, WidgetWidth - 20) * scale);
+        var tipX = (int)Math.Round(Math.Clamp(arrowTipDip, 20, Math.Max(20, widgetWidthDip - 20)) * scale);
 
         int bodyTop = arrowAtTop ? arrowHeight : 0;
         int bodyBottom = arrowAtTop ? heightPx : heightPx - arrowHeight;
