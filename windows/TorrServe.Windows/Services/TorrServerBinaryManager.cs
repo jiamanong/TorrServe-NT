@@ -119,9 +119,9 @@ public sealed class TorrServerBinaryManager : ITorrServerBinaryManager
         {
             // F-07: a --version probe that exceeds the 5 s timeout is a
             // best-effort miss (returns null), not an unhandled crash in the
-            // async void Settings handlers. DownloadReleaseAsync still calls
-            // RunVersionCommandAsync directly, so a hung downloaded binary
-            // remains a hard failure there.
+            // async void Settings handlers. DownloadReleaseAsync retries once
+            // and then still fails hard, so a hung downloaded binary remains a
+            // hard failure there.
             return null;
         }
     }
@@ -178,7 +178,17 @@ public sealed class TorrServerBinaryManager : ITorrServerBinaryManager
             }
 
             await ValidateExecutableAsync(staging, asset.Size, expectedSha256, cancellationToken).ConfigureAwait(false);
-            var downloadedVersion = await RunVersionCommandAsync(staging, cancellationToken).ConfigureAwait(false);
+            string downloadedVersion;
+            try
+            {
+                downloadedVersion = await RunVersionCommandAsync(staging, cancellationToken).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                // A freshly written executable can be slow to start on first launch while
+                // antivirus scans it; retry once before failing the download.
+                downloadedVersion = await RunVersionCommandAsync(staging, cancellationToken).ConfigureAwait(false);
+            }
             if (!TorrServerVersion.Parse(downloadedVersion)?.Equals(version) ?? true)
                 throw new InvalidDataException("The downloaded TorrServer version did not match its release tag.");
 
@@ -188,9 +198,16 @@ public sealed class TorrServerBinaryManager : ITorrServerBinaryManager
         }
         catch
         {
-            if (File.Exists(staging)) File.Delete(staging);
-            if (Directory.Exists(versionDirectory) && !Directory.EnumerateFileSystemEntries(versionDirectory).Any())
-                Directory.Delete(versionDirectory);
+            try
+            {
+                if (File.Exists(staging)) File.Delete(staging);
+                if (Directory.Exists(versionDirectory) && !Directory.EnumerateFileSystemEntries(versionDirectory).Any())
+                    Directory.Delete(versionDirectory);
+            }
+            catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException)
+            {
+                // Best-effort cleanup must not mask the download failure; stale staging is pruned later.
+            }
             throw;
         }
     }
@@ -372,7 +389,12 @@ public sealed class TorrServerBinaryManager : ITorrServerBinaryManager
         }
         catch (OperationCanceledException)
         {
-            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                // Wait for the killed process to release its image handle before returning.
+                process.WaitForExit(5000);
+            }
             if (!cancellationToken.IsCancellationRequested)
                 throw new TimeoutException("TorrServer did not return its version in time.");
             throw;
