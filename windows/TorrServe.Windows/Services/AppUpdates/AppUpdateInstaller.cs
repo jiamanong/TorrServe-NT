@@ -61,6 +61,11 @@ public sealed class AppUpdateInstaller
     {
         if (ScoopInstallDetector.IsScoopManaged(installDirectory, _getEnvironmentVariable))
             throw new AppUpdateException(AppUpdateErrorKind.ScoopManaged, "Scoop manages this installation; use 'scoop update torrserve-nt' instead of the in-app updater.");
+        var existingJournal = AppUpdateStateStore.ReadJournal(_updatesDirectory);
+        if (existingJournal is not null && AppUpdateApplyEngine.IsRollbackIncomplete(existingJournal))
+            throw new AppUpdateException(
+                AppUpdateErrorKind.RollbackIncomplete,
+                $"The previous update did not finish restoring the installation. The backup was kept at '{existingJournal.BackupDirectory}'. Resolve it before installing another update.");
 
         var installRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(installDirectory));
         if (!File.Exists(Path.Combine(installRoot, AppUpdateArchivePolicy.ExecutableName)))

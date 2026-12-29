@@ -17,6 +17,7 @@ public enum AppUpdateErrorKind
     NotWritable,
     ScoopManaged,
     ApplyFailed,
+    RollbackIncomplete,
     Cancelled,
     Unknown,
 }

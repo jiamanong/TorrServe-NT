@@ -131,7 +131,8 @@ public static class AppUpdateApplyEngine
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AppUpdateException)
         {
             journal.FailureReason = "File replacement failed: " + ex.Message;
-            Rollback(journal, updatesDirectory);
+            if (!Rollback(journal, updatesDirectory))
+                throw ApplyFailed(IncompleteRollbackMessage(journal, "The update could not replace the installation files, and the previous version could not be fully restored."), ex);
             throw ApplyFailed("The update could not replace the installation files. The previous version was restored.", ex);
         }
 
@@ -150,22 +151,24 @@ public static class AppUpdateApplyEngine
         catch (Exception ex)
         {
             journal.FailureReason = "Installed version verification failed: " + ex.Message;
-            Rollback(journal, updatesDirectory);
+            if (!Rollback(journal, updatesDirectory))
+                throw ApplyFailed(IncompleteRollbackMessage(journal, "The installed update did not pass version verification, and the previous version could not be fully restored."), ex);
             throw ApplyFailed("The installed update did not pass version verification. The previous version was restored.", ex);
         }
     }
 
-    internal static void Rollback(AppUpdateJournal journal, string updatesDirectory)
+    internal static bool Rollback(AppUpdateJournal journal, string updatesDirectory)
     {
         try
         {
             ValidateJournal(journal, updatesDirectory);
         }
-        catch (AppUpdateException)
+        catch (AppUpdateException ex)
         {
-            journal.Phase = AppUpdateApplyPhase.RolledBack;
-            journal.FailureReason ??= "The update plan was invalid during rollback.";
-            return;
+            journal.Phase = AppUpdateApplyPhase.RollbackIncomplete;
+            AppendFailure(journal, "Rollback incomplete: the update plan was invalid during rollback (" + ex.Message + ").");
+            AppUpdateStateStore.WriteJournal(updatesDirectory, journal);
+            return false;
         }
         var installRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(journal.InstallDirectory));
         var backupRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(journal.BackupDirectory));
@@ -195,9 +198,34 @@ public static class AppUpdateApplyEngine
             }
         }
         if (errors.Count > 0)
-            journal.FailureReason = "Rollback incomplete: " + string.Join("; ", errors.Take(5));
+        {
+            journal.Phase = AppUpdateApplyPhase.RollbackIncomplete;
+            AppendFailure(journal, "Rollback incomplete: " + string.Join("; ", errors.Take(5)));
+            AppUpdateStateStore.WriteJournal(updatesDirectory, journal);
+            return false;
+        }
         journal.Phase = AppUpdateApplyPhase.RolledBack;
         AppUpdateStateStore.WriteJournal(updatesDirectory, journal);
+        return true;
+    }
+
+    internal static bool IsRollbackIncomplete(AppUpdateJournal journal)
+        => journal.Phase == AppUpdateApplyPhase.RollbackIncomplete
+           || (journal.Phase == AppUpdateApplyPhase.RolledBack
+               && journal.FailureReason?.StartsWith("Rollback incomplete", StringComparison.OrdinalIgnoreCase) == true);
+
+    internal static string IncompleteRollbackMessage(AppUpdateJournal journal, string prefix)
+    {
+        var backup = string.IsNullOrWhiteSpace(journal.BackupDirectory) ? "(unknown)" : journal.BackupDirectory;
+        var reason = string.IsNullOrWhiteSpace(journal.FailureReason) ? string.Empty : " " + journal.FailureReason;
+        return $"{prefix} The backup was kept at '{backup}'.{reason}";
+    }
+
+    private static void AppendFailure(AppUpdateJournal journal, string detail)
+    {
+        journal.FailureReason = string.IsNullOrWhiteSpace(journal.FailureReason)
+            ? detail
+            : journal.FailureReason + " " + detail;
     }
 
     internal static void MarkAwaitingLaunch(AppUpdateJournal journal, string updatesDirectory)
@@ -214,16 +242,47 @@ public static class AppUpdateApplyEngine
     /// </summary>
     public static AppUpdateLastResult? RecoverInterruptedUpdate(string updatesDirectory, string? currentVersion = null)
     {
+        using var applyLock = AppUpdateApplyLock.TryAcquire(updatesDirectory);
+        if (applyLock is null) return null;
         var journal = AppUpdateStateStore.ReadJournal(updatesDirectory);
         if (journal is null)
         {
             CleanupPendingOnly(updatesDirectory, null);
             return null;
         }
+        if (journal.Phase == AppUpdateApplyPhase.Pending)
+        {
+            // The helper may still be starting after the old process exited.
+            return null;
+        }
+        if (IsRollbackIncomplete(journal))
+        {
+            if (journal.Phase != AppUpdateApplyPhase.RollbackIncomplete)
+            {
+                journal.Phase = AppUpdateApplyPhase.RollbackIncomplete;
+                AppUpdateStateStore.WriteJournal(updatesDirectory, journal);
+            }
+            var incomplete = new AppUpdateLastResult(
+                "Failed",
+                journal.NewVersion,
+                IncompleteRollbackMessage(journal, "The previous update could not be fully rolled back."),
+                DateTimeOffset.UtcNow);
+            AppUpdateStateStore.WriteLastResult(updatesDirectory, incomplete);
+            return incomplete;
+        }
         string message;
         if (journal.Phase is AppUpdateApplyPhase.Applying or AppUpdateApplyPhase.Verifying)
         {
-            Rollback(journal, updatesDirectory);
+            if (!Rollback(journal, updatesDirectory))
+            {
+                var incomplete = new AppUpdateLastResult(
+                    "Failed",
+                    journal.NewVersion,
+                    IncompleteRollbackMessage(journal, "The update was interrupted and the previous version could not be fully restored."),
+                    DateTimeOffset.UtcNow);
+                AppUpdateStateStore.WriteLastResult(updatesDirectory, incomplete);
+                return incomplete;
+            }
             message = "The update was interrupted and the previous version was restored.";
         }
         else if (journal.Phase == AppUpdateApplyPhase.AwaitingLaunch)
@@ -234,7 +293,16 @@ public static class AppUpdateApplyEngine
                 ConfirmAppliedLaunch(updatesDirectory, journal, currentVersion);
                 return null;
             }
-            Rollback(journal, updatesDirectory);
+            if (!Rollback(journal, updatesDirectory))
+            {
+                var incomplete = new AppUpdateLastResult(
+                    "Failed",
+                    journal.NewVersion,
+                    IncompleteRollbackMessage(journal, "The updated application did not start and the previous version could not be fully restored."),
+                    DateTimeOffset.UtcNow);
+                AppUpdateStateStore.WriteLastResult(updatesDirectory, incomplete);
+                return incomplete;
+            }
             message = "The updated application did not start; the previous version was restored.";
         }
         else if (journal.Phase == AppUpdateApplyPhase.Completed)
@@ -247,9 +315,19 @@ public static class AppUpdateApplyEngine
             CleanupUpdateFiles(updatesDirectory, journal);
             return AppUpdateStateStore.ReadLastResult(updatesDirectory);
         }
-        else
+        else if (journal.Phase == AppUpdateApplyPhase.BackingUp)
         {
             message = "The update was interrupted before any files were replaced.";
+        }
+        else
+        {
+            var unknown = new AppUpdateLastResult(
+                "Failed",
+                journal.NewVersion,
+                IncompleteRollbackMessage(journal, $"The update is in an unrecognized state ({journal.Phase})."),
+                DateTimeOffset.UtcNow);
+            AppUpdateStateStore.WriteLastResult(updatesDirectory, unknown);
+            return unknown;
         }
         var result = new AppUpdateLastResult("Failed", journal.NewVersion, message, DateTimeOffset.UtcNow);
         AppUpdateStateStore.WriteLastResult(updatesDirectory, result);
@@ -272,6 +350,7 @@ public static class AppUpdateApplyEngine
 
     internal static void CleanupUpdateFiles(string updatesDirectory, AppUpdateJournal? journal)
     {
+        if (journal is not null && IsRollbackIncomplete(journal)) return;
         var updatesRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(updatesDirectory));
         if (journal is not null)
         {

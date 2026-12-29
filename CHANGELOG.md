@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.0-beta.4.1] - 2026-12-29
+
+### Fixed
+- Application self-update rollback now records incomplete recovery as `RollbackIncomplete` instead of `RolledBack`. The backup and apply journal stay on disk after application restarts, the invalid-journal rollback path preserves them, and unknown persisted phases are no longer cleaned as if no files were replaced.
+- Starting a new application update is refused while an incomplete rollback backup exists, so the new schedule cannot overwrite the preserved journal or backup. The status message reports that recovery was incomplete and includes the backup path.
+- The update helper now holds a per-updates-directory named mutex from before it waits for the old process to exit through apply, launch confirmation and rollback. Startup recovery skips while the helper owns the lock, treats a pending journal before the helper takes the lock as deferred instead of cleanup, and handles an abandoned helper mutex without blocking recovery.
+- Launch confirmation remains available while the helper holds the lock, and normal startup uses a non-blocking lock attempt so the helper can launch the new version, wait for confirmation and relaunch the old version after rollback without a deadlock.
+
+### Known Limitations
+- The update helper is copied from the installed build. When updating from Beta 4 or earlier, the first update still uses that older helper, so the Beta 4.1 helper lock and rollback handling take effect for updates initiated after Beta 4.1 is installed.
+- Automated Debug and Release tests pass (911/911 each). A live self-update between published GitHub releases was not exercised for Beta 4.1.
+
 ## [1.0.0-beta.4] - 2026-12-29
 
 ### Changed

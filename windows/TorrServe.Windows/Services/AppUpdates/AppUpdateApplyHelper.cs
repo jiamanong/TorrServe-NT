@@ -39,6 +39,9 @@ public static class AppUpdateApplyHelper
         var pendingDirectory = Path.GetDirectoryName(journalPath);
         var updatesRoot = pendingDirectory is null ? null : Path.GetDirectoryName(pendingDirectory);
         if (string.IsNullOrEmpty(updatesRoot)) return 2;
+        var applyLock = AppUpdateApplyLock.Acquire(updatesRoot, ParentExitTimeout);
+        if (applyLock is null) return 3;
+        using var lockLease = applyLock;
         var journal = AppUpdateStateStore.ReadJournal(updatesRoot);
         if (journal is null) return 2;
 
@@ -60,9 +63,17 @@ public static class AppUpdateApplyHelper
         }
         if (failureMessage is not null)
         {
+            var safeToCleanup = !AppUpdateApplyEngine.IsRollbackIncomplete(journal)
+                && journal.Phase is AppUpdateApplyPhase.Pending
+                    or AppUpdateApplyPhase.BackingUp
+                    or AppUpdateApplyPhase.RolledBack
+                    or AppUpdateApplyPhase.Completed;
+            if (!safeToCleanup)
+                failureMessage = AppUpdateApplyEngine.IncompleteRollbackMessage(journal, "The update failed and the previous version could not be fully restored.");
             AppUpdateStateStore.WriteLastResult(updatesRoot, new AppUpdateLastResult(
                 "Failed", journal.NewVersion, failureMessage, DateTimeOffset.UtcNow));
-            AppUpdateApplyEngine.CleanupUpdateFiles(updatesRoot, journal);
+            if (safeToCleanup)
+                AppUpdateApplyEngine.CleanupUpdateFiles(updatesRoot, journal);
             _ = LaunchInstalledApp(journal.InstallDirectory);
             return 1;
         }
@@ -107,17 +118,26 @@ public static class AppUpdateApplyHelper
 
     private static int FailAndRollback(AppUpdateJournal journal, string updatesRoot, string message)
     {
+        var restored = false;
+        string? rollbackError = null;
         try
         {
-            AppUpdateApplyEngine.Rollback(journal, updatesRoot);
+            restored = AppUpdateApplyEngine.Rollback(journal, updatesRoot);
         }
         catch (Exception ex)
         {
-            message += " Rollback error: " + ex.Message;
+            rollbackError = ex.Message;
+        }
+        if (!restored)
+        {
+            var prefix = "The updated application did not start correctly, and the previous version could not be fully restored.";
+            if (rollbackError is not null) prefix += " Rollback error: " + rollbackError;
+            message = AppUpdateApplyEngine.IncompleteRollbackMessage(journal, prefix);
         }
         AppUpdateStateStore.WriteLastResult(updatesRoot, new AppUpdateLastResult(
             "Failed", journal.NewVersion, message, DateTimeOffset.UtcNow));
-        AppUpdateApplyEngine.CleanupUpdateFiles(updatesRoot, journal);
+        if (restored)
+            AppUpdateApplyEngine.CleanupUpdateFiles(updatesRoot, journal);
         _ = LaunchInstalledApp(journal.InstallDirectory);
         return 1;
     }

@@ -17,6 +17,7 @@ public enum AppUpdateApplyPhase
     AwaitingLaunch,
     Completed,
     RolledBack,
+    RollbackIncomplete,
 }
 
 public sealed record AppUpdateApplyOperation(string RelativePath, bool Existed);
