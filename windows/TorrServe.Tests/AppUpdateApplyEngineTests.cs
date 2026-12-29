@@ -326,19 +326,26 @@ public sealed class AppUpdateApplyEngineTests
     }
 
     [Fact]
-    public async Task RecoverInterruptedUpdate_AwaitingLaunchWrongVersion_RollsBack()
+    public async Task Startup_AwaitingLaunchWrongVersion_StartsRollbackHelperAndExits()
     {
         using var dir = new TempDirectory();
         var f = await PrepareAsync(dir);
         AppUpdateApplyEngine.Apply(f.Journal, f.UpdatesDir, validateInstalledExecutable: (_, _) => { });
         AppUpdateApplyEngine.MarkAwaitingLaunch(f.Journal, f.UpdatesDir);
+        ProcessStartInfo? captured = null;
 
-        var recovered = AppUpdateStartup.RecoverIfNeeded(f.UpdatesDir, AppSemanticVersion.Parse("1.0.0-beta.4"));
+        var action = AppUpdateStartup.RecoverIfNeeded(
+            f.UpdatesDir,
+            AppSemanticVersion.Parse("1.0.0-beta.4"),
+            info => { captured = info; return true; });
 
-        Assert.NotNull(recovered);
-        Assert.Equal("Failed", recovered!.Status);
-        Assert.Equal("old-exe", Read(f, "TorrServe.Windows.exe"));
-        Assert.Null(AppUpdateStateStore.ReadJournal(f.UpdatesDir));
+        Assert.Equal(AppUpdateStartupAction.Exit, action);
+        Assert.NotNull(captured);
+        Assert.Equal(f.Schedule.HelperExecutablePath, captured!.FileName);
+        Assert.Equal(new[] { "--rollback-update", AppUpdateStateStore.JournalPath(f.UpdatesDir), Environment.ProcessId.ToString() }, captured.ArgumentList.ToArray());
+        Assert.Equal("new-exe", Read(f, "TorrServe.Windows.exe"));
+        Assert.Equal(AppUpdateApplyPhase.AwaitingLaunch, AppUpdateStateStore.ReadJournal(f.UpdatesDir)!.Phase);
+        Assert.True(Directory.Exists(f.Journal.BackupDirectory));
     }
 
     [Fact]
@@ -351,7 +358,7 @@ public sealed class AppUpdateApplyEngineTests
         var newVersion = AppSemanticVersion.Parse("1.0.0-beta.5");
 
         var recover = AppUpdateStartup.RecoverIfNeeded(f.UpdatesDir, newVersion);
-        Assert.Null(recover);
+        Assert.Equal(AppUpdateStartupAction.Continue, recover);
         Assert.NotNull(AppUpdateStateStore.ReadJournal(f.UpdatesDir));
         Assert.Null(AppUpdateStateStore.ReadConfirmation(f.UpdatesDir));
 
@@ -487,7 +494,6 @@ public sealed class AppUpdateApplyEngineTests
         File.WriteAllText(Path.Combine(f.InstallDir, "TorrServe.Windows.exe"), "partial-new-exe");
         f.Journal.Phase = AppUpdateApplyPhase.Applying;
         AppUpdateStateStore.WriteJournal(f.UpdatesDir, f.Journal);
-        var oldVersion = AppSemanticVersion.Parse("1.0.0-beta.4");
         var backupFile = Path.Combine(f.Journal.BackupDirectory, "TorrServe.Windows.exe");
 
         using (var locked = new FileStream(
@@ -496,7 +502,7 @@ public sealed class AppUpdateApplyEngineTests
             FileAccess.Read,
             FileShare.Read))
         {
-            var first = AppUpdateStartup.RecoverIfNeeded(f.UpdatesDir, oldVersion);
+            var first = AppUpdateApplyEngine.RecoverInterruptedUpdate(f.UpdatesDir, "1.0.0-beta.4");
             Assert.NotNull(first);
             Assert.Equal("Failed", first!.Status);
             Assert.Contains(f.Journal.BackupDirectory, first.Message);
@@ -509,7 +515,7 @@ public sealed class AppUpdateApplyEngineTests
             Assert.True(Directory.Exists(f.Journal.StagingDirectory));
             Assert.Equal("partial-new-exe", Read(f, "TorrServe.Windows.exe"));
 
-            var second = AppUpdateStartup.RecoverIfNeeded(f.UpdatesDir, oldVersion);
+            var second = AppUpdateApplyEngine.RecoverInterruptedUpdate(f.UpdatesDir, "1.0.0-beta.4");
             Assert.NotNull(second);
             Assert.Contains(f.Journal.BackupDirectory, second!.Message);
             Assert.NotNull(AppUpdateStateStore.ReadJournal(f.UpdatesDir));
@@ -559,7 +565,7 @@ public sealed class AppUpdateApplyEngineTests
             FileAccess.Read,
             FileShare.Read))
         {
-            var recovered = AppUpdateStartup.RecoverIfNeeded(f.UpdatesDir, oldVersion);
+            var recovered = AppUpdateApplyEngine.RecoverInterruptedUpdate(f.UpdatesDir, "1.0.0-beta.4");
             Assert.NotNull(recovered);
             Assert.Contains(f.Journal.BackupDirectory, recovered!.Message);
         }
@@ -578,10 +584,12 @@ public sealed class AppUpdateApplyEngineTests
     }
 
     [Theory]
+    [InlineData(AppUpdateApplyPhase.Pending)]
     [InlineData(AppUpdateApplyPhase.BackingUp)]
     [InlineData(AppUpdateApplyPhase.Applying)]
     [InlineData(AppUpdateApplyPhase.Verifying)]
-    public async Task Startup_WhileHelperHoldsLock_DoesNotRecoverOrCleanup(AppUpdateApplyPhase phase)
+    [InlineData(AppUpdateApplyPhase.RollbackIncomplete)]
+    public async Task Startup_WhileHelperHoldsLock_ExitsAndDoesNotRecoverOrCleanup(AppUpdateApplyPhase phase)
     {
         using var dir = new TempDirectory();
         var f = await PrepareAsync(dir);
@@ -590,13 +598,13 @@ public sealed class AppUpdateApplyEngineTests
             File.WriteAllText(Path.Combine(f.InstallDir, "TorrServe.Windows.exe"), "partial-new-exe");
         f.Journal.Phase = phase;
         AppUpdateStateStore.WriteJournal(f.UpdatesDir, f.Journal);
-        var expectedExe = phase == AppUpdateApplyPhase.BackingUp ? "old-exe" : "partial-new-exe";
+        var expectedExe = phase is AppUpdateApplyPhase.Applying or AppUpdateApplyPhase.Verifying ? "partial-new-exe" : "old-exe";
 
         using (new HeldApplyLock(f.UpdatesDir))
         {
             var result = AppUpdateStartup.RecoverIfNeeded(f.UpdatesDir, AppSemanticVersion.Parse("1.0.0-beta.4"));
 
-            Assert.Null(result);
+            Assert.Equal(AppUpdateStartupAction.Exit, result);
             var persisted = AppUpdateStateStore.ReadJournal(f.UpdatesDir);
             Assert.NotNull(persisted);
             Assert.Equal(phase, persisted!.Phase);
@@ -608,19 +616,35 @@ public sealed class AppUpdateApplyEngineTests
     }
 
     [Fact]
-    public async Task Startup_WhileJournalPendingBeforeHelperLock_DoesNotCleanup()
+    public async Task Startup_WhileJournalPendingBeforeHelperLock_ExitsWithoutCleanup()
     {
         using var dir = new TempDirectory();
         var f = await PrepareAsync(dir);
 
         var result = AppUpdateStartup.RecoverIfNeeded(f.UpdatesDir, AppSemanticVersion.Parse("1.0.0-beta.4"));
 
-        Assert.Null(result);
+        Assert.Equal(AppUpdateStartupAction.Exit, result);
         var persisted = AppUpdateStateStore.ReadJournal(f.UpdatesDir);
         Assert.NotNull(persisted);
         Assert.Equal(AppUpdateApplyPhase.Pending, persisted!.Phase);
         Assert.True(Directory.Exists(f.Journal.StagingDirectory));
         Assert.True(Directory.Exists(AppUpdateStateStore.PendingDirectory(f.UpdatesDir)));
+    }
+
+    [Fact]
+    public async Task Startup_StalePendingJournal_CleansUpAndContinues()
+    {
+        using var dir = new TempDirectory();
+        var f = await PrepareAsync(dir);
+        f.Journal.CreatedAtUtc = DateTimeOffset.UtcNow - TimeSpan.FromHours(1);
+        AppUpdateStateStore.WriteJournal(f.UpdatesDir, f.Journal);
+
+        var result = AppUpdateStartup.RecoverIfNeeded(f.UpdatesDir, AppSemanticVersion.Parse("1.0.0-beta.4"));
+
+        Assert.Equal(AppUpdateStartupAction.Continue, result);
+        Assert.Null(AppUpdateStateStore.ReadJournal(f.UpdatesDir));
+        Assert.False(Directory.Exists(f.Journal.StagingDirectory));
+        Assert.False(Directory.Exists(AppUpdateStateStore.PendingDirectory(f.UpdatesDir)));
     }
 
     [Fact]
@@ -637,7 +661,7 @@ public sealed class AppUpdateApplyEngineTests
             var recover = AppUpdateStartup.RecoverIfNeeded(f.UpdatesDir, newVersion);
             var confirmed = AppUpdateStartup.ConfirmLaunchIfPending(f.UpdatesDir, newVersion);
 
-            Assert.Null(recover);
+            Assert.Equal(AppUpdateStartupAction.Continue, recover);
             Assert.NotNull(confirmed);
             Assert.Equal("Success", confirmed!.Status);
             Assert.Equal("1.0.0-beta.5", AppUpdateStateStore.ReadConfirmation(f.UpdatesDir)?.Version);
@@ -657,7 +681,7 @@ public sealed class AppUpdateApplyEngineTests
         {
             var result = AppUpdateStartup.RecoverIfNeeded(f.UpdatesDir, AppSemanticVersion.Parse("1.0.0-beta.4"));
 
-            Assert.Null(result);
+            Assert.Equal(AppUpdateStartupAction.Exit, result);
             var persisted = AppUpdateStateStore.ReadJournal(f.UpdatesDir);
             Assert.NotNull(persisted);
             Assert.Equal(AppUpdateApplyPhase.AwaitingLaunch, persisted!.Phase);
@@ -713,6 +737,214 @@ public sealed class AppUpdateApplyEngineTests
         Assert.True(Directory.Exists(f.Journal.StagingDirectory));
     }
 
+    [Theory]
+    [InlineData(AppUpdateApplyPhase.Applying)]
+    [InlineData(AppUpdateApplyPhase.Verifying)]
+    public async Task Startup_InterruptedApply_StartsRollbackHelperAndExits(AppUpdateApplyPhase phase)
+    {
+        using var dir = new TempDirectory();
+        var f = await PrepareAsync(dir);
+        WriteBackups(f);
+        File.WriteAllText(Path.Combine(f.InstallDir, "TorrServe.Windows.exe"), "partial-new-exe");
+        f.Journal.Phase = phase;
+        AppUpdateStateStore.WriteJournal(f.UpdatesDir, f.Journal);
+        ProcessStartInfo? captured = null;
+
+        var action = AppUpdateStartup.RecoverIfNeeded(
+            f.UpdatesDir,
+            AppSemanticVersion.Parse("1.0.0-beta.4"),
+            info => { captured = info; return true; });
+
+        Assert.Equal(AppUpdateStartupAction.Exit, action);
+        Assert.NotNull(captured);
+        Assert.Equal(f.Schedule.HelperExecutablePath, captured!.FileName);
+        Assert.Equal(new[] { "--rollback-update", AppUpdateStateStore.JournalPath(f.UpdatesDir), Environment.ProcessId.ToString() }, captured.ArgumentList.ToArray());
+        Assert.Equal("partial-new-exe", Read(f, "TorrServe.Windows.exe"));
+        Assert.Equal(phase, AppUpdateStateStore.ReadJournal(f.UpdatesDir)!.Phase);
+        Assert.True(File.Exists(Path.Combine(f.Journal.BackupDirectory, "TorrServe.Windows.exe")));
+    }
+
+    [Fact]
+    public async Task Startup_HelperStartFailure_MarksIncompleteAndContinues()
+    {
+        using var dir = new TempDirectory();
+        var f = await PrepareAsync(dir);
+        WriteBackups(f);
+        File.WriteAllText(Path.Combine(f.InstallDir, "TorrServe.Windows.exe"), "partial-new-exe");
+        f.Journal.Phase = AppUpdateApplyPhase.Applying;
+        AppUpdateStateStore.WriteJournal(f.UpdatesDir, f.Journal);
+
+        var action = AppUpdateStartup.RecoverIfNeeded(
+            f.UpdatesDir,
+            AppSemanticVersion.Parse("1.0.0-beta.4"),
+            _ => false);
+
+        Assert.Equal(AppUpdateStartupAction.Continue, action);
+        var persisted = AppUpdateStateStore.ReadJournal(f.UpdatesDir);
+        Assert.NotNull(persisted);
+        Assert.Equal(AppUpdateApplyPhase.RollbackIncomplete, persisted!.Phase);
+        Assert.True(File.Exists(Path.Combine(f.Journal.BackupDirectory, "TorrServe.Windows.exe")));
+        Assert.Contains(f.Journal.BackupDirectory, AppUpdateStateStore.ReadLastResult(f.UpdatesDir)!.Message);
+    }
+
+    [Fact]
+    public async Task Startup_RollbackIncomplete_AllowsUiWithoutRetryingOrCleaning()
+    {
+        using var dir = new TempDirectory();
+        var f = await PrepareAsync(dir);
+        WriteBackups(f);
+        f.Journal.Phase = AppUpdateApplyPhase.RollbackIncomplete;
+        f.Journal.FailureReason = "Rollback incomplete: simulated lock";
+        AppUpdateStateStore.WriteJournal(f.UpdatesDir, f.Journal);
+
+        var action = AppUpdateStartup.RecoverIfNeeded(
+            f.UpdatesDir,
+            AppSemanticVersion.Parse("1.0.0-beta.4"),
+            _ => throw new InvalidOperationException("RollbackIncomplete must not auto-retry."));
+
+        Assert.Equal(AppUpdateStartupAction.Continue, action);
+        Assert.Equal(AppUpdateApplyPhase.RollbackIncomplete, AppUpdateStateStore.ReadJournal(f.UpdatesDir)!.Phase);
+        Assert.True(File.Exists(Path.Combine(f.Journal.BackupDirectory, "TorrServe.Windows.exe")));
+        Assert.Contains(f.Journal.BackupDirectory, AppUpdateStateStore.ReadLastResult(f.UpdatesDir)!.Message);
+    }
+
+    [Fact]
+    public async Task Rollback_MissingExecutable_RestoresFromBackup()
+    {
+        using var dir = new TempDirectory();
+        var f = await PrepareAsync(dir);
+        WriteBackups(f);
+        f.Journal.Phase = AppUpdateApplyPhase.Applying;
+        AppUpdateStateStore.WriteJournal(f.UpdatesDir, f.Journal);
+        File.Delete(Path.Combine(f.InstallDir, "TorrServe.Windows.exe"));
+
+        var restored = AppUpdateApplyEngine.Rollback(f.Journal, f.UpdatesDir);
+
+        Assert.True(restored);
+        Assert.Equal("old-exe", Read(f, "TorrServe.Windows.exe"));
+        Assert.Equal(AppUpdateApplyPhase.RolledBack, AppUpdateStateStore.ReadJournal(f.UpdatesDir)!.Phase);
+    }
+
+    [Fact]
+    public async Task Rollback_IdenticalFileLockedForWriting_IsSkipped()
+    {
+        using var dir = new TempDirectory();
+        var f = await PrepareAsync(dir);
+        WriteBackups(f);
+        f.Journal.Phase = AppUpdateApplyPhase.Applying;
+        AppUpdateStateStore.WriteJournal(f.UpdatesDir, f.Journal);
+
+        using (var locked = new FileStream(
+            Path.Combine(f.InstallDir, "TorrServe.Windows.exe"),
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read))
+        {
+            var restored = AppUpdateApplyEngine.Rollback(f.Journal, f.UpdatesDir);
+
+            Assert.True(restored);
+            Assert.Equal(AppUpdateApplyPhase.RolledBack, AppUpdateStateStore.ReadJournal(f.UpdatesDir)!.Phase);
+            Assert.Equal("old-exe", Read(f, "TorrServe.Windows.exe"));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApplyHelper_RollbackMode_RestoresAndCleans(bool removeExecutable)
+    {
+        using var dir = new TempDirectory();
+        var f = await PrepareAsync(dir);
+        WriteBackups(f);
+        File.WriteAllText(Path.Combine(f.InstallDir, "TorrServe.Windows.exe"), "partial-new-exe");
+        f.Journal.Phase = AppUpdateApplyPhase.Applying;
+        AppUpdateStateStore.WriteJournal(f.UpdatesDir, f.Journal);
+        if (removeExecutable) File.Delete(Path.Combine(f.InstallDir, "TorrServe.Windows.exe"));
+
+        var handled = AppUpdateApplyHelper.TryRun(
+            new[] { AppUpdateApplyHelper.RollbackArgument, AppUpdateStateStore.JournalPath(f.UpdatesDir), int.MaxValue.ToString() },
+            out var exitCode);
+
+        Assert.True(handled);
+        Assert.Equal(0, exitCode);
+        Assert.Equal("old-exe", Read(f, "TorrServe.Windows.exe"));
+        Assert.Null(AppUpdateStateStore.ReadJournal(f.UpdatesDir));
+        Assert.Equal("The update was interrupted and the previous version was restored.", AppUpdateStateStore.ReadLastResult(f.UpdatesDir)!.Message);
+    }
+
+    [Fact]
+    public async Task ConfirmManualRollbackRecovery_RemovesJournalKeepsBackupAndUnblocksPrepare()
+    {
+        using var dir = new TempDirectory();
+        var f = await PrepareAsync(dir);
+        WriteBackups(f);
+        f.Journal.Phase = AppUpdateApplyPhase.RollbackIncomplete;
+        f.Journal.FailureReason = "Rollback incomplete: simulated lock";
+        AppUpdateStateStore.WriteJournal(f.UpdatesDir, f.Journal);
+
+        var result = AppUpdateApplyEngine.ConfirmManualRollbackRecovery(f.UpdatesDir);
+
+        Assert.NotNull(result);
+        Assert.Contains(f.Journal.BackupDirectory, result!.Message);
+        Assert.Null(AppUpdateStateStore.ReadJournal(f.UpdatesDir));
+        Assert.False(Directory.Exists(AppUpdateStateStore.PendingDirectory(f.UpdatesDir)));
+        Assert.True(File.Exists(Path.Combine(f.Journal.BackupDirectory, "TorrServe.Windows.exe")));
+
+        var next = BuildStagedUpdate(f.UpdatesDir, "stage-two", "1.0.0-beta.6");
+        var schedule = await new AppUpdateInstaller(f.UpdatesDir, _ => null)
+            .PrepareApplyAsync(next, AppSemanticVersion.Parse("1.0.0-beta.4"), f.InstallDir);
+
+        Assert.Equal("1.0.0-beta.6", AppUpdateStateStore.ReadJournal(f.UpdatesDir)!.NewVersion);
+        Assert.True(Directory.Exists(schedule.HelperDirectory));
+    }
+
+    [Fact]
+    public async Task TryRetryRollback_LaunchesRollbackHelperForIncompleteState()
+    {
+        using var dir = new TempDirectory();
+        var f = await PrepareAsync(dir);
+        WriteBackups(f);
+        f.Journal.Phase = AppUpdateApplyPhase.RollbackIncomplete;
+        f.Journal.FailureReason = "Rollback incomplete: simulated lock";
+        AppUpdateStateStore.WriteJournal(f.UpdatesDir, f.Journal);
+        ProcessStartInfo? captured = null;
+
+        var started = AppUpdateStartup.TryRetryRollback(
+            4242,
+            f.UpdatesDir,
+            info => { captured = info; return true; });
+
+        Assert.True(started);
+        Assert.NotNull(captured);
+        Assert.Equal(f.Schedule.HelperExecutablePath, captured!.FileName);
+        Assert.Equal(new[] { "--rollback-update", AppUpdateStateStore.JournalPath(f.UpdatesDir), "4242" }, captured.ArgumentList.ToArray());
+        Assert.NotNull(AppUpdateStateStore.ReadJournal(f.UpdatesDir));
+    }
+
+    [Fact]
+    public async Task Startup_LegacyJournalWithoutHelperDirectory_CreatesRollbackHelperAndExits()
+    {
+        using var dir = new TempDirectory();
+        var f = await PrepareAsync(dir);
+        WriteBackups(f);
+        f.Journal.HelperDirectory = string.Empty;
+        f.Journal.Phase = AppUpdateApplyPhase.Applying;
+        AppUpdateStateStore.WriteJournal(f.UpdatesDir, f.Journal);
+        ProcessStartInfo? captured = null;
+
+        var action = AppUpdateStartup.RecoverIfNeeded(
+            f.UpdatesDir,
+            AppSemanticVersion.Parse("1.0.0-beta.4"),
+            info => { captured = info; return true; });
+
+        Assert.Equal(AppUpdateStartupAction.Exit, action);
+        Assert.NotNull(captured);
+        Assert.True(File.Exists(captured!.FileName));
+        Assert.StartsWith(Path.Combine(f.UpdatesDir, "helper") + Path.DirectorySeparatorChar, captured.FileName, StringComparison.OrdinalIgnoreCase);
+        Assert.NotEqual(f.Schedule.HelperExecutablePath, captured.FileName);
+        Assert.Equal(new[] { "--rollback-update", AppUpdateStateStore.JournalPath(f.UpdatesDir), Environment.ProcessId.ToString() }, captured.ArgumentList.ToArray());
+    }
+
     private static AppUpdateJournal Clone(AppUpdateJournal source) => new()
     {
         NewVersion = source.NewVersion,
@@ -721,6 +953,7 @@ public sealed class AppUpdateApplyEngineTests
         StagingDirectory = source.StagingDirectory,
         PayloadDirectory = source.PayloadDirectory,
         BackupDirectory = source.BackupDirectory,
+        HelperDirectory = source.HelperDirectory,
         ReleaseTitle = source.ReleaseTitle,
         ReleaseTag = source.ReleaseTag,
         ReleaseNotes = source.ReleaseNotes,

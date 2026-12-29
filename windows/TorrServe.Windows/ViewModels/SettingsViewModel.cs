@@ -3106,6 +3106,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private string _whatsNewVersion = string.Empty;
     private string _whatsNewBody = string.Empty;
     private bool _hasWhatsNew;
+    private bool _hasIncompleteRollback;
 
     public string CurrentAppVersion
     {
@@ -3174,6 +3175,17 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
     public bool CanRestartToApplyAppUpdate => _isApplyPending && !_isDownloadingAppUpdate;
 
+    public bool HasIncompleteRollback
+    {
+        get => _hasIncompleteRollback;
+        private set
+        {
+            if (_hasIncompleteRollback == value) return;
+            _hasIncompleteRollback = value;
+            RaisePropertyChanged();
+        }
+    }
+
     public double AppUpdateProgress
     {
         get => _appUpdateProgress;
@@ -3229,6 +3241,17 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         }
 
         if (_whatsNewService is null) return;
+        try
+        {
+            var updatesDir = _appUpdateInstaller?.UpdatesDirectory ?? TorrServe.Windows.Storage.StoragePaths.UpdatesDirectory;
+            var journal = AppUpdateStateStore.ReadJournal(updatesDir);
+            HasIncompleteRollback = journal is not null && AppUpdateApplyEngine.IsRollbackIncomplete(journal);
+        }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] Update journal state read failed: {ex.GetType().Name}");
+        }
+
         try
         {
             var last = _whatsNewService.GetLastApplyResult();
@@ -3346,6 +3369,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         catch (AppUpdateException ex)
         {
             _stagedAppUpdate = null;
+            if (ex.Kind == AppUpdateErrorKind.RollbackIncomplete) HasIncompleteRollback = true;
             var message = DescribeAppUpdateError(ex);
             SetAppUpdateStatus(message);
             ReportFeedback(InfoBarSeverity.Error, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), message);
@@ -3388,6 +3412,46 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         {
             await App.ShutdownAsync();
         }
+    }
+
+    public async System.Threading.Tasks.Task RetryIncompleteRollbackAsync()
+    {
+        var updatesDir = _appUpdateInstaller?.UpdatesDirectory ?? TorrServe.Windows.Storage.StoragePaths.UpdatesDirectory;
+        if (!AppUpdateStartup.TryRetryRollback(System.Environment.ProcessId, updatesDir))
+        {
+            var failed = Localization.Loc.Get(
+                "SettingsPage.AppUpdates.Status.RetryRollbackFailed",
+                "The update helper could not be started to retry the rollback. The backup is still kept.");
+            SetAppUpdateStatus(failed);
+            ReportFeedback(InfoBarSeverity.Error, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), failed);
+            return;
+        }
+        SetAppUpdateStatus(Localization.Loc.Get(
+            "SettingsPage.AppUpdates.Status.RecoveryRestarting",
+            "Restarting to finish recovery..."));
+        // The rollback helper waits for this process to exit before touching files.
+        if (Microsoft.UI.Xaml.Application.Current is TorrServe.Windows.App)
+        {
+            await App.ShutdownAsync();
+        }
+    }
+
+    public void ConfirmManualRollbackRecovery()
+    {
+        var updatesDir = _appUpdateInstaller?.UpdatesDirectory ?? TorrServe.Windows.Storage.StoragePaths.UpdatesDirectory;
+        var result = AppUpdateApplyEngine.ConfirmManualRollbackRecovery(updatesDir);
+        if (result is null)
+        {
+            var failed = Localization.Loc.Get(
+                "SettingsPage.AppUpdates.Status.ManualRestoreFailed",
+                "The incomplete update state could not be cleared. Close other update actions and try again.");
+            SetAppUpdateStatus(failed);
+            ReportFeedback(InfoBarSeverity.Error, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), failed);
+            return;
+        }
+        HasIncompleteRollback = false;
+        SetAppUpdateStatus(result.Message);
+        ReportFeedback(InfoBarSeverity.Informational, Localization.Loc.Get("SettingsPage.AppUpdates.Feedback.Title", "App updates"), result.Message);
     }
 
     public async System.Threading.Tasks.Task AcknowledgeWhatsNewAsync(

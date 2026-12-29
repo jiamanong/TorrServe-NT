@@ -4146,6 +4146,24 @@
   <data name="SettingsPage.AppUpdates.Status.ReadyToInstall">
     <value>Version {0} is downloaded and verified. Restart to install it.</value>
   </data>
+  <data name="SettingsPage.AppUpdates.RollbackIncomplete.Hint">
+    <value>The previous update did not finish restoring all files. Retry the rollback, or restore the backup copy manually and confirm below. The backup is kept on disk.</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.RetryRollbackButton.Content">
+    <value>Retry rollback</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.ManualRestoreButton.Content">
+    <value>I restored manually</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.RecoveryRestarting">
+    <value>Restarting to finish recovery...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.RetryRollbackFailed">
+    <value>The update helper could not be started to retry the rollback. The backup is still kept.</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.ManualRestoreFailed">
+    <value>The incomplete update state could not be cleared. Close other update actions and try again.</value>
+  </data>
   <data name="SettingsPage.AppUpdates.Status.HelperFailed">
     <value>The update helper could not be started. The current version was kept.</value>
   </data>

@@ -15,7 +15,7 @@ namespace TorrServe.Windows.Services.AppUpdates;
 /// </summary>
 public static class AppUpdateApplyEngine
 {
-    internal static void ValidateJournal(AppUpdateJournal journal, string updatesDirectory)
+    internal static void ValidateJournal(AppUpdateJournal journal, string updatesDirectory, bool requireExecutable = true)
     {
         var updatesRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(updatesDirectory));
         if (string.IsNullOrWhiteSpace(journal.InstallDirectory))
@@ -24,7 +24,7 @@ public static class AppUpdateApplyEngine
         var driveRoot = Path.GetPathRoot(installRoot)?.TrimEnd(Path.DirectorySeparatorChar) ?? "";
         if (installRoot.Length <= driveRoot.Length + 1)
             throw ApplyFailed("The update install directory is not acceptable.");
-        if (!File.Exists(Path.Combine(installRoot, AppUpdateArchivePolicy.ExecutableName)))
+        if (requireExecutable && !File.Exists(Path.Combine(installRoot, AppUpdateArchivePolicy.ExecutableName)))
             throw ApplyFailed("The current application executable is missing from the install directory.");
 
         var stagingRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(journal.StagingDirectory));
@@ -38,6 +38,13 @@ public static class AppUpdateApplyEngine
             throw ApplyFailed("The update payload directory is not inside its staging directory.");
         if (!backupRoot.StartsWith(expectedBackupPrefix, StringComparison.OrdinalIgnoreCase))
             throw ApplyFailed("The update backup directory is outside the app-owned updates directory.");
+        if (!string.IsNullOrWhiteSpace(journal.HelperDirectory))
+        {
+            var helperRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(journal.HelperDirectory));
+            var expectedHelperPrefix = Path.Combine(updatesRoot, "helper") + Path.DirectorySeparatorChar;
+            if (!helperRoot.StartsWith(expectedHelperPrefix, StringComparison.OrdinalIgnoreCase))
+                throw ApplyFailed("The update helper directory is outside the app-owned updates directory.");
+        }
         if (journal.Operations is null || journal.Operations.Count == 0)
             throw ApplyFailed("The update plan has no files to apply.");
 
@@ -161,7 +168,7 @@ public static class AppUpdateApplyEngine
     {
         try
         {
-            ValidateJournal(journal, updatesDirectory);
+            ValidateJournal(journal, updatesDirectory, requireExecutable: false);
         }
         catch (AppUpdateException ex)
         {
@@ -183,6 +190,7 @@ public static class AppUpdateApplyEngine
                     var backup = BackupPath(backupRoot, operation.RelativePath);
                     if (File.Exists(backup))
                     {
+                        if (File.Exists(target) && FilesHaveSameContent(backup, target)) continue;
                         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                         File.Copy(backup, target, overwrite: true);
                     }
@@ -226,6 +234,41 @@ public static class AppUpdateApplyEngine
         journal.FailureReason = string.IsNullOrWhiteSpace(journal.FailureReason)
             ? detail
             : journal.FailureReason + " " + detail;
+    }
+
+    internal static AppUpdateLastResult? ConfirmManualRollbackRecovery(string updatesDirectory)
+    {
+        using var applyLock = AppUpdateApplyLock.TryAcquire(updatesDirectory);
+        if (applyLock is null) return null;
+        var journal = AppUpdateStateStore.ReadJournal(updatesDirectory);
+        if (journal is null || !IsRollbackIncomplete(journal)) return null;
+        CleanupPendingOnly(updatesDirectory, journal);
+        var result = new AppUpdateLastResult(
+            "Failed",
+            journal.NewVersion,
+            $"Incomplete recovery was marked as manually resolved. The backup was kept at '{journal.BackupDirectory}'.",
+            DateTimeOffset.UtcNow);
+        AppUpdateStateStore.WriteLastResult(updatesDirectory, result);
+        return result;
+    }
+
+    private static bool FilesHaveSameContent(string left, string right)
+    {
+        var leftInfo = new FileInfo(left);
+        var rightInfo = new FileInfo(right);
+        if (leftInfo.Length != rightInfo.Length) return false;
+        using var leftStream = new FileStream(left, FileMode.Open, FileAccess.Read, FileShare.Read, 64 * 1024);
+        using var rightStream = new FileStream(right, FileMode.Open, FileAccess.Read, FileShare.Read, 64 * 1024);
+        var leftBuffer = new byte[64 * 1024];
+        var rightBuffer = new byte[64 * 1024];
+        while (true)
+        {
+            var leftRead = leftStream.Read(leftBuffer, 0, leftBuffer.Length);
+            var rightRead = rightStream.Read(rightBuffer, 0, rightBuffer.Length);
+            if (leftRead != rightRead) return false;
+            if (leftRead == 0) return true;
+            if (!leftBuffer.AsSpan(0, leftRead).SequenceEqual(rightBuffer.AsSpan(0, rightRead))) return false;
+        }
     }
 
     internal static void MarkAwaitingLaunch(AppUpdateJournal journal, string updatesDirectory)

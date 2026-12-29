@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.0.0-beta.4.2] - 2026-12-29
+
+### Fixed
+- Startup recovery now performs rollback through the copied update helper outside the install directory and exits before WinUI loads, instead of trying to overwrite the running executable and loaded DLLs from inside the installed app. Files whose content already matches the backup are skipped.
+- Normal startup exits before loading UI when the update helper holds the mutex and the journal phase is `Pending`, `BackingUp`, `Applying`, `Verifying` or `RollbackIncomplete`, or when `AwaitingLaunch` belongs to another version. The helper releases the mutex before relaunching the installed application after a failure or rollback.
+- `RollbackIncomplete` now has a way out: Settings > Updates shows **Retry rollback**, which launches the rollback helper, and **I restored manually**, which removes the journal while keeping the backup. The refused-update message points to those actions.
+- Rollback no longer requires `TorrServe.Windows.exe` to exist in the install directory, so a missing or antivirus-removed executable can be restored from its backup. `Apply` still requires the executable.
+- A stale `Pending` journal with a free mutex is cleaned up after one minute; a recent pending journal is preserved and startup exits so it cannot interfere with a helper that is still starting.
+- The update journal records `HelperDirectory`; journals without it create a fresh helper runtime copy from the current install before rollback.
+
+### Known Limitations
+- The update helper is copied from the installed build. When updating from Beta 4.1 or earlier, the first update still uses that older helper, so the Beta 4.2 helper-based recovery and rollback handling take effect for updates initiated after Beta 4.2 is installed.
+- Automated Debug and Release tests pass (925/925 each). The Windows runtime checks covered helper-based rollback, startup exit while the helper lock is held and rollback with a missing executable using synthetic update state; a live self-update between published GitHub releases was not exercised for Beta 4.2.
+
 ## [1.0.0-beta.4.1] - 2026-12-29
 
 ### Fixed

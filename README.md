@@ -19,7 +19,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows_11-x64-0078D4?style=flat-square" alt="Windows 11 x64">
-  <img src="https://img.shields.io/badge/status-Beta_4.1-orange?style=flat-square" alt="Beta 4.1">
+  <img src="https://img.shields.io/badge/status-Beta_4.2-orange?style=flat-square" alt="Beta 4.2">
   <img src="https://img.shields.io/badge/.NET-10-512BD4?style=flat-square" alt=".NET 10">
   <img src="https://img.shields.io/badge/WinUI_3-Windows_App_SDK_2.6.5-0078D4?style=flat-square" alt="WinUI 3">
 </p>
@@ -36,12 +36,12 @@ TorrServe NT is an independent Windows 11 desktop client for [YouROK/TorrServer]
 
 Add a magnet link or a `.torrent` file, let the app identify the movie or series and load metadata, then play it through TorrServer or download it for offline viewing. Manage the TorrServer process, your library, search sources, metadata providers, and playback preferences without switching constantly to a terminal or the TorrServer Web UI.
 
-## Project status: Beta 4.1
+## Project status: Beta 4.2
 
-This is the Beta 4.1 update to the fourth public beta of the Windows port. Beta 4 introduced the breaking storage change (Clean Break), described under [Upgrade](#upgrade). Beta 4.1 fixes two application self-update safety issues: incomplete rollback preserves the backup and journal and reports where the copy is, and the update helper holds a lock so a normal startup does not recover or clean up while files are being replaced. Automated Debug and Release tests pass (911/911).
+This is the Beta 4.2 update to the fourth public beta of the Windows port. Beta 4 introduced the breaking storage change (Clean Break), described under [Upgrade](#upgrade). Beta 4.1 added incomplete-rollback preservation and the helper lock. Beta 4.2 completes self-update recovery: startup rollback runs in the copied helper outside the install folder, normal startup exits while the helper is active, incomplete rollback offers **Retry rollback** and **I restored manually**, and rollback works even when the updated executable is missing. Automated Debug and Release tests pass (925/925).
 
 - Beta 4 uses a new Windows-native data root, `%LOCALAPPDATA%\TorrServe NT`, with new runtime identifiers. Beta 1, Beta 2 and Beta 3 data stay where they are and are not read, migrated or deleted.
-- Beta 4 adds in-app application self-update for the portable ZIP, local backend logging, a TorrServer update scheduler with downgrade test mode, M3U playlists, application search with settings search, Jackett hardening and the UI polish pass. The Beta 2 built-in metadata keys, rounded library posters and tray widget highlights, and the Beta 3 Jackett compatibility, search diagnostics and Search page refinements remain included. See [CHANGELOG.md](CHANGELOG.md), the [Beta 4 release notes](docs/release-notes/v1.0.0-beta.4.md) and the [Beta 4.1 release notes](docs/release-notes/v1.0.0-beta.4.1.md).
+- Beta 4 adds in-app application self-update for the portable ZIP, local backend logging, a TorrServer update scheduler with downgrade test mode, M3U playlists, application search with settings search, Jackett hardening and the UI polish pass. The Beta 2 built-in metadata keys, rounded library posters and tray widget highlights, and the Beta 3 Jackett compatibility, search diagnostics and Search page refinements remain included. See [CHANGELOG.md](CHANGELOG.md), the [Beta 4 release notes](docs/release-notes/v1.0.0-beta.4.md), the [Beta 4.1 release notes](docs/release-notes/v1.0.0-beta.4.1.md) and the [Beta 4.2 release notes](docs/release-notes/v1.0.0-beta.4.2.md).
 - Some areas will keep changing before 1.0. Review [Known limitations](#known-limitations) before installing.
 - The app is unsigned at this stage. Windows SmartScreen may warn on first launch; verify the downloaded file against the published SHA-256 checksum.
 - The TorrServer binary is **not bundled** with the app. It is a separate GPL-3.0 project and must be downloaded or selected by the user. See [Requirements](#requirements) and [First launch and quick start](#first-launch-and-quick-start).
@@ -117,13 +117,13 @@ This is the most user-friendly way: download the archive from the **Assets** sec
 
 1. Install the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0) if it is missing.
 2. Install the [Windows App Runtime 2.6.5 (x64)](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) if it is missing.
-3. Open the latest [Release](https://github.com/jiamanong/TorrServe-NT/releases) page (for Beta 4.1: [`v1.0.0-beta.4.1`](https://github.com/jiamanong/TorrServe-NT/releases/tag/v1.0.0-beta.4.1)) and expand **Assets**.
-4. Download `TorrServe-NT-1.0.0-beta.4.1-win-x64.zip` and `TorrServe-NT-1.0.0-beta.4.1-win-x64.zip.sha256` from Assets. The published `.sha256` asset contains the SHA-256 checksum for that ZIP.
+3. Open the latest [Release](https://github.com/jiamanong/TorrServe-NT/releases) page (for Beta 4.2: [`v1.0.0-beta.4.2`](https://github.com/jiamanong/TorrServe-NT/releases/tag/v1.0.0-beta.4.2)) and expand **Assets**.
+4. Download `TorrServe-NT-1.0.0-beta.4.2-win-x64.zip` and `TorrServe-NT-1.0.0-beta.4.2-win-x64.zip.sha256` from Assets. The published `.sha256` asset contains the SHA-256 checksum for that ZIP.
 5. Optional: verify the download before extracting:
 
    ```powershell
-   $expected = (Get-Content .\TorrServe-NT-1.0.0-beta.4.1-win-x64.zip.sha256).Split(' ')[0]
-   (Get-FileHash .\TorrServe-NT-1.0.0-beta.4.1-win-x64.zip -Algorithm SHA256).Hash -eq $expected
+   $expected = (Get-Content .\TorrServe-NT-1.0.0-beta.4.2-win-x64.zip.sha256).Split(' ')[0]
+   (Get-FileHash .\TorrServe-NT-1.0.0-beta.4.2-win-x64.zip -Algorithm SHA256).Hash -eq $expected
    ```
 
    This prints `True` when the ZIP matches the published checksum.
@@ -301,8 +301,8 @@ Metadata service availability may vary by country and network. In some regions, 
 - **Library layout clipping at 520×720:** at the smallest tested window size (520×720 DIP), the Library empty-state heading and the toolbar **Add** button are clipped on the right edge. Wider sizes (640×720 and above) are unaffected. A workaround is to keep the window at 640×720 or wider.
 - **External search sources:** availability and response format depend on the configured search server or provider, which remain independent services with their own policies and network availability.
 - **Clean Break storage:** Beta 4 does not migrate or import Beta 1/2/3 data. Old data is not visible in Beta 4; rolling back requires Beta 3. Offline queue/checkpoint/history, partial downloads and the old TorrServer data root are not transferable. Old Beta 3 startup and handler entries are not removed automatically; Windows `UserChoice` defaults are never changed.
-- **Application self-update:** applies only to portable ZIP installations in a writable folder. Scoop-managed installations are never self-replaced. Updates cover application files only; personal data and downloads stay under `%LOCALAPPDATA%\TorrServe NT`. The download/verify/apply state machine, ZIP validation, rollback preservation and helper/startup coordination are covered by automated tests; a full live update between published GitHub releases has not been exercised in Beta 4.1. The update helper is copied from the installed build, so the Beta 4.1 helper lock and rollback handling take effect for updates initiated after Beta 4.1 is installed.
-- **Not included in Beta 4.1:** macOS settings migration and mpv-specific integration.
+- **Application self-update:** applies only to portable ZIP installations in a writable folder. Scoop-managed installations are never self-replaced. Updates cover application files only; personal data and downloads stay under `%LOCALAPPDATA%\TorrServe NT`. The download/verify/apply state machine, ZIP validation, rollback preservation, helper-based recovery and helper/startup coordination are covered by automated tests; a full live update between published GitHub releases has not been exercised in Beta 4.2. The update helper is copied from the installed build, so updating from Beta 4.1 or earlier still uses that build's helper for the first update; the Beta 4.2 helper recovery and rollback handling take effect for updates initiated after Beta 4.2 is installed.
+- **Not included in Beta 4.2:** macOS settings migration and mpv-specific integration.
 - **TorrServer is required separately:** the app cannot start TorrServer until a valid Windows x64 TorrServer executable is selected in Settings → Server.
 - The app is currently unsigned, so Windows may show SmartScreen warnings.
 
@@ -329,7 +329,7 @@ dotnet build windows/TorrServe.Windows.sln --configuration Release --no-restore 
 To stamp a specific version, as the release workflow does from a tag:
 
 ```powershell
-dotnet build windows/TorrServe.Windows.sln --configuration Release --no-restore --verbosity minimal -p:Version=1.0.0-beta.4.1
+dotnet build windows/TorrServe.Windows.sln --configuration Release --no-restore --verbosity minimal -p:Version=1.0.0-beta.4.2
 ```
 
 The solution contains three projects under `windows/`:
@@ -338,7 +338,7 @@ The solution contains three projects under `windows/`:
 | --- | --- |
 | `TorrServe.Core` | Models, torrent search/metadata providers, and core services |
 | `TorrServe.Windows` | WinUI 3 app (unpackaged, `WindowsPackageType=None`, x64) |
-| `TorrServe.Tests` | xUnit test suite (911 tests at Beta 4.1) |
+| `TorrServe.Tests` | xUnit test suite (925 tests at Beta 4.2) |
 
 The built executable is written to `windows\TorrServe.Windows\bin\x64\<Configuration>\net10.0-windows10.0.22000.0\TorrServe.Windows.exe` and can be started directly.
 
@@ -351,7 +351,7 @@ dotnet test windows/TorrServe.Windows.sln --configuration Debug --no-build --ver
 dotnet test windows/TorrServe.Windows.sln --configuration Release --no-build --verbosity minimal
 ```
 
-The test suite includes core unit tests, download coordinator and HTTP contract checks, single-instance and store construction tests, offline history integrity tests, metadata key resolution and precedence tests, Kinopoisk request-path regression tests, Jackett-compatible endpoint resolution, JSON fallback, error mapping, redirect, timeout, anonymous access and key-redaction tests, and the Beta 4 Clean Break tests for storage paths, legacy sentinel isolation, identity constants, integration ownership, clean-profile DPAPI round-trip and download paths. At Beta 4.1 the suite has 911 tests; both Debug and Release configurations pass. GitHub Actions CI runs both configurations on every push to `main` and every pull request. To diagnose a hung test locally, add `--blame-hang --blame-hang-timeout 3m` to the test command.
+The test suite includes core unit tests, download coordinator and HTTP contract checks, single-instance and store construction tests, offline history integrity tests, metadata key resolution and precedence tests, Kinopoisk request-path regression tests, Jackett-compatible endpoint resolution, JSON fallback, error mapping, redirect, timeout, anonymous access and key-redaction tests, and the Beta 4 Clean Break tests for storage paths, legacy sentinel isolation, identity constants, integration ownership, clean-profile DPAPI round-trip and download paths. At Beta 4.2 the suite has 925 tests; both Debug and Release configurations pass. GitHub Actions CI runs both configurations on every push to `main` and every pull request. To diagnose a hung test locally, add `--blame-hang --blame-hang-timeout 3m` to the test command.
 
 ### Package the release ZIP
 

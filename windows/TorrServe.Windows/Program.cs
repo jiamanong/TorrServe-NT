@@ -99,12 +99,18 @@ internal static class Program
                 SolidBackground = true;
             }
         }
-        // PM-006: rolls back an update interrupted before launch confirmation.
-        // Confirmation itself happens in App.OnLaunched once the window starts.
-        // Recovery is best-effort and must never block app startup.
+        // PM-006: exit before WinUI loads while the helper owns an active
+        // apply, or hand rollback to the copied helper outside the install
+        // folder. Confirmation itself happens in App.OnLaunched once the
+        // window starts. Recovery failures must never block app startup.
         try
         {
-            TorrServe.Windows.Services.AppUpdates.AppUpdateStartup.RecoverIfNeeded();
+            if (TorrServe.Windows.Services.AppUpdates.AppUpdateStartup.RecoverIfNeeded()
+                == TorrServe.Windows.Services.AppUpdates.AppUpdateStartupAction.Exit)
+            {
+                Environment.Exit(0);
+                return;
+            }
         }
         catch (Exception ex)
         {

@@ -3398,6 +3398,24 @@
                                     </Grid>
                                 </StackPanel>
                             </Border>
+                            <Border Style="{StaticResource SettingsCardPaddedStyle}"
+                                    Visibility="{x:Bind ViewModel.HasIncompleteRollback, Mode=OneWay}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock loc:Loc.Uid="SettingsPage.AppUpdates.RollbackIncomplete.Hint"
+                                               Text="The previous update did not finish restoring all files. Retry the rollback, or restore the backup copy manually and confirm below. The backup is kept on disk."
+                                               Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Button loc:Loc.Uid="SettingsPage.AppUpdates.RetryRollbackButton" Content="Retry rollback"
+                                                Style="{StaticResource SettingsAccentButtonStyle}"
+                                                Click="OnRetryIncompleteRollbackClick" />
+                                        <Button loc:Loc.Uid="SettingsPage.AppUpdates.ManualRestoreButton" Content="I restored manually"
+                                                Style="{StaticResource SettingsPillButtonStyle}"
+                                                Click="OnConfirmManualRestoreClick" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                             <TextBlock loc:Loc.Uid="SettingsPage.AppUpdates.Footer"
                                        Text="Updates are portable ZIP packages. Builds are unsigned: the release SHA-256 checksum protects against download corruption or tampering in transit, not independent publisher authentication. If the new version cannot start, the previous version is restored."
                                        Style="{StaticResource SettingsSectionFooterTextStyle}" />

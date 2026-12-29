@@ -30,6 +30,7 @@ public sealed class AppUpdateJournal
     public string StagingDirectory { get; set; } = "";
     public string PayloadDirectory { get; set; } = "";
     public string BackupDirectory { get; set; } = "";
+    public string HelperDirectory { get; set; } = "";
     public string ReleaseTitle { get; set; } = "";
     public string ReleaseTag { get; set; } = "";
     public string ReleaseNotes { get; set; } = "";

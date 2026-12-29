@@ -30,7 +30,7 @@ public sealed class AppUpdateInstaller
     // needs its bootstrap assembly, Program.Main references the AppLifecycle
     // projection, and the WinRT projection needs WinRT.Runtime. Nothing else
     // from the install (XAML, assets, WinUI) is needed before the early exit.
-    private static readonly string[] HelperRuntimeFiles =
+    internal static readonly string[] HelperRuntimeFiles =
     {
         "TorrServe.Windows.exe",
         "TorrServe.Windows.dll",
@@ -65,7 +65,7 @@ public sealed class AppUpdateInstaller
         if (existingJournal is not null && AppUpdateApplyEngine.IsRollbackIncomplete(existingJournal))
             throw new AppUpdateException(
                 AppUpdateErrorKind.RollbackIncomplete,
-                $"The previous update did not finish restoring the installation. The backup was kept at '{existingJournal.BackupDirectory}'. Resolve it before installing another update.");
+                $"The previous update did not finish restoring the installation. The backup was kept at '{existingJournal.BackupDirectory}'. Open Settings > Updates to retry the rollback or confirm that you restored the files manually before installing another update.");
 
         var installRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(installDirectory));
         if (!File.Exists(Path.Combine(installRoot, AppUpdateArchivePolicy.ExecutableName)))
@@ -102,6 +102,7 @@ public sealed class AppUpdateInstaller
             StagingDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(staged.StagingDirectory)),
             PayloadDirectory = payloadRoot,
             BackupDirectory = backupDirectory,
+            HelperDirectory = helperDirectory,
             ReleaseTitle = staged.Release.Title,
             ReleaseTag = staged.Release.Tag,
             ReleaseNotes = staged.Release.ReleaseNotes,

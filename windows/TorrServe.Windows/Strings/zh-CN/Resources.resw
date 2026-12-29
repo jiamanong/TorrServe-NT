@@ -3445,6 +3445,24 @@
   <data name="SettingsPage.AppUpdates.Status.ReadyToInstall">
     <value>版本 {0} 已下载并验证。请重启以安装。</value>
   </data>
+  <data name="SettingsPage.AppUpdates.RollbackIncomplete.Hint">
+    <value>上一次更新未能恢复所有文件。请重试回滚，或手动从备份副本恢复文件后在下方确认。备份副本会保留在磁盘上。</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.RetryRollbackButton.Content">
+    <value>重试回滚</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.ManualRestoreButton.Content">
+    <value>我已手动恢复</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.RecoveryRestarting">
+    <value>正在重启以完成恢复...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.RetryRollbackFailed">
+    <value>无法启动更新助手重试回滚。备份副本仍已保留。</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.ManualRestoreFailed">
+    <value>无法清除未完成更新的状态。请完成其他更新操作后重试。</value>
+  </data>
   <data name="SettingsPage.AppUpdates.Status.HelperFailed">
     <value>无法启动更新助手。当前版本已保留。</value>
   </data>

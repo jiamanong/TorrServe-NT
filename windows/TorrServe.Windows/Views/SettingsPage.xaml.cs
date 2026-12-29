@@ -892,6 +892,25 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    private async void OnRetryIncompleteRollbackClick(object sender, RoutedEventArgs e)
+    {
+        try { await _viewModel.RetryIncompleteRollbackAsync(); }
+        catch (System.OperationCanceledException) { }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Settings] App update rollback retry failed: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    private void OnConfirmManualRestoreClick(object sender, RoutedEventArgs e)
+    {
+        try { _viewModel.ConfirmManualRollbackRecovery(); }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Settings] App update manual restore confirmation failed: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
     private async void OnAcknowledgeWhatsNewClick(object sender, RoutedEventArgs e)
     {
         try { await _viewModel.AcknowledgeWhatsNewAsync(); }

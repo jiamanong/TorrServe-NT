@@ -3420,6 +3420,24 @@
   <data name="SettingsPage.AppUpdates.Status.ReadyToInstall">
     <value>Версия {0} загружена и проверена. Перезапустите приложение для установки.</value>
   </data>
+  <data name="SettingsPage.AppUpdates.RollbackIncomplete.Hint">
+    <value>Предыдущее обновление не завершило восстановление всех файлов. Повторите откат или восстановите файлы из резервной копии вручную и подтвердите это ниже. Резервная копия сохраняется на диске.</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.RetryRollbackButton.Content">
+    <value>Повторить откат</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.ManualRestoreButton.Content">
+    <value>Я восстановил вручную</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.RecoveryRestarting">
+    <value>Перезапуск для завершения восстановления...</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.RetryRollbackFailed">
+    <value>Не удалось запустить помощника обновления для повторного отката. Резервная копия сохранена.</value>
+  </data>
+  <data name="SettingsPage.AppUpdates.Status.ManualRestoreFailed">
+    <value>Не удалось очистить состояние неполного обновления. Завершите другие действия обновления и повторите попытку.</value>
+  </data>
   <data name="SettingsPage.AppUpdates.Status.HelperFailed">
     <value>Не удалось запустить помощник обновления. Текущая версия сохранена.</value>
   </data>
