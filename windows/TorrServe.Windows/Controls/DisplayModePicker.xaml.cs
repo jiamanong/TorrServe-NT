@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
+using TorrServe.Windows.Converters;
 
 namespace TorrServe.Windows.Controls;
 
@@ -105,15 +106,15 @@ public sealed partial class DisplayModePicker : UserControl
         if (SelectedMode == mode)
         {
             // LibraryControls.swift:117-125: accentColor.opacity(0.72), white glyph.
-            button.Background = (Brush)Application.Current.Resources["DisplayModeActiveFillBrush"];
-            button.Foreground = (Brush)Application.Current.Resources["AccentNavActiveForegroundBrush"];
+            button.Background = ThemeBrushProxy.Get("DisplayModeActiveFillBrush");
+            button.Foreground = ThemeBrushProxy.Get("AccentNavActiveForegroundBrush");
             button.IsChecked = true;
         }
         else
         {
             button.Background = new SolidColorBrush(Colors.Transparent);
             // LibraryControls.swift:125: inactive segments use the secondary foreground.
-            button.Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
+            button.Foreground = ThemeBrushProxy.Get("TextFillColorSecondaryBrush");
             button.IsChecked = false;
         }
     }

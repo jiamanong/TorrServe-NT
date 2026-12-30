@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.0-beta.4.3] - 2026-12-30
+
+### Fixed
+- Live Light/Dark theme switching now repaints converter- and code-behind-bound brushes immediately without leaving the Library page. `ThemeBrushProxy` resolves colours from the explicit `ThemeDictionaries[Light|Dark|HighContrast]` entry (copying `Color` and `Opacity`) and is refreshed centrally from `MainWindow`'s root theme and colour hooks; `DisplayModePicker` now uses the same proxy. This updates the list/detail status words, metadata chip, footer drop hint and picker glyphs in place; previously they could keep the previous theme's colour until navigating away and back.
+- The TorrServer `--version` probe retries once when a freshly written executable times out on first launch (cold antivirus scan), and failure cleanup no longer masks the original download error with a locked-file exception.
+
+### Changed
+- Documented the existing close-to-tray lifecycle in README and the Settings > System tray toggle hint (en-US, ru-RU, zh-CN): closing the main window with the tray icon enabled hides it and keeps TorrServer running; the widget is part of the same process; **Window** reopens the main window; **Quit** stops an app-owned TorrServer and exits completely. No lifecycle behaviour was changed.
+
+### Known Limitations
+- Automated Debug and Release tests pass (925/925 each). Live Light/Dark switches were verified at runtime on the local desktop with an isolated data root copy; High Contrast was verified by theme-dictionary resolution and build only, not switched at runtime. A live self-update between published GitHub releases was not exercised for Beta 4.3.
+
 ## [1.0.0-beta.4.2] - 2026-12-29
 
 ### Fixed

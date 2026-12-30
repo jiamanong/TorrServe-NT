@@ -646,6 +646,11 @@ public sealed partial class MainWindow : Window
 
     private void ApplyWindowChrome()
     {
+        // Central live-theme refresh for converter/code-behind bound brushes
+        // (Library status words, metadata chip, drop hint, display-mode picker,
+        // Search/Settings health chips). RootGrid stays alive across cached
+        // pages and the tray, unlike a single page's ActualThemeChanged.
+        Converters.ThemeBrushProxy.Refresh(RootGrid.ActualTheme, IsHighContrast());
         ApplyTitleBarAccent();
         ApplyTitleBarColors();
         ApplyWindowBorder();

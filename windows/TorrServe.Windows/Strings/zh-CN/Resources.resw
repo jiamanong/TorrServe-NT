@@ -1953,7 +1953,7 @@
   </data>
 
   <data name="SettingsPage.SystemTray.ShowInTray.Toggle.Description">
-    <value>添加托盘图标。点击它可打开小组件；开启此选项时关闭主窗口后 TorrServe NT 会继续在托盘中运行。</value>
+    <value>添加托盘图标。点击它可打开小组件；开启此选项时关闭主窗口后 TorrServe NT 会继续在托盘中运行。要完全退出，请在小组件中点击“退出”。</value>
   </data>
 
   <data name="SettingsPage.SystemTray.WidgetSections.Text">

@@ -2654,7 +2654,7 @@
   </data>
 
   <data name="SettingsPage.SystemTray.ShowInTray.Toggle.Description">
-    <value>Adds the tray icon. Click it to open the widget; closing the main window keeps TorrServe NT running in the tray while this is on.</value>
+    <value>Adds the tray icon. Click it to open the widget; closing the main window keeps TorrServe NT running in the tray while this is on. Use Quit in the widget to exit completely.</value>
   </data>
 
   <data name="SettingsPage.SystemTray.WidgetSections.Text">

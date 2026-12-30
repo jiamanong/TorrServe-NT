@@ -75,8 +75,7 @@ public sealed partial class LibraryPage : Page
         // the footer subscription when the page re-enters the tree.
         Unloaded += OnUnloaded;
         // W10.29-rf6: converter- and code-behind-bound Library brushes are
-        // mutable proxies; a live theme switch only repaints them via Refresh.
-        ActualThemeChanged += (_, _) => Converters.ThemeBrushProxy.Refresh();
+        // mutable proxies; MainWindow refreshes them from its root theme hooks.
         // W10.29-rf8: the Library card item styles draw their own rounded
         // FocusRing Border and disable the system focus rectangle, so the
         // FocusStates group is switched from here (same as OfflinePage).

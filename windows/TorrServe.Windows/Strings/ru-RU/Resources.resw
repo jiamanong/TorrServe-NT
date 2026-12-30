@@ -1928,7 +1928,7 @@
   </data>
 
   <data name="SettingsPage.SystemTray.ShowInTray.Toggle.Description">
-    <value>Добавляет значок в трее. Нажмите на него, чтобы открыть виджет; при включённой опции закрытие главного окна оставляет TorrServe NT работать в трее.</value>
+    <value>Добавляет значок в трее. Нажмите на него, чтобы открыть виджет; при включённой опции закрытие главного окна оставляет TorrServe NT работать в трее. Чтобы полностью выйти, выберите «Выйти» в виджете.</value>
   </data>
 
   <data name="SettingsPage.SystemTray.WidgetSections.Text">
